@@ -1,0 +1,10 @@
+# Secrets
+.env
+
+# Sauvegardes (contiennent les données de l'ERP)
+backups/
+*.dump
+*.tar.gz
+
+# Fichiers locaux
+Caddyfile

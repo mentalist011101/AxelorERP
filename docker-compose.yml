@@ -1,0 +1,43 @@
+# Axelor Open Suite (Community Edition) + PostgreSQL
+# Les valeurs sensibles (mots de passe) sont dans le fichier .env (non versionné).
+# Le fichier .env est créé automatiquement par scripts/init-env.sh.
+
+name: axelor
+
+services:
+  app:
+    image: axelor/aos-ce:${AXELOR_VERSION:-v9.0.20}
+    restart: unless-stopped
+    environment:
+      - PGHOST=postgres
+      - PGUSER=${POSTGRES_USER:-axelor}
+      - PGPASSWORD=${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+      - PGDATABASE=${POSTGRES_DB:-axelor}
+      - APP_MODE=prod
+      - JAVA_XMX=${JAVA_XMX:-3072m}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - app_data:/data
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-axelor}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+      - POSTGRES_DB=${POSTGRES_DB:-axelor}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-axelor} -d ${POSTGRES_DB:-axelor}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  app_data:
+  postgres_data:

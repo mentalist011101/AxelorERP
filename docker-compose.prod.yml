@@ -1,0 +1,22 @@
+# Surcouche pour un vrai serveur (VPS type Contabo) : ajoute Caddy pour le HTTPS
+# et n'expose plus Axelor directement sur le port 8080.
+# Usage : docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  app:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:

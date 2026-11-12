@@ -1,0 +1,9 @@
+# Copier ce fichier en "Caddyfile" et remplacer le nom de domaine.
+# Sans nom de domaine, remplacer la première ligne par ":80" (HTTP simple, sans HTTPS).
+
+erp.mon-domaine.com {
+  request_body {
+    max_size 20MB
+  }
+  reverse_proxy app:8080
+}
