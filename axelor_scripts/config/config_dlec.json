@@ -1179,5 +1179,63 @@
         "dlec_magasinier"
       ]
     }
+  ],
+  "menu_roles": [
+    {
+      "name": "dlec-menu-ventes",
+      "menus": [
+        "sc-root-sale"
+      ],
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse"
+      ]
+    },
+    {
+      "name": "dlec-menu-stock",
+      "menus": [
+        "stock-root"
+      ],
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur"
+      ]
+    },
+    {
+      "name": "dlec-menu-achats",
+      "menus": [
+        "sc-root-purchase"
+      ],
+      "groups": [
+        "dlec_gerant",
+        "dlec_magasinier",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-menu-facturation",
+      "menus": [
+        "invoice-root"
+      ],
+      "groups": [
+        "dlec_gerant",
+        "dlec_caisse",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-menu-comptabilite",
+      "menus": [
+        "account-root"
+      ],
+      "groups": [
+        "dlec_gerant",
+        "dlec_compta"
+      ]
+    }
   ]
 }

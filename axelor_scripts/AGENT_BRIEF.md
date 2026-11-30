@@ -155,3 +155,15 @@ Les groupes `dlec_*` n'avaient aucune permission : Axelor ne montrait donc aucun
 2. Dry-run de `--only permissions`, puis accord de Luciano, puis sauvegarde et `--apply --only permissions`.
 3. Refaire le test `vendeur2` (API et interface) : menus visibles, prix d'achat et marge masqués, devis brouillon possible.
 4. Si les menus restent vides alors que les permissions sont en place, regarder si les menus (MetaMenu) sont limités à des groupes (champ `groups`), et le rapporter sans rien modifier.
+
+### 8. Menus par domaine (30/11, menus réservés au rôle Admin)
+
+Nouvelle section `menus` de `04_setup_company.py`, pilotée par `config.menu_roles`. Elle crée un rôle par domaine (`dlec-menu-ventes`, `-stock`, `-achats`, `-facturation`, `-comptabilite`), l'ajoute au champ `roles` du menu racine et de tous ses sous-menus (en gardant le rôle Admin), puis donne ce rôle aux groupes concernés.
+
+1. Vérifier que les noms des menus racine de la config existent : `sc-root-sale`, `stock-root`, `sc-root-purchase`, `invoice-root`, `account-root`. Signaler aussi les menus utiles à un vendeur qui seraient hors de ces arbres, par exemple les clients ou les articles, s'ils sont ailleurs.
+2. Dry-run de `--only menus` et rapport (nombre de menus à ouvrir par rôle). Pas d'`--apply` sans accord.
+3. Après l'apply : test Playwright de `vendeur2` (menu latéral, puis création d'un devis depuis le menu Ventes), et de `magasinier` si son mot de passe est connu.
+
+Limites connues, à ne pas corriger :
+- le masquage par MetaPermission ne vaut que pour l'interface, pas pour l'API REST ;
+- l'historique d'une fiche affiche les anciennes valeurs d'un champ masqué.

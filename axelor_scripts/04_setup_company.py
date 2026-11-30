@@ -1,6 +1,8 @@
 """Lot 1 — met en place la société DLEC à partir de config/config_dlec.json.
 
 Sections (dans cet ordre) : payment_modes, groups, permissions, meta_permissions, roles, users, email_account.
+- menus : ouvre les menus racine listés dans config.menu_roles (et leurs sous-menus) à un rôle DLEC
+  par domaine, puis donne ce rôle aux groupes (les menus d'Axelor sont réservés au rôle Admin par défaut).
 - permissions : droits par objet (lecture, écriture, création...) rattachés aux groupes ; un objet peut être
   un modèle (com.axelor.apps.base.db.Partner) ou un paquet entier (com.axelor.apps.sale.db.*).
 - users : un compte créé à la main est repris par son ancien nom (« previous_name ») ;
@@ -32,6 +34,7 @@ M = {
     "role": "com.axelor.auth.db.Role",
     "meta_permission": "com.axelor.meta.db.MetaPermission",
     "permission": "com.axelor.auth.db.Permission",
+    "menu": "com.axelor.meta.db.MetaMenu",
     "user": "com.axelor.auth.db.User",
     "email_account": "com.axelor.message.db.EmailAccount",
 }
@@ -54,7 +57,7 @@ FIELDS = {
 SELECT = {
     "pm_in": 1,   # mode de paiement en encaissement : à confirmer
 }
-ALL = ["payment_modes", "groups", "permissions", "meta_permissions", "roles", "users"]  # + "email_account" sur demande
+ALL = ["payment_modes", "groups", "permissions", "meta_permissions", "roles", "menus", "users"]  # + "email_account" sur demande
 
 
 def attach(ax, grp, field, item, label):
@@ -129,6 +132,42 @@ def setup(ax, cfg, only):
                           {FIELDS["group_roles"]: [{"id": x["id"]} for x in current] + [ref(role)]})
                 ax.log.append(("RATTACHÉ" if not ax.dry_run else "A RATTACHER (dry-run)",
                                M["group"], f"{code} ← {r['name']}"))
+
+    if "menus" in only:
+        # Les menus d'Axelor sont réservés au rôle Admin : on ajoute un rôle DLEC par domaine
+        # au menu racine et à tous ses sous-menus, puis on donne ce rôle aux groupes concernés.
+        menus, _ = ax.search(M["menu"], fields=["id", "version", "name", "parent", "roles"], limit=5000)
+        children = {}
+        for m in menus:
+            if m.get("parent"):
+                children.setdefault(m["parent"]["id"], []).append(m)
+        by_name = {m["name"]: m for m in menus}
+        for mr in cfg.get("menu_roles", []):
+            role = ax.upsert_by_name(M["role"], {"name": mr["name"]})
+            for code in mr["groups"]:
+                attach(ax, groups.get(code), FIELDS["group_roles"], role, f"{code} ← {mr['name']}")
+            todo, seen = [by_name[n] for n in mr["menus"] if n in by_name], set()
+            missing = [n for n in mr["menus"] if n not in by_name]
+            if missing:
+                raise AxelorError(f"Menus introuvables : {missing}")
+            added = present = 0
+            while todo:
+                m = todo.pop()
+                if m["id"] in seen:
+                    continue
+                seen.add(m["id"])
+                todo.extend(children.get(m["id"], []))
+                current = m.get("roles") or []
+                if role.get("id") and any(r.get("id") == role["id"] for r in current):
+                    present += 1
+                    continue
+                added += 1
+                if role.get("id"):
+                    ax.update(M["menu"], m["id"], m["version"],
+                              {"roles": [{"id": r["id"]} for r in current] + [{"id": role["id"]}]})
+            label = "A OUVRIR (dry-run)" if ax.dry_run else "OUVERT"
+            ax.log.append((f"{label} : {added} menu(s), déjà ouverts : {present}", M["menu"],
+                           f"{mr['name']} ({', '.join(mr['menus'])})"))
 
     if "users" in only:
         pwd = os.environ.get("DEFAULT_USER_PASSWORD")
