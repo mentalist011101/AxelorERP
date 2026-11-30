@@ -1,6 +1,8 @@
 """Lot 1 — met en place la société DLEC à partir de config/config_dlec.json.
 
-Sections (dans cet ordre) : payment_modes, groups, meta_permissions, roles, users, email_account.
+Sections (dans cet ordre) : payment_modes, groups, permissions, meta_permissions, roles, users, email_account.
+- permissions : droits par objet (lecture, écriture, création...) rattachés aux groupes ; un objet peut être
+  un modèle (com.axelor.apps.base.db.Partner) ou un paquet entier (com.axelor.apps.sale.db.*).
 - users : un compte créé à la main est repris par son ancien nom (« previous_name ») ;
   son identifiant, son groupe et sa société sont corrigés, son mot de passe est conservé.
 - email_account : compte SMTP par défaut (double authentification par e-mail), lu dans .env ;
@@ -29,6 +31,7 @@ M = {
     "group": "com.axelor.auth.db.Group",
     "role": "com.axelor.auth.db.Role",
     "meta_permission": "com.axelor.meta.db.MetaPermission",
+    "permission": "com.axelor.auth.db.Permission",
     "user": "com.axelor.auth.db.User",
     "email_account": "com.axelor.message.db.EmailAccount",
 }
@@ -43,6 +46,7 @@ FIELDS = {
     "rule_export": "canExport",
     "role_meta_permissions": "metaPermissions",
     "group_roles": "roles",
+    "group_permissions": "permissions",
     "user_group": "group",
     "user_active_company": "activeCompany",
     "user_force_pwd": "forcePasswordChange",
@@ -50,7 +54,23 @@ FIELDS = {
 SELECT = {
     "pm_in": 1,   # mode de paiement en encaissement : à confirmer
 }
-ALL = ["payment_modes", "groups", "meta_permissions", "roles", "users"]  # + "email_account" sur demande
+ALL = ["payment_modes", "groups", "permissions", "meta_permissions", "roles", "users"]  # + "email_account" sur demande
+
+
+def attach(ax, grp, field, item, label):
+    """Ajoute item à la liste field du groupe, sans retirer ce qui s'y trouve déjà."""
+    if not grp or not grp.get("id") or not item.get("id"):
+        ax.log.append(("A RATTACHER (dry-run)", M["group"], label))
+        return
+    rows, _ = ax.search(M["group"], [{"fieldName": "id", "operator": "=", "value": grp["id"]}],
+                        fields=["id", "version", field], limit=1)
+    current = rows[0].get(field) or []
+    if any(x.get("id") == item["id"] for x in current):
+        ax.log.append(("DÉJÀ RATTACHÉ", M["group"], label))
+        return
+    ax.update(M["group"], rows[0]["id"], rows[0]["version"],
+              {field: [{"id": x["id"]} for x in current] + [{"id": item["id"]}]})
+    ax.log.append(("RATTACHÉ" if not ax.dry_run else "A RATTACHER (dry-run)", M["group"], label))
 
 
 def setup(ax, cfg, only):
@@ -67,9 +87,15 @@ def setup(ax, cfg, only):
             ax.upsert_by_name(M["payment_mode"], {**pm, FIELDS["pm_in_out"]: SELECT["pm_in"]})
 
     groups = {}
-    if {"groups", "roles", "users"} & only:
+    if {"groups", "permissions", "roles", "users"} & only:
         for g in cfg["groups"]:
             groups[g["code"]] = ax.upsert_by_name(M["group"], dict(g), name_field="code")
+
+    if "permissions" in only:
+        for p in cfg.get("permissions", []):
+            perm = ax.upsert_by_name(M["permission"], {k: v for k, v in p.items() if k != "groups"})
+            for code in p["groups"]:
+                attach(ax, groups.get(code), FIELDS["group_permissions"], perm, f"{code} ← {p['name']}")
 
     perms = {}
     if {"meta_permissions", "roles"} & only:

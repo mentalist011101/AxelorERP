@@ -143,3 +143,15 @@ Axelor gère nativement les deux méthodes. Rien n'est à développer, et l'acti
 - **Le compte administrateur de Luciano ne doit pas être touché** : vérifier dans le dry-run qu'il n'apparaît pas.
 - **E-mail :** section `--only email_account`, à lancer seulement quand SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD et SMTP_FROM sont dans `.env`. Ensuite, dans l'interface, ouvrir le compte e-mail et le valider ou le tester. Les adresses e-mail des utilisateurs se renseignent dans `config/config_dlec.json` (champ `email`), puis on relance `--only users`.
 - Ordre : dry-run complet, rapport, puis accord de Luciano, sauvegarde et `--apply` section par section comme indiqué en section 4.
+
+### 7. Permissions par groupe (30/11, après le test de vendeur2 : barre latérale vide)
+
+Les groupes `dlec_*` n'avaient aucune permission : Axelor ne montrait donc aucun menu. Nouvelle section `permissions` dans `04_setup_company.py`, pilotée par `config.permissions` :
+- lecture de tout `com.axelor.*` pour les 6 groupes ;
+- droits complets sur `com.axelor.apps.*` pour le Gérant ;
+- écriture et création par domaine : ventes, stock, facturation, achats, partenaires, messages et documents.
+
+1. Avec `03_discover_setup.py` ou `discovery/fields_Permission.json`, vérifier les noms des champs de Permission : `object`, `canRead`, `canWrite`, `canCreate`, `canRemove`, `canExport`. Les corriger dans la config si besoin.
+2. Dry-run de `--only permissions`, puis accord de Luciano, puis sauvegarde et `--apply --only permissions`.
+3. Refaire le test `vendeur2` (API et interface) : menus visibles, prix d'achat et marge masqués, devis brouillon possible.
+4. Si les menus restent vides alors que les permissions sont en place, regarder si les menus (MetaMenu) sont limités à des groupes (champ `groups`), et le rapporter sans rien modifier.
