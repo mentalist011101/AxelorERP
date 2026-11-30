@@ -114,6 +114,7 @@ def setup(ax, cfg, only):
                 "name": u["name"],
                 FIELDS["user_group"]: ref(groups.get(u["group"])),
                 FIELDS["user_active_company"]: ref(company),
+                "blocked": bool(u.get("blocked", False)),  # Axelor bloque par défaut un compte créé par l'API
             }
             if u.get("email"):
                 data["email"] = u["email"]
