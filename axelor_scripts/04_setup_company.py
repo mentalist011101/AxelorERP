@@ -90,7 +90,7 @@ def setup(ax, cfg, only):
             ax.upsert_by_name(M["payment_mode"], {**pm, FIELDS["pm_in_out"]: SELECT["pm_in"]})
 
     groups = {}
-    if {"groups", "permissions", "roles", "users"} & only:
+    if {"groups", "permissions", "roles", "menus", "users"} & only:
         for g in cfg["groups"]:
             groups[g["code"]] = ax.upsert_by_name(M["group"], dict(g), name_field="code")
 
