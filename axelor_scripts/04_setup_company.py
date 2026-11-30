@@ -1,6 +1,10 @@
 """Lot 1 — met en place la société DLEC à partir de config/config_dlec.json.
 
-Sections (dans cet ordre) : payment_modes, groups, meta_permissions, roles, users.
+Sections (dans cet ordre) : payment_modes, groups, meta_permissions, roles, users, email_account.
+- users : un compte créé à la main est repris par son ancien nom (« previous_name ») ;
+  son identifiant, son groupe et sa société sont corrigés, son mot de passe est conservé.
+- email_account : compte SMTP par défaut (double authentification par e-mail), lu dans .env ;
+  à lancer explicitement avec --only email_account.
 - Dry-run par défaut ; --apply pour écrire (sauvegarde avant).
 - Relançable : chaque élément est retrouvé par son code ou son nom et mis à jour s'il diffère.
 - Les mots de passe ne sont posés qu'à la création (DEFAULT_USER_PASSWORD dans .env),
@@ -26,6 +30,7 @@ M = {
     "role": "com.axelor.auth.db.Role",
     "meta_permission": "com.axelor.meta.db.MetaPermission",
     "user": "com.axelor.auth.db.User",
+    "email_account": "com.axelor.message.db.EmailAccount",
 }
 
 # Noms supposés : à vérifier avec 03_discover_setup.py
@@ -45,7 +50,7 @@ FIELDS = {
 SELECT = {
     "pm_in": 1,   # mode de paiement en encaissement : à confirmer
 }
-ALL = ["payment_modes", "groups", "meta_permissions", "roles", "users"]
+ALL = ["payment_modes", "groups", "meta_permissions", "roles", "users"]  # + "email_account" sur demande
 
 
 def setup(ax, cfg, only):
@@ -109,13 +114,49 @@ def setup(ax, cfg, only):
                 "name": u["name"],
                 FIELDS["user_group"]: ref(groups.get(u["group"])),
                 FIELDS["user_active_company"]: ref(company),
-                "password": pwd,
-                FIELDS["user_force_pwd"]: True,
             }
             if u.get("email"):
                 data["email"] = u["email"]
-            ax.upsert_by_name(M["user"], {k: v for k, v in data.items() if v is not None}, name_field="code",
-                              create_only=("password", FIELDS["user_force_pwd"]))
+            data = {k: v for k, v in data.items() if v is not None}
+            # 1) compte déjà au bon identifiant ; 2) sinon compte créé à la main, retrouvé par son ancien nom
+            existing = ax.find_one(M["user"], "code", u["code"], fields=["id", "version", "code", "name"])
+            if not existing and u.get("previous_name"):
+                existing = ax.find_one(M["user"], "name", u["previous_name"], fields=["id", "version", "code", "name"])
+                if existing:
+                    ax.log.append((f"REPRIS (ancien identifiant {existing.get('code')})", M["user"], u["code"]))
+            if existing:
+                # mise à jour sans toucher au mot de passe
+                rows, _ = ax.search(M["user"], [{"fieldName": "id", "operator": "=", "value": existing["id"]}],
+                                    fields=["id", "version"] + list(data), limit=1)
+                old = rows[0]
+                from axelor_api import _same
+                diff = {k: v for k, v in data.items() if not _same(old.get(k), v)}
+                if diff:
+                    ax.update(M["user"], old["id"], old["version"], diff)
+                    label = "A METTRE À JOUR (dry-run)" if ax.dry_run else "MIS À JOUR"
+                    ax.log.append((f"{label} [{', '.join(diff)}]", M["user"], u["code"]))
+                else:
+                    ax.log.append(("INCHANGÉ", M["user"], u["code"]))
+            else:
+                ax.create(M["user"], {**data, "password": pwd, FIELDS["user_force_pwd"]: True})
+                ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["user"], u["code"]))
+
+    if "email_account" in only:
+        ea = cfg.get("email_account")
+        host, user = os.environ.get("SMTP_HOST"), os.environ.get("SMTP_USER")
+        if not ea:
+            pass
+        elif not (host and user and os.environ.get("SMTP_PASSWORD")):
+            ax.log.append(("IGNORÉ : SMTP_HOST/SMTP_USER/SMTP_PASSWORD absents de .env", M["email_account"], ea["name"]))
+        else:
+            ax.upsert_by_name(M["email_account"], {
+                **ea,
+                "host": host,
+                "port": int(os.environ.get("SMTP_PORT", "587")),
+                "login": user,
+                "password": os.environ["SMTP_PASSWORD"],
+                "fromAddress": os.environ.get("SMTP_FROM", user),
+            }, create_only=("password",))
 
 
 def main():

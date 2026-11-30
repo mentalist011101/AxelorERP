@@ -1,56 +1,158 @@
 {
   "company": "DLEC TEST",
   "currency_code": "XAF",
-
   "payment_modes": [
-    {"code": "ESPECES", "name": "Espèces"},
-    {"code": "ORANGE MONEY", "name": "Orange Money"},
-    {"code": "MTN MOMO", "name": "MTN MoMo"}
+    {
+      "code": "ESPECES",
+      "name": "Espèces",
+      "typeSelect": 5
+    },
+    {
+      "code": "ORANGE MONEY",
+      "name": "Orange Money"
+    },
+    {
+      "code": "MTN MOMO",
+      "name": "MTN MoMo"
+    }
   ],
-
   "groups": [
-    {"code": "dlec_gerant", "name": "Gérant"},
-    {"code": "dlec_vendeur", "name": "Vendeur"},
-    {"code": "dlec_caisse", "name": "Caisse"},
-    {"code": "dlec_magasinier", "name": "Magasinier"},
-    {"code": "dlec_livreur", "name": "Livreur"},
-    {"code": "dlec_compta", "name": "Comptabilité"}
+    {
+      "code": "dlec_gerant",
+      "name": "Gérant"
+    },
+    {
+      "code": "dlec_vendeur",
+      "name": "Vendeur"
+    },
+    {
+      "code": "dlec_caisse",
+      "name": "Caisse"
+    },
+    {
+      "code": "dlec_magasinier",
+      "name": "Magasinier"
+    },
+    {
+      "code": "dlec_livreur",
+      "name": "Livreur"
+    },
+    {
+      "code": "dlec_compta",
+      "name": "Comptabilité"
+    }
   ],
-
   "meta_permissions": [
     {
       "name": "dlec-cacher-cout-article",
       "object": "com.axelor.apps.base.db.Product",
-      "fields": ["purchasePrice", "costPrice"]
+      "fields": [
+        "purchasePrice",
+        "costPrice",
+        "lastPurchasePrice"
+      ]
     },
     {
       "name": "dlec-cacher-marge-commande",
       "object": "com.axelor.apps.sale.db.SaleOrder",
-      "fields": ["totalGrossMargin", "marginRate", "markup"]
+      "fields": [
+        "totalGrossMargin",
+        "marginRate",
+        "markup",
+        "totalCostPrice",
+        "companyCostTotal"
+      ]
     },
     {
       "name": "dlec-cacher-marge-ligne",
       "object": "com.axelor.apps.sale.db.SaleOrderLine",
-      "fields": ["subTotalGrossMargin", "subMarginRate", "subTotalMarkup", "purchasePrice"]
+      "fields": [
+        "subTotalGrossMargin",
+        "subMarginRate",
+        "subTotalMarkup",
+        "companyCostPrice",
+        "subTotalCostPrice",
+        "companyCostTotal"
+      ]
     }
   ],
-
   "roles": [
     {
       "name": "dlec-sans-prix-achat",
-      "meta_permissions": ["dlec-cacher-cout-article", "dlec-cacher-marge-commande", "dlec-cacher-marge-ligne"],
-      "groups": ["dlec_vendeur", "dlec_caisse", "dlec_magasinier", "dlec_livreur"]
+      "meta_permissions": [
+        "dlec-cacher-cout-article",
+        "dlec-cacher-marge-commande",
+        "dlec-cacher-marge-ligne"
+      ],
+      "groups": [
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur"
+      ]
     }
   ],
-
   "users": [
-    {"code": "gerant", "name": "Gérant DLEC", "group": "dlec_gerant", "email": ""},
-    {"code": "vendeur1", "name": "Vendeur 1", "group": "dlec_vendeur", "email": ""},
-    {"code": "vendeur2", "name": "Vendeur 2", "group": "dlec_vendeur", "email": ""},
-    {"code": "caisse", "name": "Caisse", "group": "dlec_caisse", "email": ""},
-    {"code": "magasinier", "name": "Magasinier", "group": "dlec_magasinier", "email": ""},
-    {"code": "livreur1", "name": "Livreur 1", "group": "dlec_livreur", "email": ""},
-    {"code": "livreur2", "name": "Livreur 2", "group": "dlec_livreur", "email": ""},
-    {"code": "compta", "name": "Comptabilité", "group": "dlec_compta", "email": ""}
-  ]
+    {
+      "code": "gerant",
+      "name": "Gérant DLEC",
+      "group": "dlec_gerant",
+      "email": "",
+      "previous_name": "gerant"
+    },
+    {
+      "code": "vendeur1",
+      "name": "Vendeur 1",
+      "group": "dlec_vendeur",
+      "email": "",
+      "previous_name": "vendeur1"
+    },
+    {
+      "code": "vendeur2",
+      "name": "Vendeur 2",
+      "group": "dlec_vendeur",
+      "email": ""
+    },
+    {
+      "code": "caisse",
+      "name": "Caisse",
+      "group": "dlec_caisse",
+      "email": "",
+      "previous_name": "caisse"
+    },
+    {
+      "code": "magasinier",
+      "name": "Magasinier",
+      "group": "dlec_magasinier",
+      "email": "",
+      "previous_name": "magasinier"
+    },
+    {
+      "code": "livreur1",
+      "name": "Livreur 1",
+      "group": "dlec_livreur",
+      "email": "",
+      "previous_name": "livreur1"
+    },
+    {
+      "code": "livreur2",
+      "name": "Livreur 2",
+      "group": "dlec_livreur",
+      "email": "",
+      "previous_name": "livreur2"
+    },
+    {
+      "code": "compta",
+      "name": "Comptabilité",
+      "group": "dlec_compta",
+      "email": "",
+      "previous_name": "compta"
+    }
+  ],
+  "email_account": {
+    "name": "Envoi DLEC",
+    "serverTypeSelect": 1,
+    "securitySelect": 2,
+    "isDefault": true
+  }
 }

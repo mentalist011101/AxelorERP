@@ -134,3 +134,12 @@ Axelor gère nativement les deux méthodes. Rien n'est à développer, et l'acti
    - ou par les propriétés `mail.smtp.*` de `axelor-config.properties`, ou par des variables d'environnement du service `app` dans `docker-compose.yml`.
    Rapporter ce qui existe déjà et ce qu'il faudrait renseigner. Ne pas modifier `docker-compose.yml` ni redémarrer les services sans accord. Les identifiants SMTP seront dans `.env` (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD), jamais dans Git.
 3. Rapporter s'il existe un réglage administrateur pour **imposer** la double authentification à un groupe.
+
+
+### 6. Décisions du 30/11 (après la reconnaissance du lot 1)
+
+- `git restore` des 4 fichiers supprimés : **autorisé**. Puis abandonner ta modification locale de `config/config_dlec.json` (`git restore axelor_scripts/config/config_dlec.json`) et faire `git pull` : la version poussée reprend toutes tes corrections (champs de coût, `typeSelect` 5 pour Espèces).
+- **Comptes utilisateurs : option (a).** `04_setup_company.py` reprend les 7 comptes `red@…` par leur ancien nom (`previous_name`) et corrige identifiant, groupe et société. Les mots de passe sont conservés. Seul `vendeur2` est créé.
+- **Le compte administrateur de Luciano ne doit pas être touché** : vérifier dans le dry-run qu'il n'apparaît pas.
+- **E-mail :** section `--only email_account`, à lancer seulement quand SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD et SMTP_FROM sont dans `.env`. Ensuite, dans l'interface, ouvrir le compte e-mail et le valider ou le tester. Les adresses e-mail des utilisateurs se renseignent dans `config/config_dlec.json` (champ `email`), puis on relance `--only users`.
+- Ordre : dry-run complet, rapport, puis accord de Luciano, sauvegarde et `--apply` section par section comme indiqué en section 4.
