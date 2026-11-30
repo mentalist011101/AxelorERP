@@ -157,8 +157,8 @@
   },
   "permissions": [
     {
-      "name": "dlec-lecture-generale",
-      "object": "com.axelor.*",
+      "name": "dlec-lecture-apps.account",
+      "object": "com.axelor.apps.account.db.*",
       "canRead": true,
       "canWrite": false,
       "canCreate": false,
@@ -174,8 +174,886 @@
       ]
     },
     {
-      "name": "dlec-gerant-complet",
-      "object": "com.axelor.apps.*",
+      "name": "dlec-lecture-apps.bankpayment",
+      "object": "com.axelor.apps.bankpayment.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.base",
+      "object": "com.axelor.apps.base.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.budget",
+      "object": "com.axelor.apps.budget.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.cash.management",
+      "object": "com.axelor.apps.cash.management.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.client.portal",
+      "object": "com.axelor.apps.client.portal.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.contract",
+      "object": "com.axelor.apps.contract.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.crm",
+      "object": "com.axelor.apps.crm.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.fleet",
+      "object": "com.axelor.apps.fleet.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.gdpr",
+      "object": "com.axelor.apps.gdpr.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.helpdesk",
+      "object": "com.axelor.apps.helpdesk.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.hr",
+      "object": "com.axelor.apps.hr.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.intervention",
+      "object": "com.axelor.apps.intervention.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.maintenance",
+      "object": "com.axelor.apps.maintenance.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.marketing",
+      "object": "com.axelor.apps.marketing.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.mobilesettings",
+      "object": "com.axelor.apps.mobilesettings.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.production",
+      "object": "com.axelor.apps.production.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.project",
+      "object": "com.axelor.apps.project.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.purchase",
+      "object": "com.axelor.apps.purchase.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.quality",
+      "object": "com.axelor.apps.quality.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.sale",
+      "object": "com.axelor.apps.sale.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.stock",
+      "object": "com.axelor.apps.stock.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.suppliermanagement",
+      "object": "com.axelor.apps.suppliermanagement.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.supplierportal",
+      "object": "com.axelor.apps.supplierportal.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.supplychain",
+      "object": "com.axelor.apps.supplychain.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-apps.talent",
+      "object": "com.axelor.apps.talent.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-audit",
+      "object": "com.axelor.audit.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-auth",
+      "object": "com.axelor.auth.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-dms",
+      "object": "com.axelor.dms.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-mail",
+      "object": "com.axelor.mail.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-message",
+      "object": "com.axelor.message.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-meta",
+      "object": "com.axelor.meta.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-studio",
+      "object": "com.axelor.studio.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-team",
+      "object": "com.axelor.team.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-lecture-utils",
+      "object": "com.axelor.utils.db.*",
+      "canRead": true,
+      "canWrite": false,
+      "canCreate": false,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_gerant",
+        "dlec_vendeur",
+        "dlec_caisse",
+        "dlec_magasinier",
+        "dlec_livreur",
+        "dlec_compta"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.account",
+      "object": "com.axelor.apps.account.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.bankpayment",
+      "object": "com.axelor.apps.bankpayment.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.base",
+      "object": "com.axelor.apps.base.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.budget",
+      "object": "com.axelor.apps.budget.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.cash.management",
+      "object": "com.axelor.apps.cash.management.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.client.portal",
+      "object": "com.axelor.apps.client.portal.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.contract",
+      "object": "com.axelor.apps.contract.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.crm",
+      "object": "com.axelor.apps.crm.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.fleet",
+      "object": "com.axelor.apps.fleet.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.gdpr",
+      "object": "com.axelor.apps.gdpr.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.helpdesk",
+      "object": "com.axelor.apps.helpdesk.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.hr",
+      "object": "com.axelor.apps.hr.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.intervention",
+      "object": "com.axelor.apps.intervention.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.maintenance",
+      "object": "com.axelor.apps.maintenance.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.marketing",
+      "object": "com.axelor.apps.marketing.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.mobilesettings",
+      "object": "com.axelor.apps.mobilesettings.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.production",
+      "object": "com.axelor.apps.production.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.project",
+      "object": "com.axelor.apps.project.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.purchase",
+      "object": "com.axelor.apps.purchase.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.quality",
+      "object": "com.axelor.apps.quality.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.sale",
+      "object": "com.axelor.apps.sale.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.stock",
+      "object": "com.axelor.apps.stock.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.suppliermanagement",
+      "object": "com.axelor.apps.suppliermanagement.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.supplierportal",
+      "object": "com.axelor.apps.supplierportal.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.supplychain",
+      "object": "com.axelor.apps.supplychain.db.*",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": true,
+      "canExport": true,
+      "groups": [
+        "dlec_gerant"
+      ]
+    },
+    {
+      "name": "dlec-gerant-apps.talent",
+      "object": "com.axelor.apps.talent.db.*",
       "canRead": true,
       "canWrite": true,
       "canCreate": true,
