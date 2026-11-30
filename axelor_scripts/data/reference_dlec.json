@@ -1,0 +1,47 @@
+{
+  "company": "DLEC TEST",
+  "default_unit": "Pièces",
+  "units": [
+    {"name": "Pièces"},
+    {"name": "Lot"}
+  ],
+  "categories": [
+    {"code": "VEL", "name": "Vélos et pièces"},
+    {"code": "GEM", "name": "Gros électroménager"},
+    {"code": "ELE", "name": "Électronique"},
+    {"code": "VAI", "name": "Vaisselle"},
+    {"code": "MEU", "name": "Meubles et décoration"},
+    {"code": "BEB", "name": "Bébé et enfants"}
+  ],
+  "locations": [
+    {"name": "Réserve"},
+    {"name": "Boutique"}
+  ],
+  "partners": [
+    {"name": "Client comptoir", "role": "client"},
+    {"name": "Client particulier", "role": "client"},
+    {"name": "Client revendeur", "role": "client"},
+    {"name": "Fournisseur Chine", "role": "fournisseur"},
+    {"name": "Fournisseur local", "role": "fournisseur"},
+    {"name": "Livreur 1", "role": "transporteur"},
+    {"name": "Livreur 2", "role": "transporteur"}
+  ],
+  "products": [
+    {"code": "VEL-001", "name": "Vélo adulte", "category": "VEL", "salePrice": 85000, "purchasePrice": 55000},
+    {"code": "VEL-002", "name": "Chaîne de vélo", "category": "VEL", "salePrice": 3500, "purchasePrice": 1800},
+    {"code": "GEM-001", "name": "Réfrigérateur 200 L", "category": "GEM", "salePrice": 185000, "purchasePrice": 130000},
+    {"code": "GEM-002", "name": "Réfrigérateur 300 L", "category": "GEM", "salePrice": 240000, "purchasePrice": 170000},
+    {"code": "GEM-003", "name": "Cuisinière 4 feux", "category": "GEM", "salePrice": 120000, "purchasePrice": 85000},
+    {"code": "ELE-001", "name": "Téléviseur 43 pouces", "category": "ELE", "salePrice": 160000, "purchasePrice": 110000},
+    {"code": "ELE-002", "name": "Enceinte Bluetooth", "category": "ELE", "salePrice": 15000, "purchasePrice": 8000},
+    {"code": "VAI-001", "name": "Marmite 10 L", "category": "VAI", "salePrice": 8000, "purchasePrice": 5000},
+    {"code": "VAI-002", "name": "Lot de 6 assiettes", "category": "VAI", "salePrice": 6000, "purchasePrice": 3500},
+    {"code": "MEU-001", "name": "Chaise", "category": "MEU", "salePrice": 12000, "purchasePrice": 7000},
+    {"code": "BEB-001", "name": "Poussette", "category": "BEB", "salePrice": 45000, "purchasePrice": 28000}
+  ],
+  "services": [
+    {"code": "SRV-LIV", "name": "Livraison Yaoundé", "sellable": true, "purchasable": false},
+    {"code": "SRV-TRA", "name": "Frais de transport", "sellable": false, "purchasable": true},
+    {"code": "SRV-DOU", "name": "Frais de dédouanement", "sellable": false, "purchasable": true}
+  ]
+}

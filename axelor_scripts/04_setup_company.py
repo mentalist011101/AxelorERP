@@ -1,0 +1,150 @@
+"""Lot 1 — met en place la société DLEC à partir de config/config_dlec.json.
+
+Sections (dans cet ordre) : payment_modes, groups, meta_permissions, roles, users.
+- Dry-run par défaut ; --apply pour écrire (sauvegarde avant).
+- Relançable : chaque élément est retrouvé par son code ou son nom et mis à jour s'il diffère.
+- Les mots de passe ne sont posés qu'à la création (DEFAULT_USER_PASSWORD dans .env),
+  avec changement obligatoire à la première connexion ; ils ne sont jamais réécrits.
+- La configuration comptable n'est pas modifiée : le script vérifie seulement qu'elle existe.
+
+AVANT le premier --apply : comparer FIELDS et SELECT avec le rapport de 03_discover_setup.py.
+
+Usage : python 04_setup_company.py [--apply] [--only payment_modes,groups,meta_permissions,roles,users]
+"""
+import argparse
+import json
+import os
+from datetime import datetime
+
+from axelor_api import Axelor, AxelorError, ref
+
+M = {
+    "company": "com.axelor.apps.base.db.Company",
+    "account_config": "com.axelor.apps.account.db.AccountConfig",
+    "payment_mode": "com.axelor.apps.account.db.PaymentMode",
+    "group": "com.axelor.auth.db.Group",
+    "role": "com.axelor.auth.db.Role",
+    "meta_permission": "com.axelor.meta.db.MetaPermission",
+    "user": "com.axelor.auth.db.User",
+}
+
+# Noms supposés : à vérifier avec 03_discover_setup.py
+FIELDS = {
+    "pm_in_out": "inOutSelect",
+    "mp_rules": "rules",
+    "rule_field": "field",
+    "rule_read": "canRead",
+    "rule_write": "canWrite",
+    "rule_export": "canExport",
+    "role_meta_permissions": "metaPermissions",
+    "group_roles": "roles",
+    "user_group": "group",
+    "user_active_company": "activeCompany",
+    "user_force_pwd": "forcePasswordChange",
+}
+SELECT = {
+    "pm_in": 1,   # mode de paiement en encaissement : à confirmer
+}
+ALL = ["payment_modes", "groups", "meta_permissions", "roles", "users"]
+
+
+def setup(ax, cfg, only):
+    company = ax.find_one(M["company"], "name", cfg["company"], fields=["id", "name"])
+    if not company:
+        raise SystemExit(f"Société « {cfg['company']} » introuvable.")
+    acc, _ = ax.search(M["account_config"], [{"fieldName": "company.id", "operator": "=", "value": company["id"]}],
+                       limit=1)
+    ax.log.append(("VÉRIFIÉ" if acc else "MANQUANTE (à faire dans l'interface)",
+                   M["account_config"], cfg["company"]))
+
+    if "payment_modes" in only:
+        for pm in cfg["payment_modes"]:
+            ax.upsert_by_name(M["payment_mode"], {**pm, FIELDS["pm_in_out"]: SELECT["pm_in"]})
+
+    groups = {}
+    if {"groups", "roles", "users"} & only:
+        for g in cfg["groups"]:
+            groups[g["code"]] = ax.upsert_by_name(M["group"], dict(g), name_field="code")
+
+    perms = {}
+    if {"meta_permissions", "roles"} & only:
+        for mp in cfg["meta_permissions"]:
+            rules = [{FIELDS["rule_field"]: f, FIELDS["rule_read"]: False,
+                      FIELDS["rule_write"]: False, FIELDS["rule_export"]: False} for f in mp["fields"]]
+            perms[mp["name"]] = ax.upsert_by_name(
+                M["meta_permission"],
+                {"name": mp["name"], "object": mp["object"], FIELDS["mp_rules"]: rules},
+                create_only=(FIELDS["mp_rules"],))
+
+    if "roles" in only:
+        for r in cfg["roles"]:
+            role = ax.upsert_by_name(M["role"], {
+                "name": r["name"],
+                FIELDS["role_meta_permissions"]: [ref(perms[n]) for n in r["meta_permissions"] if ref(perms.get(n))],
+            })
+            # rattacher le rôle aux groupes concernés, sans retirer leurs autres rôles
+            for code in r["groups"]:
+                grp = groups.get(code)
+                if not grp or not grp.get("id") or not role.get("id"):
+                    ax.log.append(("A RATTACHER (dry-run)", M["group"], f"{code} ← {r['name']}"))
+                    continue
+                rows, _ = ax.search(M["group"], [{"fieldName": "id", "operator": "=", "value": grp["id"]}],
+                                    fields=["id", "version", FIELDS["group_roles"]], limit=1)
+                current = rows[0].get(FIELDS["group_roles"]) or []
+                if any(x.get("id") == role["id"] for x in current):
+                    ax.log.append(("DÉJÀ RATTACHÉ", M["group"], f"{code} ← {r['name']}"))
+                    continue
+                ax.update(M["group"], rows[0]["id"], rows[0]["version"],
+                          {FIELDS["group_roles"]: [{"id": x["id"]} for x in current] + [ref(role)]})
+                ax.log.append(("RATTACHÉ" if not ax.dry_run else "A RATTACHER (dry-run)",
+                               M["group"], f"{code} ← {r['name']}"))
+
+    if "users" in only:
+        pwd = os.environ.get("DEFAULT_USER_PASSWORD")
+        if not pwd:
+            raise SystemExit("DEFAULT_USER_PASSWORD manquant dans .env (mot de passe provisoire des nouveaux comptes).")
+        for u in cfg["users"]:
+            data = {
+                "code": u["code"],
+                "name": u["name"],
+                FIELDS["user_group"]: ref(groups.get(u["group"])),
+                FIELDS["user_active_company"]: ref(company),
+                "password": pwd,
+                FIELDS["user_force_pwd"]: True,
+            }
+            if u.get("email"):
+                data["email"] = u["email"]
+            ax.upsert_by_name(M["user"], {k: v for k, v in data.items() if v is not None}, name_field="code",
+                              create_only=("password", FIELDS["user_force_pwd"]))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--config", default="config/config_dlec.json")
+    ap.add_argument("--only", default=",".join(ALL))
+    args = ap.parse_args()
+
+    cfg = json.load(open(args.config, encoding="utf-8"))
+    ax = Axelor(dry_run=not args.apply)
+    error = None
+    try:
+        setup(ax, cfg, set(args.only.split(",")))
+    except AxelorError as e:
+        error = str(e)
+
+    os.makedirs("reports", exist_ok=True)
+    mode = "APPLY" if args.apply else "DRY-RUN"
+    stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
+    lines = [f"# Mise en place de la société — {mode} — {stamp}", ""]
+    lines += [f"- {a} · {m.rsplit('.', 1)[-1]} · {k}" for a, m, k in ax.log]
+    if error:
+        lines += ["", "## ERREUR (arrêt)", "", "```", error, "```"]
+    path = f"reports/setup_{mode.lower()}_{stamp}.md"
+    open(path, "w", encoding="utf-8").write("\n".join(lines))
+    print("\n".join(lines))
+    print(f"\nRapport : {path}")
+
+
+if __name__ == "__main__":
+    main()
