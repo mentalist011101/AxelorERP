@@ -1,0 +1,57 @@
+import { Link } from 'react-router'
+import { useCart } from '../cart/cart-context'
+import { familyName, hasPrice } from '../data/catalogue'
+import type { Product } from '../data/types'
+import { AvailabilityBadge } from './AvailabilityBadge'
+import { Button } from './Button'
+import { PlusIcon } from './icons'
+import { Price } from './Price'
+import { ProductVisual } from './ProductVisual'
+
+// Carte article. Toute la carte mène à la fiche (lien étiré sur le nom) ;
+// le bouton « Ajouter » reste un bouton distinct, au-dessus du lien.
+
+type Props = {
+  product: Product
+  /** Niveau du titre selon la page (h2 dans le catalogue, h3 sous une section). */
+  headingLevel?: 'h2' | 'h3'
+}
+
+export function ProductCard({ product, headingLevel = 'h3' }: Props) {
+  const { addItem } = useCart()
+  const Heading = headingLevel
+
+  return (
+    <article className="group relative flex h-full flex-col rounded-card border border-line bg-surface p-2 transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-raised">
+      <ProductVisual product={product} liftOnHover />
+      <div className="flex flex-1 flex-col gap-2 px-1 pt-3 pb-1 sm:px-2">
+        <p className="text-xs text-ink-muted sm:text-sm">{familyName(product.category)}</p>
+        <Heading className="line-clamp-2 text-base leading-snug font-semibold sm:text-lg">
+          <Link
+            to={`/article/${product.slug}`}
+            className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+          >
+            {product.name}
+          </Link>
+        </Heading>
+        <Price product={product} className="text-base font-semibold" />
+        <div className="mt-auto flex flex-col items-start gap-3 pt-1">
+          <AvailabilityBadge availability={product.availability} />
+          {hasPrice(product) ? (
+            <Button
+              variant="outline"
+              size="sm"
+              fullWidth
+              className="relative z-10"
+              onClick={() => addItem(product, 1)}
+              aria-label={`Ajouter ${product.name} au panier`}
+            >
+              <PlusIcon className="size-4" />
+              Ajouter
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  )
+}
