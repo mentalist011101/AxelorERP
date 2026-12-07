@@ -1,0 +1,38 @@
+# Site vitrine DLEC
+
+Site statique qui présente le catalogue de DLEC (tiré de l'ERP Axelor) et fait commander par WhatsApp. Il est construit par un agent Claude Code autonome, suivant `INSTRUCTIONS.md`.
+
+## Contenu du dossier
+
+| Chemin | Rôle |
+| --- | --- |
+| `INSTRUCTIONS.md` | Brief complet de l'agent : contexte, fonctions, qualité, méthode en 4 agents, livraison |
+| `RETOURS.md` | Retours de Luciano, traités par l'agent à chaque tour |
+| `config/boutique.json` | Coordonnées publiques (WhatsApp, TikTok…), à compléter |
+| `data/catalogue.sample.json` | Catalogue d'exemple (11 articles) |
+| `data/catalogue.json` | Catalogue réel, produit par le script d'export (absent tant qu'il n'a pas tourné) |
+| `scripts/export_catalogue.py` | Export Axelor → JSON public, avec liste blanche de champs |
+| `app/` | Le site (créé par l'agent) |
+| `docs/` | Inspiration, critiques, validation, crédits des images (créés par les agents) |
+
+Les quatre sous-agents sont dans `/.claude/agents/site-*.md`, et le déploiement dans `/.github/workflows/site-web-pages.yml`.
+
+## Démarrer (binôme)
+
+1. Ouvrir le dépôt (Codespace ou clone local), sur la branche `site-web`.
+2. Lancer Claude Code à la racine du dépôt.
+3. Lui donner ce message :
+
+> Lis `site_web/INSTRUCTIONS.md` en entier, puis `site_web/RETOURS.md`. Réalise le site en suivant la méthode de la section 4 : sous-agents `site-inspiration`, `site-developpeur`, `site-critique` et `site-validateur`, en boucle jusqu'à ce que le validateur accepte. Ensuite, pousse sur `site-web`, vérifie le déploiement GitHub Pages et ouvre la pull request vers `main` avec le lien du site en tête. Travaille en autonomie ; ne t'arrête que pour un blocage que tu ne peux pas lever seul, et explique-le dans la PR.
+
+## Mettre à jour le catalogue réel
+
+Depuis le Codespace du projet, où Axelor tourne et où `axelor_scripts/.env` existe :
+
+```bash
+python site_web/scripts/export_catalogue.py --dry-run   # contrôle
+python site_web/scripts/export_catalogue.py             # écrit data/catalogue.json
+git add site_web/data/catalogue.json && git commit -m "site: catalogue à jour" && git push
+```
+
+Le push redéploie le site automatiquement.
