@@ -5,8 +5,11 @@ import { ExternalButton } from './Button'
 import { buttonClasses, type ButtonSize } from './button-styles'
 import { ChatBubbleIcon } from './icons'
 
-// Bouton « … sur WhatsApp ». Sans numéro dans boutique.json, il reste visible mais
-// désactivé, avec la mention « Numéro WhatsApp bientôt disponible » (jamais de lien wa.me vide).
+// Bouton « … sur WhatsApp ». Sans numéro dans boutique.json, jamais de lien wa.me vide :
+// - là où la commande est attendue (fiche, panier), il reste visible mais désactivé,
+//   avec la mention « Numéro WhatsApp bientôt disponible » ;
+// - ailleurs (héros, bloc final, recherche vide), il est simplement masqué (hideWhenMissing),
+//   pour que la page ne paraisse pas inachevée.
 
 type Tone = 'accent' | 'outline' | 'outline-light'
 
@@ -18,13 +21,19 @@ type Props = {
   fullWidth?: boolean
   /** Classes du conteneur (le bouton et, si besoin, la mention « bientôt disponible »). */
   className?: string
+  /** Sans numéro : masquer le bouton plutôt que l'afficher désactivé. */
+  hideWhenMissing?: boolean
 }
 
 const WHATSAPP_MISSING_TEXT = 'Numéro WhatsApp bientôt disponible'
 
-export function WhatsAppButton({ message, label, tone = 'outline', size = 'md', fullWidth = false, className }: Props) {
+export function WhatsAppButton({ message, label, tone = 'outline', size = 'md', fullWidth = false, className, hideWhenMissing = false }: Props) {
   const noteId = useId()
   const href = buildWhatsAppLink(shop.whatsappNumber, message)
+
+  if (href === null && hideWhenMissing) {
+    return null
+  }
 
   if (href === null) {
     const isDark = tone === 'outline-light'

@@ -2,10 +2,14 @@ import { useEffect, useRef, type FormEvent } from 'react'
 import { CloseIcon, SearchIcon } from '../icons'
 
 // Recherche instantanée, avec bouton d'envoi (utile sur mobile) et bouton d'effacement.
+// Le champ est contrôlé par un état local de la page (voir hooks/useSearchText.ts).
 
 type Props = {
   value: string
   onChange: (value: string) => void
+  /** Envoi (touche Entrée ou bouton) : écrit tout de suite la recherche dans l'adresse. */
+  onSubmit: () => void
+  onClear: () => void
   /**
    * Demande de focus (icône loupe de l'en-tête) : identifiant de la navigation,
    * différent à chaque clic, ou null quand il ne faut pas placer le curseur.
@@ -13,7 +17,12 @@ type Props = {
   focusRequest?: string | null
 }
 
-export function SearchBox({ value, onChange, focusRequest = null }: Props) {
+/** Vrai sur un écran tactile (doigt), faux avec une souris ou un clavier. */
+function isTouchScreen(): boolean {
+  return window.matchMedia('(pointer: coarse)').matches
+}
+
+export function SearchBox({ value, onChange, onSubmit, onClear, focusRequest = null }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -24,12 +33,16 @@ export function SearchBox({ value, onChange, focusRequest = null }: Props) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    // La liste est déjà filtrée : on ferme simplement le clavier du téléphone.
-    inputRef.current?.blur()
+    onSubmit()
+    // Sur téléphone, on ferme le clavier pour dévoiler les résultats.
+    // Au clavier d'ordinateur, le focus reste dans le champ.
+    if (isTouchScreen()) {
+      inputRef.current?.blur()
+    }
   }
 
   function clear() {
-    onChange('')
+    onClear()
     inputRef.current?.focus()
   }
 
@@ -46,7 +59,7 @@ export function SearchBox({ value, onChange, focusRequest = null }: Props) {
           type="search"
           enterKeyHint="search"
           autoComplete="off"
-          placeholder="Vélo, réfrigérateur, marmite…"
+          placeholder="Rechercher un article"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           className="h-12 w-full rounded-field border border-line-strong bg-surface pr-12 pl-11 text-base placeholder:text-ink-muted"
@@ -64,7 +77,7 @@ export function SearchBox({ value, onChange, focusRequest = null }: Props) {
       </div>
       <button
         type="submit"
-        className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-4 font-semibold text-bg hover:bg-ink-muted sm:px-6"
+        className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-ink px-4 font-semibold whitespace-nowrap text-bg hover:bg-ink-muted sm:px-6"
       >
         <SearchIcon className="size-5 sm:hidden" />
         <span className="sr-only sm:not-sr-only">Rechercher</span>

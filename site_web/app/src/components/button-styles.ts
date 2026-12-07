@@ -5,7 +5,7 @@ export type ButtonSize = 'md' | 'sm'
 
 const BASE =
   'inline-flex items-center justify-center gap-2 rounded-full font-semibold text-center ' +
-  'transition-colors duration-200 select-none'
+  'whitespace-nowrap transition-colors duration-200 select-none'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   accent: 'bg-accent text-white hover:bg-accent-strong active:bg-accent-strong',

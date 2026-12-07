@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useDeferredValue, useMemo } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { ActiveFilters } from '../components/catalogue/ActiveFilters'
 import { CategoryFilter } from '../components/catalogue/CategoryFilter'
@@ -10,6 +10,7 @@ import { catalogue, families, familyName, findFamily } from '../data/catalogue'
 import type { Product } from '../data/types'
 import { EmptyCatalogueNotice } from '../home/EmptyCatalogueNotice'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useSearchText } from '../hooks/useSearchText'
 import { formatCount } from '../lib/format'
 import { isSortKey, matchesQuery, sortProducts, type SortKey } from '../lib/search'
 
@@ -36,20 +37,23 @@ function useCatalogueParams() {
   const requestedSort = searchParams.get('tri')
   const sort: SortKey = isSortKey(requestedSort) ? requestedSort : 'catalogue'
 
-  function update(name: string, value: string | null) {
-    setSearchParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        if (value === null || value === '') {
-          next.delete(name)
-        } else {
-          next.set(name, value)
-        }
-        return next
-      },
-      { replace: true, preventScrollReset: true },
-    )
-  }
+  const update = useCallback(
+    (name: string, value: string | null) => {
+      setSearchParams(
+        (previous) => {
+          const next = new URLSearchParams(previous)
+          if (value === null || value === '') {
+            next.delete(name)
+          } else {
+            next.set(name, value)
+          }
+          return next
+        },
+        { replace: true, preventScrollReset: true },
+      )
+    },
+    [setSearchParams],
+  )
 
   return { family, query, sort, update }
 }
@@ -60,10 +64,15 @@ export function CataloguePage() {
   const { family, query, sort, update } = useCatalogueParams()
   const familyCode = family === undefined ? null : family.code
 
+  const writeUrlQuery = useCallback((value: string) => update('q', value), [update])
+  const [searchText, setSearchText] = useSearchText(query, writeUrlQuery)
+  // Le filtrage suit la frappe sans jamais la ralentir : React le calcule en tâche de fond.
+  const deferredSearch = useDeferredValue(searchText)
+
   const products = useMemo(() => {
-    const filtered = filterProducts(familyCode, query)
+    const filtered = filterProducts(familyCode, deferredSearch)
     return sortProducts(filtered, sort)
-  }, [familyCode, query, sort])
+  }, [familyCode, deferredSearch, sort])
 
   usePageTitle(family === undefined ? 'Catalogue' : family.name)
 
@@ -77,11 +86,22 @@ export function CataloguePage() {
 
   const title = family === undefined ? 'Catalogue' : family.name
 
+  function clearSearch() {
+    setSearchText('')
+    update('q', null)
+  }
+
   return (
     <div className="page-x mx-auto max-w-content pt-8 pb-16 lg:pt-12 lg:pb-24">
       <h1 className="text-display">{title}</h1>
       <div className="mt-6 max-w-xl">
-        <SearchBox value={query} onChange={(value) => update('q', value)} focusRequest={state?.focusSearch === true ? location.key : null} />
+        <SearchBox
+          value={searchText}
+          onChange={setSearchText}
+          onSubmit={() => update('q', searchText)}
+          onClear={clearSearch}
+          focusRequest={state?.focusSearch === true ? location.key : null}
+        />
       </div>
       <div className="mt-4">
         <CategoryFilter
@@ -100,14 +120,14 @@ export function CataloguePage() {
       </div>
       <ActiveFilters
         familyLabel={family === undefined ? null : family.name}
-        query={query}
+        query={deferredSearch}
         onClearFamily={() => update('famille', null)}
-        onClearQuery={() => update('q', null)}
+        onClearQuery={clearSearch}
       />
 
       <div className="mt-6">
         {products.length === 0 ? (
-          <NoResults query={query} onClear={() => update('q', null)} />
+          <NoResults query={deferredSearch} onClear={clearSearch} />
         ) : (
           <ProductGrid key={`${familyCode ?? 'tout'}-${sort}`} products={products} headingLevel="h2" />
         )}

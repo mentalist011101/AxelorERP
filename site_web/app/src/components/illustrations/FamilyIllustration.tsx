@@ -1,64 +1,140 @@
 import type { ReactNode } from 'react'
+import { resolveFamilyKey, type FamilyKey } from './family-art'
+import { IllustrationFrame, Placed, type Corner } from './IllustrationFrame'
 import {
   BicycleObject,
-  ElectronicsObject,
+  BottleObject,
+  ChainObject,
+  ChairObject,
   FridgeObject,
-  FurnitureObject,
-  KitchenwareObject,
   ParcelObject,
+  PlantObject,
+  PlatesObject,
+  PotObject,
+  SpeakerObject,
+  StoveObject,
   StrollerObject,
-} from './family-objects'
+  TvObject,
+  WasherObject,
+} from './objects'
 
-// Illustration d'une famille : disque décoratif, ombre, sol et objet.
-// Le disque change de coin selon la famille pour varier les tuiles sans ajouter de couleur.
+// Illustration d'une famille : plusieurs petits objets réunis, comme un rayon.
+// Elle sert aux cartes de familles et aux articles dont le type n'est pas reconnu :
+// une composition dit « cette famille », pas « cet objet précis ».
 
-type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
-
-type Art = {
-  object: ReactNode
+type Composition = {
+  objects: ReactNode
   corner: Corner
 }
 
-const ARTS: Record<string, Art> = {
-  VEL: { object: <BicycleObject />, corner: 'top-right' },
-  GEM: { object: <FridgeObject />, corner: 'bottom-left' },
-  ELE: { object: <ElectronicsObject />, corner: 'top-left' },
-  VAI: { object: <KitchenwareObject />, corner: 'bottom-right' },
-  MEU: { object: <FurnitureObject />, corner: 'top-right' },
-  BEB: { object: <StrollerObject />, corner: 'bottom-left' },
-}
-
-const FALLBACK_ART: Art = { object: <ParcelObject />, corner: 'top-left' }
-
-const DISC_CENTERS: Record<Corner, { cx: number; cy: number }> = {
-  'top-left': { cx: 18, cy: 20 },
-  'top-right': { cx: 102, cy: 20 },
-  'bottom-left': { cx: 18, cy: 102 },
-  'bottom-right': { cx: 102, cy: 102 },
+const COMPOSITIONS: Record<FamilyKey, Composition> = {
+  VEL: {
+    corner: 'top-right',
+    objects: (
+      <>
+        <Placed centerX={48} scale={0.68}>
+          <BicycleObject />
+        </Placed>
+        <Placed centerX={98} scale={0.3}>
+          <ChainObject />
+        </Placed>
+      </>
+    ),
+  },
+  GEM: {
+    corner: 'bottom-left',
+    objects: (
+      <>
+        <Placed centerX={32} scale={0.72}>
+          <FridgeObject />
+        </Placed>
+        <Placed centerX={63} scale={0.5}>
+          <StoveObject />
+        </Placed>
+        <Placed centerX={92} scale={0.46}>
+          <WasherObject />
+        </Placed>
+      </>
+    ),
+  },
+  ELE: {
+    corner: 'top-left',
+    objects: (
+      <>
+        <Placed centerX={50} scale={0.7}>
+          <TvObject />
+        </Placed>
+        <Placed centerX={94} scale={0.52}>
+          <SpeakerObject />
+        </Placed>
+      </>
+    ),
+  },
+  VAI: {
+    corner: 'bottom-right',
+    objects: (
+      <>
+        <Placed centerX={44} scale={0.66}>
+          <PotObject />
+        </Placed>
+        <Placed centerX={88} scale={0.5}>
+          <PlatesObject />
+        </Placed>
+      </>
+    ),
+  },
+  MEU: {
+    corner: 'top-right',
+    objects: (
+      <>
+        <Placed centerX={50} scale={0.8}>
+          <ChairObject />
+        </Placed>
+        <Placed centerX={90} scale={0.52}>
+          <PlantObject />
+        </Placed>
+      </>
+    ),
+  },
+  BEB: {
+    corner: 'bottom-left',
+    objects: (
+      <>
+        <Placed centerX={50} scale={0.74}>
+          <StrollerObject />
+        </Placed>
+        <Placed centerX={94} scale={0.42}>
+          <BottleObject />
+        </Placed>
+      </>
+    ),
+  },
 }
 
 type Props = {
   familyCode: string
+  /** Nom de la famille, pour reconnaître un code inconnu (catalogue réel). */
+  familyName?: string
+  /** Sans disque décoratif (tuile déjà colorée). */
+  showDisc?: boolean
+  /** Cadrage 4:3 resserré (tuiles de familles). */
+  wide?: boolean
   className?: string
 }
 
-export function FamilyIllustration({ familyCode, className }: Props) {
-  const art = ARTS[familyCode] ?? FALLBACK_ART
-  const disc = DISC_CENTERS[art.corner]
+export function FamilyIllustration({ familyCode, familyName = '', showDisc = true, wide = false, className }: Props) {
+  const key = resolveFamilyKey(familyCode, familyName)
+  if (key === null) {
+    return (
+      <IllustrationFrame corner="top-left" showDisc={showDisc} wide={wide} className={className}>
+        <ParcelObject />
+      </IllustrationFrame>
+    )
+  }
+  const composition = COMPOSITIONS[key]
   return (
-    <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false" className={className}>
-      <circle cx={disc.cx} cy={disc.cy} r="46" fill="var(--color-disc)" />
-      <ellipse cx="60" cy="101" rx="38" ry="3" fill="var(--color-ink)" opacity="0.06" />
-      <g
-        fill="none"
-        stroke="var(--color-ink)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M20 100h80" />
-        {art.object}
-      </g>
-    </svg>
+    <IllustrationFrame corner={composition.corner} showDisc={showDisc} wide={wide} className={className}>
+      {composition.objects}
+    </IllustrationFrame>
   )
 }

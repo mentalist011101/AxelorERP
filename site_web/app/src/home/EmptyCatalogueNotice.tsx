@@ -18,6 +18,7 @@ export function EmptyCatalogueNotice({ headingLevel = 'h2' }: { headingLevel?: '
         label="Demander sur WhatsApp"
         message={buildContactMessage(shop.name)}
         className="mt-6 flex flex-col items-center"
+        hideWhenMissing
       />
     </div>
   )

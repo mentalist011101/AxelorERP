@@ -18,7 +18,7 @@ export function SectionHeading({ id, number, title, intro, action }: Props) {
           <span aria-hidden="true">/</span>
           {number}
         </p>
-        <h2 id={id} className="text-heading mt-2">
+        <h2 id={id} className="text-heading mt-2 scroll-mt-24">
           {title}
         </h2>
         {intro === undefined ? null : <p className="mt-3 text-ink-muted lg:text-lg">{intro}</p>}

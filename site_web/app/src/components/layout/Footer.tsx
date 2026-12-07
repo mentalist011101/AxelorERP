@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
 import { families, shop } from '../../data/catalogue'
-import { buildWhatsAppLink, buildContactMessage } from '../../lib/whatsapp'
+import { buildContactMessage, buildWhatsAppLink } from '../../lib/whatsapp'
 import { SocialLinks } from '../SocialLinks'
+import { HomeLink } from './HomeLink'
 import { Logo } from './Logo'
 
-// Pied de page sombre. Chaque information n'apparaît que si elle est renseignée
-// dans boutique.json : jamais de « undefined » ni de texte de remplissage.
+// Pied de page sombre : la boutique, les informations pratiques, les familles et les liens utiles.
+// Chaque coordonnée n'apparaît que si elle est renseignée dans boutique.json :
+// jamais de « undefined » ni de texte de remplissage.
 
 const FOOTER_LINK = 'inline-flex min-h-11 items-center text-bg hover:text-accent-on-dark hover:underline'
 
@@ -13,19 +15,17 @@ function phoneHref(phone: string): string {
   return 'tel:' + phone.replace(/[^\d+]/g, '')
 }
 
-/** Vrai si au moins une coordonnée est renseignée (sinon la colonne est masquée). */
-function hasAnyContact(): boolean {
-  const fields = [shop.address, shop.city, shop.phoneDisplay, shop.whatsappNumber, shop.openingHours, shop.delivery]
-  return fields.some((field) => field !== '')
-}
-
-function ContactList() {
+function PracticalInfo() {
   const whatsappHref = buildWhatsAppLink(shop.whatsappNumber, buildContactMessage(shop.name))
-  const place = [shop.address, shop.city].filter((part) => part !== '').join(', ')
+  const placeParts = [shop.address, shop.city]
+  const place = placeParts.filter((part) => part !== '').join(', ')
 
   return (
     <ul className="space-y-1 text-on-dark-muted">
       {place === '' ? null : <li className="py-2.5">{place}</li>}
+      <li className="py-2.5">Paiement à la livraison ou par Mobile Money</li>
+      {shop.delivery === '' ? null : <li className="py-2.5">{shop.delivery}</li>}
+      {shop.openingHours === '' ? null : <li className="py-2.5">{shop.openingHours}</li>}
       {shop.phoneDisplay === '' ? null : (
         <li>
           <a href={phoneHref(shop.phoneDisplay)} className={FOOTER_LINK}>
@@ -40,9 +40,52 @@ function ContactList() {
           </a>
         </li>
       )}
-      {shop.openingHours === '' ? null : <li className="py-2.5">{shop.openingHours}</li>}
-      {shop.delivery === '' ? null : <li className="py-2.5">{shop.delivery}</li>}
     </ul>
+  )
+}
+
+function FamilyLinks() {
+  if (families.length === 0) {
+    return null
+  }
+  return (
+    <nav aria-label="Familles de produits">
+      <h2 className="font-display text-lg font-bold">Familles</h2>
+      <ul className="mt-3">
+        {families.map((family) => (
+          <li key={family.code}>
+            <Link to={`/catalogue?famille=${encodeURIComponent(family.code)}`} className={FOOTER_LINK}>
+              {family.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+function UsefulLinks() {
+  return (
+    <nav aria-label="Liens utiles">
+      <h2 className="font-display text-lg font-bold">Commander</h2>
+      <ul className="mt-3">
+        <li>
+          <Link to="/catalogue" className={FOOTER_LINK}>
+            Tout le catalogue
+          </Link>
+        </li>
+        <li>
+          <HomeLink hash="#commander-titre" className={FOOTER_LINK}>
+            Comment commander
+          </HomeLink>
+        </li>
+        <li>
+          <HomeLink hash="#faq-titre" className={FOOTER_LINK}>
+            Questions fréquentes
+          </HomeLink>
+        </li>
+      </ul>
+    </nav>
   )
 }
 
@@ -52,37 +95,23 @@ export function Footer() {
 
   return (
     <footer id="pied-de-page" className="on-dark bg-ink text-bg">
-      <div className="page-x mx-auto grid max-w-content gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr] lg:py-16">
-        <div>
+      <div className="page-x mx-auto grid max-w-content grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-x-8 lg:py-16">
+        <div className="col-span-2 sm:col-span-1 lg:col-span-1">
           <Logo onDark />
           {shop.slogan === '' ? null : <p className="mt-3 max-w-sm text-on-dark-muted">{shop.slogan}</p>}
-          <p className="mt-3 max-w-sm text-on-dark-muted">
-            Articles neufs, commande sur WhatsApp, paiement à la livraison ou par Mobile Money.
+          <p className="mt-3 max-w-xs text-on-dark-muted">
+            Articles neufs pour toute la maison, commandés sur WhatsApp.
           </p>
           <SocialLinks className="mt-5" />
         </div>
-        {hasAnyContact() ? (
-          <div>
-            <h2 className="font-display text-lg font-bold">Nous trouver</h2>
-            <div className="mt-3">
-              <ContactList />
-            </div>
+        <div className="col-span-2 sm:col-span-1 lg:col-span-1">
+          <h2 className="font-display text-lg font-bold">Infos pratiques</h2>
+          <div className="mt-3">
+            <PracticalInfo />
           </div>
-        ) : null}
-        {families.length > 0 ? (
-          <nav aria-label="Familles de produits">
-            <h2 className="font-display text-lg font-bold">Familles</h2>
-            <ul className="mt-3">
-              {families.map((family) => (
-                <li key={family.code}>
-                  <Link to={`/catalogue?famille=${encodeURIComponent(family.code)}`} className={FOOTER_LINK}>
-                    {family.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
+        </div>
+        <FamilyLinks />
+        <UsefulLinks />
       </div>
       <div className="border-t border-white/10">
         <p className="page-x mx-auto max-w-content py-5 text-sm text-on-dark-muted">

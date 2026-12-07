@@ -1,6 +1,6 @@
 import { LazyMotion, MotionConfig } from 'motion/react'
 import type { MouseEvent } from 'react'
-import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration } from 'react-router'
+import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration, type Location } from 'react-router'
 import { CartProvider } from './cart/CartProvider'
 import { CartDrawer } from './components/cart/CartDrawer'
 import { Footer } from './components/layout/Footer'
@@ -29,6 +29,18 @@ function loadMotionFeatures() {
   return import('./lib/motion-features').then((module) => module.default)
 }
 
+/**
+ * Clé de mémorisation du défilement. La toute première page d'un onglet porte toujours
+ * la clé « default », même après le chargement d'une autre adresse : on la remplace par
+ * l'adresse elle-même, pour qu'une nouvelle adresse s'ouvre en haut de page (critique 1, m21).
+ */
+function scrollKey(location: Location): string {
+  if (location.key === 'default') {
+    return location.pathname + location.search
+  }
+  return location.key
+}
+
 /** Lien d'évitement : envoie le focus clavier au contenu sans changer l'URL. */
 function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault()
@@ -52,7 +64,7 @@ function Layout() {
       </main>
       <Footer />
       <CartDrawer />
-      <ScrollRestoration />
+      <ScrollRestoration getKey={scrollKey} />
     </>
   )
 }

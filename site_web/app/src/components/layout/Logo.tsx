@@ -1,8 +1,9 @@
-import { Link } from 'react-router'
 import { shop } from '../../data/catalogue'
+import { HomeLink } from './HomeLink'
 
 // Logo texte : premier mot du nom en Bricolage 800, le reste plus discret
-// (masqué sous 400 px pour laisser la place à la navigation).
+// (visuellement masqué sous 400 px pour laisser la place à la navigation,
+// mais toujours lu par les lecteurs d'écran : le nom accessible contient le texte visible).
 
 function splitName(name: string): { first: string; rest: string } {
   const words = name.split(' ')
@@ -17,15 +18,17 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
   const restColor = onDark ? 'text-on-dark-muted' : 'text-ink-muted'
 
   return (
-    <Link to="/" className="inline-flex min-h-11 items-center font-display" aria-label={`${name}, accueil`}>
+    <HomeLink className="inline-flex min-h-11 items-center font-display">
       <span className="flex items-baseline gap-1.5">
         <span className="text-2xl leading-none font-extrabold tracking-tight">{first}</span>
         {rest === '' ? null : (
-          <span className={`hidden text-base leading-none font-semibold min-[400px]:inline ${restColor}`}>
+          <span className={`sr-only text-base leading-none font-semibold min-[400px]:not-sr-only ${restColor}`}>
+            {' '}
             {rest}
           </span>
         )}
       </span>
-    </Link>
+      <span className="sr-only">, accueil</span>
+    </HomeLink>
   )
 }

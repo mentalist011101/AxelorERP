@@ -1,4 +1,6 @@
 import { ButtonLink } from '../components/Button'
+import { buttonClasses } from '../components/button-styles'
+import { HomeLink } from '../components/layout/HomeLink'
 import { FamilyIllustration } from '../components/illustrations/FamilyIllustration'
 import { usePageTitle } from '../hooks/usePageTitle'
 
@@ -19,9 +21,7 @@ export function NotFoundPage({ title = 'Page introuvable' }: { title?: string })
         <ButtonLink to="/catalogue" variant="ink">
           Voir le catalogue
         </ButtonLink>
-        <ButtonLink to="/" variant="outline">
-          Retour à l’accueil
-        </ButtonLink>
+        <HomeLink className={buttonClasses('outline', 'md', false)}>Retour à l’accueil</HomeLink>
       </div>
     </div>
   )

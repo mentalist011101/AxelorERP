@@ -1,26 +1,29 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useEffect } from 'react'
-import { hasPrice, shop } from '../../data/catalogue'
+import { hasPrice, hasWhatsApp, shop } from '../../data/catalogue'
 import type { Product } from '../../data/types'
 import { useScreenPosition } from '../../hooks/useScreenPosition'
+import { displayName, formatPrice } from '../../lib/format'
 import { EASE_SOFT } from '../../lib/motion'
-import { buildOrderMessage } from '../../lib/whatsapp'
-import { Price } from '../Price'
+import { buildDirectOrderMessage } from '../../lib/whatsapp'
 import { WhatsAppButton } from '../WhatsAppButton'
 
 // Barre d'achat collante, sur mobile uniquement : elle apparaît quand le bloc d'achat
-// est sorti de l'écran par le haut. Pour qu'elle ne masque jamais le pied de page,
-// la page reçoit une marge basse de la hauteur de la barre (classe has-sticky-bar).
+// est sorti de l'écran par le haut. Elle reprend la quantité choisie dans le bloc d'achat
+// (état partagé par la page) : la commande envoyée est la même des deux côtés.
+// Pour qu'elle ne masque jamais le pied de page, la page reçoit une marge basse
+// de la hauteur de la barre (classe has-sticky-bar).
 
 type Props = {
   product: Product
   buyBoxId: string
+  quantity: number
 }
 
-export function StickyBuyBar({ product, buyBoxId }: Props) {
+export function StickyBuyBar({ product, buyBoxId, quantity }: Props) {
   const buyBoxPosition = useScreenPosition(buyBoxId)
   // Sans prix ou sans numéro WhatsApp, la barre n'aurait rien d'utile à proposer.
-  const isUseful = hasPrice(product) && shop.whatsappNumber !== ''
+  const isUseful = hasPrice(product) && hasWhatsApp()
   const isVisible = isUseful && buyBoxPosition === 'above'
 
   useEffect(() => {
@@ -35,12 +38,9 @@ export function StickyBuyBar({ product, buyBoxId }: Props) {
     return null
   }
 
-  const message = buildOrderMessage({
-    shopName: shop.name,
-    lines: [{ code: product.code, name: product.name, quantity: 1, unitPrice: product.price }],
-    customerName: '',
-    district: '',
-  })
+  const message = buildDirectOrderMessage(shop.name, product, quantity)
+  const total = product.price * quantity
+  const summary = `${quantity} × ${displayName(product.name)}`
 
   return (
     <AnimatePresence>
@@ -54,8 +54,8 @@ export function StickyBuyBar({ product, buyBoxId }: Props) {
         >
           <div className="mx-auto flex max-w-content items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate text-sm text-ink-muted">{product.name}</p>
-              <Price product={product} className="font-bold" />
+              <p className="truncate text-sm text-ink-muted">{summary}</p>
+              <p className="font-bold whitespace-nowrap tabular-nums">{formatPrice(total)}</p>
             </div>
             <WhatsAppButton tone="accent" size="sm" label="Commander" message={message} className="shrink-0" />
           </div>

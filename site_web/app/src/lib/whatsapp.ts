@@ -1,3 +1,4 @@
+import type { Product } from '../data/types'
 import { formatPrice } from './format'
 
 // Construction des messages et des liens WhatsApp (https://wa.me/<numéro>?text=<message>).
@@ -7,6 +8,8 @@ export type OrderLine = {
   name: string
   quantity: number
   unitPrice: number
+  /** Article « sur commande » : signalé dans le message pour que le délai soit confirmé. */
+  onOrder: boolean
 }
 
 export type OrderDetails = {
@@ -29,9 +32,21 @@ function greeting(shopName: string): string {
   return shopName === '' ? 'Bonjour,' : `Bonjour ${shopName},`
 }
 
+/** Ligne de commande d'un article du catalogue. */
+export function orderLineFor(product: Product, quantity: number): OrderLine {
+  return {
+    code: product.code,
+    name: product.name,
+    quantity,
+    unitPrice: product.price,
+    onOrder: product.availability === 'sur_commande',
+  }
+}
+
 function describeLine(line: OrderLine): string {
   const lineTotal = line.unitPrice * line.quantity
-  const title = `• ${line.name} (réf. ${line.code})`
+  const onOrderNote = line.onOrder ? ' (sur commande)' : ''
+  const title = `• ${line.name} (réf. ${line.code})${onOrderNote}`
   const detail = `  ${line.quantity} × ${formatPrice(line.unitPrice)} = ${formatPrice(lineTotal)}`
   return `${title}\n${detail}`
 }
@@ -64,9 +79,19 @@ export function buildOrderMessage(order: OrderDetails): string {
   return parts.join('\n\n')
 }
 
+/** Commande directe d'un seul article depuis sa fiche, à la quantité choisie. */
+export function buildDirectOrderMessage(shopName: string, product: Product, quantity: number): string {
+  return buildOrderMessage({
+    shopName,
+    lines: [orderLineFor(product, quantity)],
+    customerName: '',
+    district: '',
+  })
+}
+
 /** Message de prise de contact générale (héros, pied de page). */
 export function buildContactMessage(shopName: string): string {
-  return `${greeting(shopName)} j'ai une question sur vos articles.`
+  return `${greeting(shopName)} j’ai une question sur vos articles.`
 }
 
 /** Question sur un article précis (prix sur demande, recherche sans résultat). */

@@ -36,7 +36,7 @@ function questions(): Question[] {
 
 export function Faq() {
   return (
-    <section aria-labelledby="faq-titre" className="page-x section-y mx-auto max-w-content">
+    <section aria-labelledby="faq-titre" className="page-x mx-auto w-full max-w-content">
       <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-start lg:gap-16">
         <SectionHeading id="faq-titre" number="05" title="Questions fréquentes" />
         <div className="divide-y divide-line border-y border-line">

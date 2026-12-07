@@ -1,31 +1,75 @@
+import type { MouseEvent } from 'react'
 import { Link } from 'react-router'
 import { useCart, type CartItem } from '../../cart/cart-context'
-import { formatPrice } from '../../lib/format'
-import { TrashIcon } from '../icons'
+import { displayName, formatPrice } from '../../lib/format'
+import { ClockIcon, TrashIcon } from '../icons'
 import { ProductVisual } from '../ProductVisual'
 import { QuantityStepper } from '../QuantityStepper'
 
-// Une ligne du panier : visuel, nom, référence, prix unitaire, quantité, sous-total.
+// Une ligne du panier, compacte pour les petits écrans :
+// nom et bouton « Retirer » (icône), référence et prix unitaire, puis quantité et sous-total.
 
-export function CartLine({ item }: { item: CartItem }) {
+type Props = {
+  item: CartItem
+  /** Élément qui reçoit le focus quand la dernière ligne est retirée (titre du tiroir). */
+  fallbackFocusId: string
+}
+
+/** Après un retrait, le focus va au bouton « Retirer » de la ligne voisine, sinon au titre. */
+function findNextFocus(removedLine: Element | null, fallbackFocusId: string): HTMLElement | null {
+  const neighbour = removedLine?.nextElementSibling ?? removedLine?.previousElementSibling ?? null
+  const neighbourButton = neighbour?.querySelector<HTMLElement>('[data-remove-button]') ?? null
+  if (neighbourButton !== null) {
+    return neighbourButton
+  }
+  return document.getElementById(fallbackFocusId)
+}
+
+export function CartLine({ item, fallbackFocusId }: Props) {
   const { setQuantity, removeItem, closeCart } = useCart()
   const { product } = item
+  const name = displayName(product.name)
+
+  function handleRemove(event: MouseEvent<HTMLButtonElement>) {
+    const line = event.currentTarget.closest('li')
+    const nextFocus = findNextFocus(line, fallbackFocusId)
+    removeItem(product.code)
+    // La ligne disparaît au rendu suivant : on déplace le focus juste après.
+    window.requestAnimationFrame(() => nextFocus?.focus())
+  }
 
   return (
-    <li className="flex gap-3 py-4">
-      <ProductVisual product={product} showMeasure={false} className="w-20 shrink-0 self-start rounded-field" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <Link
-          to={`/article/${product.slug}`}
-          onClick={closeCart}
-          className="font-semibold leading-snug hover:underline"
-        >
-          {product.name}
-        </Link>
+    <li className="flex gap-3 py-3">
+      <ProductVisual product={product} showMeasure={false} className="w-16 shrink-0 self-start rounded-field" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <Link
+            to={`/article/${product.slug}`}
+            onClick={closeCart}
+            className="py-0.5 leading-snug font-semibold hover:underline"
+          >
+            {name}
+          </Link>
+          <button
+            type="button"
+            data-remove-button
+            onClick={handleRemove}
+            className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink"
+            aria-label={`Retirer ${product.name} du panier`}
+          >
+            <TrashIcon className="size-5" />
+          </button>
+        </div>
         <p className="text-sm text-ink-muted">
           Réf. {product.code} · {formatPrice(product.price)} l’unité
         </p>
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+        {product.availability === 'sur_commande' ? (
+          <p className="mt-1 inline-flex items-center gap-1 self-start rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink-muted">
+            <ClockIcon className="size-3.5" />
+            Sur commande
+          </p>
+        ) : null}
+        <div className="mt-2 flex items-center justify-between gap-2">
           <QuantityStepper
             size="sm"
             value={item.quantity}
@@ -34,14 +78,6 @@ export function CartLine({ item }: { item: CartItem }) {
           />
           <p className="font-semibold whitespace-nowrap tabular-nums">{formatPrice(item.lineTotal)}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => removeItem(product.code)}
-          className="-ml-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full px-2 text-sm text-ink-muted hover:text-ink hover:underline"
-        >
-          <TrashIcon className="size-4" />
-          Retirer<span className="sr-only"> {product.name} du panier</span>
-        </button>
       </div>
     </li>
   )

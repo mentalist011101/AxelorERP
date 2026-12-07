@@ -71,6 +71,11 @@ export function findProductByCode(code: string): Product | undefined {
   return catalogue.products.find((product) => product.code === code)
 }
 
+/** Vrai si un numéro WhatsApp est renseigné dans boutique.json. */
+export function hasWhatsApp(): boolean {
+  return shop.whatsappNumber !== ''
+}
+
 export function hasPrice(product: Product): boolean {
   return product.price > 0
 }

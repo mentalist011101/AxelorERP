@@ -1,6 +1,6 @@
 import { useCart } from '../../cart/cart-context'
 import { shop } from '../../data/catalogue'
-import { buildOrderMessage, type OrderLine } from '../../lib/whatsapp'
+import { buildOrderMessage, orderLineFor, type OrderLine } from '../../lib/whatsapp'
 import { WhatsAppButton } from '../WhatsAppButton'
 
 // Bouton de commande du panier (seul bouton plein accent de l'écran) et retour aux achats.
@@ -8,12 +8,10 @@ import { WhatsAppButton } from '../WhatsAppButton'
 export function OrderActions() {
   const cart = useCart()
 
-  const lines: OrderLine[] = cart.items.map((item) => ({
-    code: item.product.code,
-    name: item.product.name,
-    quantity: item.quantity,
-    unitPrice: item.product.price,
-  }))
+  const lines: OrderLine[] = []
+  for (const item of cart.items) {
+    lines.push(orderLineFor(item.product, item.quantity))
+  }
   const message = buildOrderMessage({
     shopName: shop.name,
     lines,
@@ -22,7 +20,7 @@ export function OrderActions() {
   })
 
   return (
-    <div className="mt-4 grid gap-2">
+    <div className="mt-3 grid gap-1">
       <WhatsAppButton tone="accent" label="Commander sur WhatsApp" message={message} fullWidth />
       <button
         type="button"

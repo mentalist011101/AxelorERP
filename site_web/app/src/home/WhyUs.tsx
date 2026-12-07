@@ -38,21 +38,32 @@ function points(): Point[] {
   ]
 }
 
+/** Nom de la boutique insécable (« DLEC Company » ne se coupe pas en fin de titre). */
+function unbreakableShopName(): string {
+  if (shop.name === '') {
+    return 'nous'
+  }
+  return shop.name.replace(/ /g, '\u00a0')
+}
+
 export function WhyUs() {
-  const name = shop.name === '' ? 'nous' : shop.name
+  const name = unbreakableShopName()
   return (
     <section aria-labelledby="pourquoi-titre" className="bg-surface">
       <div className="page-x section-y mx-auto max-w-content">
         <SectionHeading id="pourquoi-titre" number="02" title={`Pourquoi commander chez ${name}`} />
-        <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Mobile : liste compacte, pictogramme à gauche ; tablette : 2 × 2 ; ordinateur : 4 colonnes. */}
+        <ul className="grid gap-x-6 gap-y-5 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-4">
           {points().map((point, index) => (
             <li key={point.title}>
-              <Reveal index={index}>
-                <span className="grid size-12 place-items-center rounded-full bg-surface-muted text-ink">
+              <Reveal index={index} className="flex gap-4 lg:flex-col lg:gap-0">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface-muted text-ink lg:size-12">
                   {point.icon}
                 </span>
-                <h3 className="mt-4 text-lg font-semibold">{point.title}</h3>
-                <p className="mt-1 text-ink-muted">{point.text}</p>
+                <span className="block">
+                  <h3 className="text-lg font-semibold lg:mt-4">{point.title}</h3>
+                  <p className="mt-0.5 text-ink-muted lg:mt-1">{point.text}</p>
+                </span>
               </Reveal>
             </li>
           ))}

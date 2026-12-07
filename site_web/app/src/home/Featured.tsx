@@ -18,7 +18,7 @@ export function Featured() {
     </ButtonLink>
   )
   return (
-    <section aria-labelledby="selection-titre" className="page-x section-y mx-auto max-w-content">
+    <section aria-labelledby="selection-titre" className="page-x mx-auto w-full max-w-content">
       <SectionHeading
         id="selection-titre"
         number="03"

@@ -1,4 +1,4 @@
-import { Link, NavLink, useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { families } from '../../data/catalogue'
 import { CartButton } from './CartButton'
 import { Logo } from './Logo'
@@ -43,21 +43,23 @@ function FamilyLinks() {
   )
 }
 
+/**
+ * « Catalogue » n'est la rubrique courante que sans filtre de famille affiché dans
+ * l'en-tête : sinon c'est la famille qui l'est (un seul aria-current par page).
+ */
 function CatalogueLink() {
+  const location = useLocation()
   const [searchParams] = useSearchParams()
-  const hasFamily = searchParams.get('famille') !== null
+  const onCatalogue = location.pathname === '/catalogue'
+  const familyInNav = searchParams.get('famille') !== null && families.length <= MAX_FAMILIES_IN_NAV
+  const isCurrent = onCatalogue && !familyInNav
+  // Sous 1280 px, les liens de familles sont masqués : « Catalogue » garde alors le trait.
+  const markBelowXl = onCatalogue && familyInNav ? `${ACTIVE_MARK} xl:after:hidden` : ''
+  const mark = isCurrent ? ACTIVE_MARK : markBelowXl
   return (
-    <NavLink
-      to="/catalogue"
-      end
-      className={({ isActive }) => {
-        // « Catalogue » n'est souligné que sans filtre : sinon c'est la famille qui l'est.
-        const showMark = isActive && !hasFamily
-        return `${NAV_LINK} ${showMark ? ACTIVE_MARK : ''}`
-      }}
-    >
+    <Link to="/catalogue" aria-current={isCurrent ? 'page' : undefined} className={`${NAV_LINK} ${mark}`}>
       Catalogue
-    </NavLink>
+    </Link>
   )
 }
 

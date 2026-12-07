@@ -1,10 +1,15 @@
-import { productPhotoUrl } from '../data/catalogue'
+import { familyName, productPhotoUrl } from '../data/catalogue'
+import { detectObjectType } from '../data/object-types'
 import type { Product } from '../data/types'
 import { extractMeasure } from '../lib/measure'
 import { FamilyIllustration } from './illustrations/FamilyIllustration'
+import { ObjectIllustration } from './illustrations/ObjectIllustration'
 
-// Visuel d'un article : sa photo si public/produits/<code>.webp existe,
-// sinon l'illustration de sa famille, avec la mesure lue dans le nom.
+// Visuel d'un article, du plus précis au plus général :
+// 1. sa photo, si public/produits/<code>.webp existe ;
+// 2. le dessin de son type d'objet, reconnu dans le nom (data/object-types.ts) ;
+// 3. la composition de sa famille (plusieurs petits objets), jamais un objet faux ;
+// 4. un colis neutre si la famille elle-même est inconnue.
 
 type Props = {
   product: Product
@@ -19,18 +24,37 @@ type Props = {
   className?: string
 }
 
+const LIFT_CLASSES =
+  'transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] motion-reduce:transform-none'
+
+function Illustration({ product, className }: { product: Product; className: string }) {
+  const objectType = detectObjectType(product.name)
+  if (objectType !== null) {
+    return <ObjectIllustration type={objectType} className={className} />
+  }
+  return (
+    <FamilyIllustration
+      familyCode={product.category}
+      familyName={familyName(product.category)}
+      className={className}
+    />
+  )
+}
+
 export function ProductVisual({ product, shape = 'square', eager = false, liftOnHover = false, showMeasure = true, className = '' }: Props) {
   const photoUrl = productPhotoUrl(product)
-  const measure = extractMeasure(product.name)
   const ratio = shape === 'square' ? 'aspect-square' : 'aspect-[4/3]'
-  const lift = liftOnHover
-    ? 'transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] motion-reduce:transform-none'
-    : ''
+  const lift = liftOnHover ? LIFT_CLASSES : ''
+
+  // La mesure (« 200 L ») ne s'affiche que sur le dessin du bon type d'objet,
+  // en haut à gauche, loin du sol et de l'objet.
+  const hasObjectDrawing = photoUrl === null && detectObjectType(product.name) !== null
+  const measure = showMeasure && hasObjectDrawing ? extractMeasure(product.name) : null
 
   return (
     <div className={`relative overflow-hidden rounded-card bg-surface-muted ${ratio} ${className}`}>
       {photoUrl === null ? (
-        <FamilyIllustration familyCode={product.category} className={`absolute inset-0 size-full ${lift}`} />
+        <Illustration product={product} className={`absolute inset-0 size-full ${lift}`} />
       ) : (
         <img
           src={photoUrl}
@@ -42,11 +66,11 @@ export function ProductVisual({ product, shape = 'square', eager = false, liftOn
           className={`absolute inset-0 size-full object-cover ${lift}`}
         />
       )}
-      {showMeasure && measure !== null && photoUrl === null ? (
-        <span className="absolute bottom-2 left-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-ink">
+      {measure === null ? null : (
+        <span className="absolute top-2 left-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink shadow-raised sm:top-3 sm:left-3">
           {measure}
         </span>
-      ) : null}
+      )}
     </div>
   )
 }

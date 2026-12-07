@@ -20,7 +20,7 @@ const STEPS = [
 
 export function HowToOrder() {
   return (
-    <section aria-labelledby="commander-titre" className="page-x section-y mx-auto max-w-content">
+    <section aria-labelledby="commander-titre" className="page-x mx-auto w-full max-w-content">
       <SectionHeading id="commander-titre" number="04" title="Comment commander" />
       <ol className="grid gap-6 md:grid-cols-3">
         {STEPS.map((step, index) => (

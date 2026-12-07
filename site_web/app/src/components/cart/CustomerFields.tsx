@@ -11,8 +11,8 @@ export function CustomerFields() {
   return (
     <fieldset className="mt-2 border-t border-line pt-4">
       <legend className="sr-only">Vos coordonnées (facultatif)</legend>
-      <p className="text-sm text-ink-muted">Facultatif : ajoutés au message pour préparer la livraison.</p>
-      <div className="mt-3 grid gap-3">
+      <p className="text-sm text-ink-muted">Facultatif, pour préparer la livraison.</p>
+      <div className="mt-2 grid grid-cols-2 gap-3">
         <label className="block text-sm font-semibold">
           Votre nom
           <input

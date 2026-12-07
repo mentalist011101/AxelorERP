@@ -19,7 +19,8 @@ ajout de police, d'image ou de photo.
 
 | Élément | Auteur | Licence |
 | --- | --- | --- |
-| Illustrations des familles (vélo, réfrigérateur, téléviseur et enceinte, marmite et assiettes, chaise et plante, poussette, colis), `site_web/app/src/components/illustrations/` | Créations originales pour ce site | Propriété du projet |
+| Dessins d'objets (vélo, chaîne, pneu, réfrigérateur, cuisinière, machine à laver, ventilateur, téléviseur, enceinte, marmite, assiettes, chaise, table, plante, poussette, biberon, colis), `site_web/app/src/components/illustrations/objects.tsx` | Créations originales pour ce site | Propriété du projet |
+| Compositions des familles et scène du héros (`illustrations/FamilyIllustration.tsx`, `home/HeroScene.tsx`), assemblées à partir des dessins ci-dessus | Créations originales pour ce site | Propriété du projet |
 | Pictogrammes d'interface (panier, recherche, bulle de discussion, camion, portefeuille…), `site_web/app/src/components/icons.tsx` | Créations originales pour ce site | Propriété du projet |
 | Favicon `site_web/app/public/favicon.svg` et image d'aperçu `site_web/app/public/og-image.png` | Créations originales pour ce site (l'image d'aperçu assemble les illustrations ci-dessus) | Propriété du projet |
 
@@ -29,9 +30,20 @@ d'articles) : les réseaux sont cités en toutes lettres.
 
 ## Photos
 
-Aucune photo pour l'instant. Les photos d'articles iront dans `site_web/app/public/produits/`
-(convention dans `LISEZMOI.md` de ce dossier). Toute photo ajoutée doit être listée ici avec sa
-source et sa licence :
+Aucune photo. Au tour 2 (critique 1, M2), le choix entre des photos libres de droits et une
+composition illustrée pour le héros et les familles s'est porté sur la composition illustrée :
+
+- une photo d'Unsplash ou de Pexels montrerait un intérieur et des appareils que DLEC ne vend
+  pas forcément, souvent avec une marque visible : c'est le même défaut de confiance que les
+  illustrations trompeuses relevées en M1 ;
+- la scène en SVG pèse quelques kilo-octets, sans requête réseau : l'accueil reste rapide sur
+  un réseau mobile lent, et rien ne retarde le premier affichage ;
+- elle reste cohérente avec les dessins des articles (même trait, même accent) et n'appelle aucun
+  crédit ni aucune vérification de licence.
+
+Les photos d'articles iront dans `site_web/app/public/produits/` (mode d'emploi :
+`site_web/docs/photos-produits.md`). Toute photo ajoutée doit être listée ici avec sa source et
+sa licence :
 
 | Fichier | Source | Auteur | Licence |
 | --- | --- | --- | --- |

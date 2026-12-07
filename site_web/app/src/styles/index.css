@@ -27,6 +27,15 @@
   --color-warning: #8a5a00;
   --color-warning-tint: #fdf1d3;
 
+  /* Fonds des tuiles de familles (accueil) : teintes chaudes et neutres, décoratives,
+     jamais porteuses d'information. Texte --ink dessus : 12:1 au moins. */
+  --color-tile-clay: #f2dfd3;
+  --color-tile-sand: #ece4d6;
+  --color-tile-stone: #e5e1da;
+  --color-tile-ochre: #f1e5cc;
+  --color-tile-sage: #e1e5da;
+  --color-tile-rose: #f0e2dc;
+
   /* Deux familles au maximum : Bricolage Grotesque (titres) et la police du système. */
   --font-display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -133,6 +142,19 @@
     body.has-sticky-bar #pied-de-page {
       padding-bottom: 5rem;
     }
+  }
+
+  /* Pas de mot orphelin : titres équilibrés, paragraphes sans dernier mot isolé (critique 1, m1). */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
   }
 
   summary::-webkit-details-marker {

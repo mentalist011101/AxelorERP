@@ -3,7 +3,8 @@ import { buildProductQuestion } from '../../lib/whatsapp'
 import { Button } from '../Button'
 import { WhatsAppButton } from '../WhatsAppButton'
 
-// Recherche sans résultat : une phrase utile, effacer la recherche, ou demander sur WhatsApp.
+// Recherche sans résultat : une phrase utile, effacer la recherche, ou demander sur WhatsApp
+// (ce dernier bouton n'apparaît que si le numéro est renseigné).
 
 type Props = {
   query: string
@@ -19,9 +20,9 @@ export function NoResults({ query, onClear }: Props) {
       <p className="mx-auto mt-2 max-w-md text-ink-muted">
         {trimmedQuery === ''
           ? 'Essayez une autre famille.'
-          : `Rien pour « ${trimmedQuery} » ici. Vérifiez l'orthographe ou essayez un mot plus court.`}
+          : `Rien pour « ${trimmedQuery} » ici. Vérifiez l’orthographe ou essayez un mot plus court.`}
       </p>
-      <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-center">
+      <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-center">
         {trimmedQuery === '' ? null : (
           <Button variant="ink" onClick={onClear}>
             Effacer la recherche
@@ -29,9 +30,10 @@ export function NoResults({ query, onClear }: Props) {
         )}
         <WhatsAppButton
           tone="outline"
-          label="Vous ne trouvez pas ? Demandez-nous"
+          label="Demander sur WhatsApp"
           message={buildProductQuestion(shop.name, subject)}
-          className="flex flex-col items-center"
+          fullWidth
+          hideWhenMissing
         />
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useCart } from '../cart/cart-context'
 import { familyName, hasPrice } from '../data/catalogue'
+import { displayName } from '../lib/format'
 import type { Product } from '../data/types'
 import { AvailabilityBadge } from './AvailabilityBadge'
 import { Button } from './Button'
@@ -31,7 +32,7 @@ export function ProductCard({ product, headingLevel = 'h3' }: Props) {
             to={`/article/${product.slug}`}
             className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
           >
-            {product.name}
+            {displayName(product.name)}
           </Link>
         </Heading>
         <Price product={product} className="text-base font-semibold" />

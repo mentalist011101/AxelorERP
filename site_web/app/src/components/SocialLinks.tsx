@@ -1,21 +1,8 @@
-import { shop } from '../data/catalogue'
+import { socialLinks } from '../lib/social'
 import { ExternalIcon } from './icons'
 
 // Liens TikTok et Facebook : rendus seulement s'ils sont renseignés dans boutique.json.
 // Texte seul (aucun logo de marque).
-
-type SocialLink = { label: string; url: string }
-
-function socialLinks(): SocialLink[] {
-  const links: SocialLink[] = []
-  if (shop.tiktokUrl !== '') {
-    links.push({ label: 'TikTok', url: shop.tiktokUrl })
-  }
-  if (shop.facebookUrl !== '') {
-    links.push({ label: 'Facebook', url: shop.facebookUrl })
-  }
-  return links
-}
 
 export function SocialLinks({ className = '' }: { className?: string }) {
   const links = socialLinks()

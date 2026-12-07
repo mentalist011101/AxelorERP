@@ -19,7 +19,7 @@ export function CartDrawer() {
   return (
     <Drawer open={cart.isOpen} onClose={cart.closeCart} labelledBy={titleId}>
       <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
-        <h2 id={titleId} className="font-display text-xl font-bold">
+        <h2 id={titleId} tabIndex={-1} className="font-display text-xl font-bold">
           Votre panier
           {isEmpty ? null : (
             <span className="ml-2 text-base font-semibold text-ink-muted">
@@ -38,7 +38,7 @@ export function CartDrawer() {
         </button>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+      <div className="flex-1 overflow-y-auto px-4 py-3 sm:px-6">
         {cart.lastAdded !== null ? <AddedNotice product={cart.lastAdded} /> : null}
         {isEmpty ? (
           <EmptyCart onNavigate={cart.closeCart} />
@@ -46,7 +46,7 @@ export function CartDrawer() {
           <>
             <ul className="divide-y divide-line">
               {cart.items.map((item) => (
-                <CartLine key={item.product.code} item={item} />
+                <CartLine key={item.product.code} item={item} fallbackFocusId={titleId} />
               ))}
             </ul>
             <CustomerFields />
@@ -60,10 +60,7 @@ export function CartDrawer() {
             <p className="font-semibold">Total</p>
             <p className="text-xl font-bold tabular-nums">{formatPrice(cart.total)}</p>
           </div>
-          <p className="mt-1 text-sm text-ink-muted">
-            Livraison et disponibilité confirmées sur WhatsApp. Paiement à la livraison ou par
-            Mobile Money.
-          </p>
+          <p className="mt-1 text-sm text-ink-muted">Payé à la livraison ou par Mobile Money.</p>
           <OrderActions />
         </footer>
       )}
