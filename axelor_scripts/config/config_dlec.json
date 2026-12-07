@@ -97,55 +97,55 @@
       "code": "gerant",
       "name": "Gérant DLEC",
       "group": "dlec_gerant",
-      "email": "luciefokou96+gerant@gmail.com",
+      "email": "",
       "previous_name": "gerant"
     },
     {
       "code": "vendeur1",
       "name": "Vendeur 1",
       "group": "dlec_vendeur",
-      "email": "luciefokou96+vendeur1@gmail.com",
+      "email": "",
       "previous_name": "vendeur1"
     },
     {
       "code": "vendeur2",
       "name": "Vendeur 2",
       "group": "dlec_vendeur",
-      "email": "luciefokou96+vendeur2@gmail.com"
+      "email": ""
     },
     {
       "code": "caisse",
       "name": "Caisse",
       "group": "dlec_caisse",
-      "email": "luciefokou96+caisse@gmail.com",
+      "email": "",
       "previous_name": "caisse"
     },
     {
       "code": "magasinier",
       "name": "Magasinier",
       "group": "dlec_magasinier",
-      "email": "luciefokou96+magasinier@gmail.com",
+      "email": "",
       "previous_name": "magasinier"
     },
     {
       "code": "livreur1",
       "name": "Livreur 1",
       "group": "dlec_livreur",
-      "email": "luciefokou96+livreur1@gmail.com",
+      "email": "",
       "previous_name": "livreur1"
     },
     {
       "code": "livreur2",
       "name": "Livreur 2",
       "group": "dlec_livreur",
-      "email": "luciefokou96+livreur2@gmail.com",
+      "email": "",
       "previous_name": "livreur2"
     },
     {
       "code": "compta",
       "name": "Comptabilité",
       "group": "dlec_compta",
-      "email": "luciefokou96+compta@gmail.com",
+      "email": "",
       "previous_name": "compta"
     }
   ],
