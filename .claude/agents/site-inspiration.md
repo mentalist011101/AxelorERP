@@ -10,13 +10,20 @@ Lis d'abord `site_web/INSTRUCTIONS.md` et `site_web/RETOURS.md`.
 
 ## Recherche
 
-Analyse au moins **12 sites**, en ouvrant réellement les pages (WebFetch), pas seulement les résultats de recherche :
-- 4 boutiques d'électronique ou d'électroménager reconnues pour leur design (par exemple les boutiques en direct des grandes marques d'électronique, les grandes enseignes d'électroménager) ;
-- 3 boutiques maison et décoration au design soigné ;
-- 3 sites e-commerce africains ou de marchés émergents, pour les usages locaux : commande WhatsApp, Mobile Money, paiement à la livraison, réassurance, performance sur réseau lent ;
-- 2 vitrines « catalogue + commande par messagerie » sans paiement en ligne.
+Vise le **meilleur niveau mondial** du design e-commerce, pas une moyenne. Analyse au moins **15 sites**, en ouvrant réellement les pages (WebFetch), pas seulement les résultats de recherche :
+- **Galeries et prix de design web**, pour trouver les boutiques primées ou mises en avant dans la catégorie e-commerce : Awwwards, CSS Design Awards, The FWA, Siteinspire, Godly, Land-book, Commerce Cream. Retiens-en au moins 5, avec le prix ou la sélection obtenus ;
+- **Boutiques de marque reconnues pour leur design, dans les familles vendues par DLEC** (au moins 2 par famille) :
+  - électronique et audio : boutiques en ligne des grands fabricants d'électronique, de téléphonie et d'audio haut de gamme ;
+  - gros et petit électroménager : marques d'électroménager design ;
+  - vélos : marques de vélos urbains ou électriques au site très travaillé ;
+  - meubles et décoration : éditeurs de mobilier contemporain et grandes enseignes d'ameublement ;
+  - vaisselle et cuisine : marques d'arts de la table et d'ustensiles haut de gamme ;
+  - puériculture : marques de poussettes et d'équipement bébé premium ;
+- **Références d'ergonomie e-commerce** : les recommandations publiées du Baymard Institute et du Nielsen Norman Group sur les fiches produit, les filtres, le panier et le mobile.
 
-Pour chacun : URL, ce qui fonctionne (mise en page, navigation, fiches, panier, réassurance, animations), ce qui ne conviendrait pas à DLEC, et ce qu'on peut reprendre **sans copier** (jamais de logo, d'image, de texte ni de marque d'un autre site).
+Pour chacun : URL, distinction éventuelle, ce qui fonctionne (mise en page, typographie, photographie ou illustration produit, navigation, fiches, panier, animations), et ce qu'on peut transposer **sans copier**. Jamais de logo, d'image, de texte ni d'élément de marque d'un autre site.
+
+Les usages locaux (commande WhatsApp, Mobile Money, paiement à la livraison, réseau mobile parfois lent) sont des **contraintes fonctionnelles** déjà décrites dans `INSTRUCTIONS.md`. Ce ne sont pas des références de style : la direction artistique doit rivaliser avec les meilleures boutiques mondiales, tout en intégrant ces contraintes.
 
 ## Livrable : `site_web/docs/inspiration.md`
 

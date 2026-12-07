@@ -37,7 +37,7 @@ Lis ce fichier en entier avant de commencer, puis `site_web/RETOURS.md` : les re
 
 - **Mobile d'abord** : la majorité des clients viennent de WhatsApp et TikTok sur téléphone. Tester à 360, 390, 768, 1024 et 1440 px de large.
 - **Réseau lent** : JavaScript initial ≤ 200 Ko compressé, images en `loading="lazy"`, polices limitées (2 familles maximum, `font-display: swap`), pas de bibliothèque lourde inutile.
-- **Design moderne et soigné** : direction artistique tirée de la recherche d'inspiration (étape 1), typographie hiérarchisée, grille régulière, espacements cohérents (échelle de 4 ou 8 px), une couleur d'accent, micro-animations utiles (survol, ajout au panier, apparition au défilement) qui respectent `prefers-reduced-motion`.
+- **Design de niveau international** : la référence n'est pas « un bon site local » mais les boutiques primées (Awwwards, CSS Design Awards…) et les sites des grandes marques des familles vendues par DLEC. Direction artistique tirée de la recherche d'inspiration (étape 1), typographie hiérarchisée, grille régulière, espacements cohérents (échelle de 4 ou 8 px), une couleur d'accent, micro-animations utiles (survol, ajout au panier, apparition au défilement) qui respectent `prefers-reduced-motion`.
 - **Accessibilité** : contrastes WCAG AA, navigation clavier complète, focus visible, textes alternatifs, cibles tactiles ≥ 44 px.
 - **Zéro erreur** dans la console et au build (`npm run build`, `npm run lint`, `tsc --noEmit`).
 - **Lighthouse mobile** : Performance ≥ 85, Accessibilité ≥ 95, Bonnes pratiques ≥ 95, SEO ≥ 90.
@@ -61,17 +61,18 @@ Règles de la boucle :
 - Chaque tour se termine par un commit clair (`site: …`) sur la branche `site-web`.
 - Ne pas sauter la critique pour gagner du temps, même si le résultat semble bon.
 
-## 5. Livraison : GitHub Pages et pull request
+## 5. Livraison : déploiement et pull request
 
 1. Branche de travail : `site-web` (déjà créée). Ne jamais pousser sur `main` ni sur `claude/scripts-axelor`.
-2. Le workflow `.github/workflows/site-web-pages.yml` construit `site_web/app` et le déploie sur GitHub Pages à chaque push sur `site-web`. Adapte-le si ta structure diffère, sans changer son principe.
-3. **Prérequis côté dépôt (à faire par Luciano, pas par toi)** : le dépôt est privé ; GitHub Pages y est disponible avec GitHub Pro (gratuit via le GitHub Student Developer Pack). Puis : *Settings → Pages → Source : GitHub Actions*, et *Settings → Environments → github-pages* : autoriser la branche `site-web`. Si le déploiement échoue pour ces raisons, ne tente pas de contourner : signale-le dans la PR, avec les captures en pièce jointe du rapport de critique.
+2. **Déploiement principal : GitHub Pages.** Le dépôt est public, Pages est gratuit. Le workflow `.github/workflows/site-web-pages.yml` construit `site_web/app` avec `VITE_BASE=/AxelorERP/` et le publie à chaque push sur `site-web`. Vérifie le résultat avec `gh run list --workflow site-web-pages.yml` et `gh run view`. L'adresse attendue est `https://mentalist011101.github.io/AxelorERP/`. Si le déploiement est refusé parce que la branche n'est pas autorisée, Luciano doit aller dans *Settings → Environments → github-pages* et autoriser `site-web` (et *Settings → Pages → Source : GitHub Actions*) : signale-le et passe au point 3 en attendant.
+3. **Solution de repli : Render (site statique gratuit).** Le fichier `render.yaml` à la racine décrit le service. Luciano le connecte une seule fois : sur render.com, *New → Blueprint*, choisir ce dépôt, puis la branche `site-web`. Ensuite, chaque push redéploie, et Render peut créer un aperçu par pull request. Sur Render, le site est servi à la racine : `VITE_BASE=/`. Le code doit donc fonctionner avec les deux bases (liens et ressources relatifs à `import.meta.env.BASE_URL`).
 4. Ouvre (ou mets à jour) une pull request `site-web` → `main`, intitulée « Site vitrine DLEC ». Son corps contient :
-   - **le lien GitHub Pages** (en tête) ;
+   - **le lien du site déployé** (en tête), GitHub Pages ou Render ;
    - ce qui a été fait, la direction artistique en trois lignes ;
    - les notes de la dernière critique et le résultat Lighthouse ;
    - les points en attente (champs vides de `boutique.json`, photos produits) ;
    - la liste des retours de `RETOURS.md` traités dans ce tour.
+5. Le dépôt est **public** : ne commite jamais de `.env`, de clé, de mot de passe, d'adresse e-mail personnelle ni de donnée client non publique.
 
 ## 6. Définition de « terminé » (contrôlée par `site-validateur`)
 
@@ -83,11 +84,12 @@ Règles de la boucle :
 - [ ] Avec `boutique.json` vide : aucun lien cassé, aucun « undefined », aucun texte de remplissage visible.
 - [ ] Aucune donnée interdite (section 1) dans le JSON servi ni dans le code ; aucun secret dans le dépôt.
 - [ ] Toutes les images ont une licence connue et sont créditées.
-- [ ] Le site s'affiche correctement sous `VITE_BASE=/AxelorERP/` (liens et ressources relatifs).
+- [ ] Le site s'affiche correctement avec `VITE_BASE=/AxelorERP/` (GitHub Pages) et avec `VITE_BASE=/` (Render).
+- [ ] Le site déployé répond, et son lien est en tête de la pull request.
 - [ ] La dernière critique ne contient ni bloquant ni majeur.
 
 ## 7. Cycle de retours avec Luciano
 
-- Luciano regarde le site sur GitHub Pages et écrit ses retours dans `site_web/RETOURS.md`, puis te relance.
+- Luciano regarde le site déployé et écrit ses retours dans `site_web/RETOURS.md`, puis te relance.
 - À chaque relance : `git pull`, lis `RETOURS.md`, traite chaque point ouvert (étapes 2 à 5), puis coche-le en ajoutant la date et le commit. Ne supprime jamais un retour.
 - Si un retour contredit ces instructions, le retour l'emporte ; si un retour est ambigu, choisis l'interprétation la plus raisonnable, applique-la et explique-la dans la PR.

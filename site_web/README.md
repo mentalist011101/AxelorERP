@@ -15,11 +15,11 @@ Site statique qui présente le catalogue de DLEC (tiré de l'ERP Axelor) et fait
 | `app/` | Le site (créé par l'agent) |
 | `docs/` | Inspiration, critiques, validation, crédits des images (créés par les agents) |
 
-Les quatre sous-agents sont dans `/.claude/agents/site-*.md`, et le déploiement dans `/.github/workflows/site-web-pages.yml`.
+Les quatre sous-agents sont dans `/.claude/agents/site-*.md`. Déploiement : GitHub Pages via `/.github/workflows/site-web-pages.yml` (https://mentalist011101.github.io/AxelorERP/), ou Render en repli via `/render.yaml`.
 
 ## Démarrer (binôme)
 
-1. Ouvrir le dépôt (Codespace ou clone local), sur la branche `site-web`.
+1. Cloner le dépôt public https://github.com/mentalist011101/AxelorERP (ou ouvrir un Codespace), puis passer sur la branche `site-web`. Pour pousser, il faut être ajouté comme collaborateur.
 2. Lancer Claude Code à la racine du dépôt.
 3. Lui donner ce message :
 

@@ -1,0 +1,18 @@
+# Repli de déploiement du site vitrine DLEC (site statique gratuit sur Render).
+# Connexion unique : render.com → New → Blueprint → ce dépôt → branche site-web.
+services:
+  - type: web
+    name: dlec-site-vitrine
+    runtime: static
+    branch: site-web
+    rootDir: site_web/app
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    pullRequestPreviewsEnabled: true
+    envVars:
+      - key: VITE_BASE
+        value: /
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
