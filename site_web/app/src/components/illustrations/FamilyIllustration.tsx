@@ -4,7 +4,6 @@ import { IllustrationFrame, Placed, type Corner } from './IllustrationFrame'
 import {
   BicycleObject,
   BottleObject,
-  ChainObject,
   ChairObject,
   FridgeObject,
   ParcelObject,
@@ -14,13 +13,15 @@ import {
   SpeakerObject,
   StoveObject,
   StrollerObject,
+  TireObject,
   TvObject,
   WasherObject,
 } from './objects'
 
 // Illustration d'une famille : plusieurs petits objets réunis, comme un rayon.
-// Elle sert aux cartes de familles et aux articles dont le type n'est pas reconnu :
-// une composition dit « cette famille », pas « cet objet précis ».
+// Elle sert uniquement aux tuiles de familles de l'accueil (et au colis de la page 404).
+// Un article sans dessin précis ne la reçoit jamais : il a un visuel neutre
+// (NeutralVisual), car une composition montrerait des objets qu'il n'est pas (critique 2, M8).
 
 type Composition = {
   objects: ReactNode
@@ -32,11 +33,11 @@ const COMPOSITIONS: Record<FamilyKey, Composition> = {
     corner: 'top-right',
     objects: (
       <>
-        <Placed centerX={48} scale={0.68}>
+        <Placed centerX={44} scale={0.64}>
           <BicycleObject />
         </Placed>
-        <Placed centerX={98} scale={0.3}>
-          <ChainObject />
+        <Placed centerX={100} scale={0.4}>
+          <TireObject />
         </Placed>
       </>
     ),
@@ -117,7 +118,7 @@ type Props = {
   familyName?: string
   /** Sans disque décoratif (tuile déjà colorée). */
   showDisc?: boolean
-  /** Cadrage 4:3 resserré (tuiles de familles). */
+  /** Cadrage 5:3 resserré (tuiles de familles). */
   wide?: boolean
   className?: string
 }

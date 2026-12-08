@@ -3,9 +3,9 @@ import { ArrowRightIcon } from '../components/icons'
 import { WhatsAppButton } from '../components/WhatsAppButton'
 import { catalogue, families, shop } from '../data/catalogue'
 import { buildContactMessage } from '../lib/whatsapp'
-import { HeroScene } from './HeroScene'
+import { HeroOrderScene } from './HeroOrderScene'
 
-// Héros : promesse, deux actions, une grande scène illustrée et trois chiffres courts.
+// Héros : promesse, deux actions, une scène de commande et trois repères courts.
 // Aucune animation au chargement (inspiration.md, 2.5).
 
 /**
@@ -25,7 +25,8 @@ function heroFacts(): Fact[] {
     facts.push({ value: String(families.length), label: 'familles' })
   }
   facts.push({ value: '100\u00a0%', label: 'neufs' })
-  facts.push({ value: '0\u00a0FCFA', label: 'à payer en ligne' })
+  // Libellé direct : le chiffre « 0 FCFA » pouvait se lire « gratuit » (critique 2, m32).
+  facts.push({ value: 'Paiement', label: 'à la livraison ou Mobile Money' })
   return facts
 }
 
@@ -35,7 +36,7 @@ function HeroFacts() {
   }
   const facts = heroFacts()
   return (
-    <dl className="grid max-w-md grid-cols-3 gap-4 border-t border-line pt-5 lg:col-start-1 lg:row-start-2 lg:self-start">
+    <dl className="grid max-w-md grid-cols-[auto_auto_1fr] gap-6 border-t border-line pt-5 lg:col-start-1 lg:row-start-2 lg:self-start">
       {facts.map((fact) => (
         <div key={fact.label} className="flex flex-col-reverse">
           <dt className="mt-1 text-sm text-ink-muted">{fact.label}</dt>
@@ -58,7 +59,8 @@ export function Hero() {
           Électroménager, électronique, vélos, vaisselle, meubles et articles pour bébé. Choisissez en
           ligne, commandez sur WhatsApp, payez à la livraison ou par Mobile Money.
         </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        {/* Côte à côte quand la place suffit ; empilés et de même largeur sinon (critique 2, m35). */}
+        <div className="mt-8 grid gap-3 sm:grid-flow-col sm:justify-start lg:max-w-xs lg:grid-flow-row xl:max-w-none xl:grid-flow-col">
           <ButtonLink to="/catalogue" variant="ink">
             Voir le catalogue
             <ArrowRightIcon />
@@ -73,9 +75,7 @@ export function Hero() {
         </div>
       </div>
       {/* Sur mobile, la scène suit directement les boutons ; sur ordinateur, elle occupe la colonne de droite. */}
-      <div className="overflow-hidden rounded-card lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-        <HeroScene className="block h-auto w-full" />
-      </div>
+      <HeroOrderScene className="h-[22rem] sm:h-[26rem] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[32rem] lg:self-center" />
       <HeroFacts />
     </section>
   )

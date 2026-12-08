@@ -1,52 +1,31 @@
 import { CloseIcon } from '../icons'
 
-// Récapitulatif des filtres appliqués, chacun retirable d'un geste.
+// Rappel de la recherche en cours, retirable d'un geste.
+// La famille n'y figure pas : elle est déjà dite par le titre et la puce active
+// (critique 2, m38).
 
 type Props = {
-  familyLabel: string | null
   query: string
-  onClearFamily: () => void
   onClearQuery: () => void
 }
 
-type TagProps = { label: string; removeLabel: string; onRemove: () => void }
-
-function FilterTag({ label, removeLabel, onRemove }: TagProps) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={removeLabel}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-muted pr-3 pl-4 text-sm font-semibold hover:bg-line"
-      >
-        {label}
-        <CloseIcon className="size-4" />
-      </button>
-    </li>
-  )
-}
-
-export function ActiveFilters({ familyLabel, query, onClearFamily, onClearQuery }: Props) {
+export function ActiveFilters({ query, onClearQuery }: Props) {
   const trimmedQuery = query.trim()
-  if (familyLabel === null && trimmedQuery === '') {
+  if (trimmedQuery === '') {
     return null
   }
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      <p className="text-sm text-ink-muted">Filtres :</p>
-      <ul className="flex flex-wrap gap-2">
-        {familyLabel === null ? null : (
-          <FilterTag label={familyLabel} removeLabel={`Retirer le filtre ${familyLabel}`} onRemove={onClearFamily} />
-        )}
-        {trimmedQuery === '' ? null : (
-          <FilterTag
-            label={`« ${trimmedQuery} »`}
-            removeLabel={`Retirer la recherche ${trimmedQuery}`}
-            onRemove={onClearQuery}
-          />
-        )}
-      </ul>
+      <p className="text-sm text-ink-muted">Recherche :</p>
+      <button
+        type="button"
+        onClick={onClearQuery}
+        aria-label={`Retirer la recherche ${trimmedQuery}`}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-muted pr-3 pl-4 text-sm font-semibold hover:bg-line"
+      >
+        « {trimmedQuery} »
+        <CloseIcon className="size-4" />
+      </button>
     </div>
   )
 }

@@ -12,12 +12,18 @@ import { EmptyCatalogueNotice } from '../home/EmptyCatalogueNotice'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useSearchText } from '../hooks/useSearchText'
 import { formatCount } from '../lib/format'
-import { isSortKey, matchesQuery, sortProducts, type SortKey } from '../lib/search'
+import { findExactCode, isSortKey, matchesQuery, sortProducts, type SortKey } from '../lib/search'
 
 // Catalogue : recherche instantanée, filtre par famille, tri. L'état est dans l'URL
 // (?famille=VEL&q=velo&tri=prix-croissant) pour pouvoir partager un lien filtré.
 
 function filterProducts(familyCode: string | null, query: string): Product[] {
+  // Une référence exacte prime sur la recherche par mots.
+  const exactMatch = findExactCode(catalogue.products, query)
+  if (exactMatch !== undefined) {
+    const exactInFamily = familyCode === null || exactMatch.category === familyCode
+    return exactInFamily ? [exactMatch] : []
+  }
   const result: Product[] = []
   for (const product of catalogue.products) {
     const inFamily = familyCode === null || product.category === familyCode
@@ -118,12 +124,7 @@ export function CataloguePage() {
         </p>
         <SortSelect value={sort} onChange={(value) => update('tri', value === 'catalogue' ? null : value)} />
       </div>
-      <ActiveFilters
-        familyLabel={family === undefined ? null : family.name}
-        query={deferredSearch}
-        onClearFamily={() => update('famille', null)}
-        onClearQuery={clearSearch}
-      />
+      <ActiveFilters query={deferredSearch} onClearQuery={clearSearch} />
 
       <div className="mt-6">
         {products.length === 0 ? (

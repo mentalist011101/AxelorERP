@@ -36,6 +36,10 @@
   --color-tile-sage: #e1e5da;
   --color-tile-rose: #f0e2dc;
 
+  /* Cartons de livraison du héros (décoratifs, jamais porteurs d'information). */
+  --color-kraft: #d9b48a;
+  --color-kraft-light: #e8cba7;
+
   /* Deux familles au maximum : Bricolage Grotesque (titres) et la police du système. */
   --font-display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;

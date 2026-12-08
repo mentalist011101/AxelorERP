@@ -1,5 +1,6 @@
 // Accès au catalogue dans le site. Les données sont figées au build (module virtuel).
 import { catalogue, photoCodes, shop } from 'virtual:dlec-data'
+import { detectObjectType } from './object-types'
 import type { Product } from './types'
 
 export { catalogue, shop }
@@ -96,14 +97,38 @@ export function relatedProducts(product: Product): Product[] {
   return sameFamily.slice(0, 4)
 }
 
+/** Vrai si l'article a une photo ou un dessin précis : il se lit d'un coup d'œil. */
+export function hasPreciseVisual(product: Product): boolean {
+  if (photoSet.has(product.code)) {
+    return true
+  }
+  return detectObjectType(product.name) !== null
+}
+
+/** Articles d'une famille, ceux qui ont un visuel précis en premier (ordre du catalogue gardé). */
+function familyQueue(familyCode: string): Product[] {
+  const precise: Product[] = []
+  const others: Product[] = []
+  for (const product of catalogue.products) {
+    if (product.category !== familyCode) {
+      continue
+    }
+    if (hasPreciseVisual(product)) {
+      precise.push(product)
+    } else {
+      others.push(product)
+    }
+  }
+  return [...precise, ...others]
+}
+
 /**
- * Sélection de l'accueil : un article par famille à tour de rôle,
- * pour montrer la variété du catalogue (aucune donnée de ventes n'est disponible).
+ * Sélection de l'accueil : un article par famille à tour de rôle, pour montrer la variété
+ * du catalogue (aucune donnée de ventes n'est disponible). Dans chaque famille, les articles
+ * les plus lisibles passent d'abord (critique 2, m37).
  */
 export function featuredProducts(limit: number): Product[] {
-  const queues = families.map((family) =>
-    catalogue.products.filter((product) => product.category === family.code),
-  )
+  const queues = families.map((family) => familyQueue(family.code))
   const selection: Product[] = []
   let round = 0
   while (selection.length < limit && selection.length < catalogue.products.length) {

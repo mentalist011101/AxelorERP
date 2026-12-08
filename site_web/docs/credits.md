@@ -19,8 +19,8 @@ ajout de police, d'image ou de photo.
 
 | Élément | Auteur | Licence |
 | --- | --- | --- |
-| Dessins d'objets (vélo, chaîne, pneu, réfrigérateur, cuisinière, machine à laver, ventilateur, téléviseur, enceinte, marmite, assiettes, chaise, table, plante, poussette, biberon, colis), `site_web/app/src/components/illustrations/objects.tsx` | Créations originales pour ce site | Propriété du projet |
-| Compositions des familles et scène du héros (`illustrations/FamilyIllustration.tsx`, `home/HeroScene.tsx`), assemblées à partir des dessins ci-dessus | Créations originales pour ce site | Propriété du projet |
+| Dessins d'objets (vélo, chaîne, pneu, réfrigérateur, congélateur, cuisinière, machine à laver, climatiseur, ventilateur, fer à repasser, téléviseur, enceinte, marmite, assiettes, verres, chaise, table, lit, matelas, plante, poussette, biberon, colis), `site_web/app/src/components/illustrations/objects.tsx` | Créations originales pour ce site | Propriété du projet |
+| Compositions des familles (`illustrations/FamilyIllustration.tsx`), visuel neutre des articles sans dessin précis (`illustrations/NeutralVisual.tsx`) et scène de commande du héros, cartons et téléphone (`home/HeroOrderScene.tsx`) | Créations originales pour ce site | Propriété du projet |
 | Pictogrammes d'interface (panier, recherche, bulle de discussion, camion, portefeuille…), `site_web/app/src/components/icons.tsx` | Créations originales pour ce site | Propriété du projet |
 | Favicon `site_web/app/public/favicon.svg` et image d'aperçu `site_web/app/public/og-image.png` | Créations originales pour ce site (l'image d'aperçu assemble les illustrations ci-dessus) | Propriété du projet |
 
@@ -30,21 +30,27 @@ d'articles) : les réseaux sont cités en toutes lettres.
 
 ## Photos
 
-Aucune photo. Au tour 2 (critique 1, M2), le choix entre des photos libres de droits et une
-composition illustrée pour le héros et les familles s'est porté sur la composition illustrée :
+Aucune photo pour l'instant.
 
-- une photo d'Unsplash ou de Pexels montrerait un intérieur et des appareils que DLEC ne vend
-  pas forcément, souvent avec une marque visible : c'est le même défaut de confiance que les
-  illustrations trompeuses relevées en M1 ;
-- la scène en SVG pèse quelques kilo-octets, sans requête réseau : l'accueil reste rapide sur
-  un réseau mobile lent, et rien ne retarde le premier affichage ;
-- elle reste cohérente avec les dessins des articles (même trait, même accent) et n'appelle aucun
-  crédit ni aucune vérification de licence.
+**Tour 3 (critique 2, m37).** La consigne était d'ajouter une photographie d'ambiance libre de
+droits pour le héros (Unsplash ou Pexels), avec une licence vérifiée sur la page de la photo.
+Ce n'a pas été possible depuis l'environnement de développement : les pages des deux sites
+renvoient une vérification anti-robot (Unsplash : code 401 sur une page de contrôle ; Pexels :
+code 403), si bien que ni l'auteur ni la licence d'une photo précise n'ont pu être relus sur sa
+page. Une image dont la source et la licence ne sont pas vérifiées n'a pas sa place dans un dépôt
+public : aucune photo n'a donc été ajoutée.
+
+À la place, le héros montre une scène d'une autre nature que les vignettes (cartons de livraison
+et conversation de commande sur un téléphone, `home/HeroOrderScene.tsx`) : l'accueil ne répète
+plus les mêmes dessins trois fois. Pour ajouter plus tard une photo d'ambiance, la relever à la
+main sur unsplash.com ou pexels.com, noter ci-dessous l'auteur, l'adresse de la page, la licence
+et la date, puis l'optimiser en WebP (640, 1024 et 1600 px de large, environ 100 Ko au plus pour
+la version mobile).
 
 Les photos d'articles iront dans `site_web/app/public/produits/` (mode d'emploi :
 `site_web/docs/photos-produits.md`). Toute photo ajoutée doit être listée ici avec sa source et
 sa licence :
 
-| Fichier | Source | Auteur | Licence |
-| --- | --- | --- | --- |
-| — | — | — | — |
+| Fichier | Source | Auteur | Licence | Date de relevé |
+| --- | --- | --- | --- | --- |
+| — | — | — | — | — |

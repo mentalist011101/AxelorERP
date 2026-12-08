@@ -16,7 +16,7 @@ type Props = {
   corner: Corner
   /** Sans disque : pour les tuiles qui ont déjà leur propre fond coloré. */
   showDisc?: boolean
-  /** Cadrage 4:3 resserré autour du sol (tuiles de familles), au lieu du carré entier. */
+  /** Cadrage 5:3 resserré autour des objets et du sol (tuiles de familles), au lieu du carré entier. */
   wide?: boolean
   className?: string
   children: ReactNode
@@ -24,7 +24,7 @@ type Props = {
 
 export function IllustrationFrame({ corner, showDisc = true, wide = false, className, children }: Props) {
   const disc = DISC_CENTERS[corner]
-  const viewBox = wide ? '0 18 120 90' : '0 0 120 120'
+  const viewBox = wide ? '0 34 120 72' : '0 0 120 120'
   return (
     <svg viewBox={viewBox} aria-hidden="true" focusable="false" className={className}>
       {showDisc ? <circle cx={disc.cx} cy={disc.cy} r="46" fill="var(--color-disc)" /> : null}

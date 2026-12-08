@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
+import { detectObjectType } from '../src/data/object-types'
 import type { Catalogue, Shop } from '../src/data/types'
 import {
   cleanCatalogue,
@@ -118,10 +119,33 @@ function writeRoutePages(outDir: string, data: SiteData, siteUrl: string): void 
   }
 }
 
+/**
+ * Journal du build (critique 2, M8) : articles sans photo ni dessin précis, qui reçoivent
+ * le visuel neutre de leur famille. Il montre l'effet de la table de mots-clés
+ * (src/data/object-types.ts) sur le vrai catalogue.
+ */
+function logProductsWithoutDrawing(data: SiteData): void {
+  const photoSet = new Set(data.photoCodes)
+  const withoutDrawing: string[] = []
+  for (const product of data.catalogue.products) {
+    const hasPhoto = photoSet.has(product.code)
+    const hasDrawing = detectObjectType(product.name) !== null
+    if (!hasPhoto && !hasDrawing) {
+      withoutDrawing.push(`${product.code} « ${product.name} »`)
+    }
+  }
+  const total = data.catalogue.products.length
+  console.info(`[dlec] ${withoutDrawing.length} articles sur ${total} sans dessin précis (visuel neutre de la famille)`)
+  for (const line of withoutDrawing) {
+    console.info(`[dlec]   - ${line}`)
+  }
+}
+
 export function dlecSite(options: Options): Plugin {
   let data = loadSiteData(options)
   let outDir = ''
   console.info(`[dlec] Catalogue utilisé : ${path.basename(data.catalogueFile)}`)
+  logProductsWithoutDrawing(data)
 
   return {
     name: 'dlec-site',

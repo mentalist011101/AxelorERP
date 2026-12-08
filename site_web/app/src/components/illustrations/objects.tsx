@@ -17,15 +17,24 @@ export function BicycleObject() {
   )
 }
 
-/** Chaîne de vélo en boucle : deux bords, les axes en pointillé ; accent sur l'attache rapide. */
+/**
+ * Chaîne de vélo : trois maillons extérieurs reliés par deux maillons intérieurs, en diagonale,
+ * avec leurs axes ; accent sur un seul axe (critique 2, m29).
+ */
 export function ChainObject() {
   return (
-    <>
-      <rect x="16" y="52" width="88" height="44" rx="22" />
-      <rect x="26" y="62" width="68" height="24" rx="12" />
-      <rect x="21" y="57" width="78" height="34" rx="17" strokeDasharray="0.1 7" strokeWidth="4" />
-      <rect x="54" y="50" width="12" height="14" rx="3" fill={ACCENT} stroke="none" />
-    </>
+    <g transform="rotate(-24 60 74)">
+      <rect x="9" y="68" width="30" height="12" rx="6" />
+      <rect x="45" y="68" width="30" height="12" rx="6" />
+      <rect x="81" y="68" width="30" height="12" rx="6" />
+      <path d="M39 70.5h6M39 77.5h6M75 70.5h6M75 77.5h6" />
+      <circle cx="15" cy="74" r="2.4" fill="var(--color-ink)" stroke="none" />
+      <circle cx="33" cy="74" r="2.4" fill="var(--color-ink)" stroke="none" />
+      <circle cx="51" cy="74" r="2.4" fill="var(--color-ink)" stroke="none" />
+      <circle cx="69" cy="74" r="2.4" fill={ACCENT} stroke="none" />
+      <circle cx="87" cy="74" r="2.4" fill="var(--color-ink)" stroke="none" />
+      <circle cx="105" cy="74" r="2.4" fill="var(--color-ink)" stroke="none" />
+    </g>
   )
 }
 
@@ -96,13 +105,13 @@ export function FanObject() {
   )
 }
 
-/** Téléviseur sur pied ; accent sur le socle. */
+/** Téléviseur sur pied, un peu bas dans le cadre pour laisser la place à l'étiquette ; accent sur le socle. */
 export function TvObject() {
   return (
     <>
-      <rect x="16" y="26" width="88" height="54" rx="4" />
-      <path d="M26 37l10-5M60 80v12" />
-      <rect x="42" y="92" width="36" height="6" rx="3" fill={ACCENT} stroke="none" />
+      <rect x="20" y="32" width="80" height="50" rx="4" />
+      <path d="M30 43l10-5M60 82v10" />
+      <rect x="45" y="92" width="30" height="6" rx="3" fill={ACCENT} stroke="none" />
     </>
   )
 }
@@ -144,22 +153,28 @@ export function PlatesObject() {
   )
 }
 
-/** Chaise de profil à dossier droit ; accent sur le coussin. */
+/**
+ * Chaise vue de face : dossier en cadre (deux montants, deux traverses), assise, quatre pieds ;
+ * accent sur une fine galette d'assise (critique 2, m29 et m30).
+ */
 export function ChairObject() {
   return (
     <>
-      <path d="M42 24l4 42v34M46 70h32M76 70v30M43 36h4" />
-      <rect x="47" y="62" width="30" height="7" rx="3.5" fill={ACCENT} stroke="none" />
+      <path d="M42 64V30M78 64V30M40 30q20-6 40 0M42 46h36" />
+      <rect x="36" y="64" width="48" height="8" rx="2.5" />
+      <path d="M39 72v28M81 72v28M47 72v22M73 72v22" />
+      <rect x="44" y="66.5" width="32" height="3" rx="1.5" fill={ACCENT} stroke="none" />
     </>
   )
 }
 
-/** Table vue de face, deux pieds ; accent sur le plateau. */
+/** Table vue de face, deux pieds ; accent sur un petit vase posé dessus (critique 2, m30). */
 export function TableObject() {
   return (
     <>
-      <path d="M24 59v41M96 59v41M24 66h72" />
-      <rect x="14" y="50" width="92" height="8" rx="4" fill={ACCENT} stroke="none" />
+      <rect x="14" y="50" width="92" height="8" rx="3" />
+      <path d="M24 58v42M96 58v42M24 66h72" />
+      <path d="M55 50c-2-4-1-8 2-10h6c3 2 4 6 2 10z" fill={ACCENT} stroke="none" />
     </>
   )
 }
@@ -175,14 +190,15 @@ export function PlantObject() {
   )
 }
 
-/** Poussette de profil ; accent sur la capote. */
+/** Poussette de profil ; accent sur le liseré de la capote (critique 2, m30). */
 export function StrollerObject() {
   return (
     <>
       <path d="M28 58h62c0 13-9 22-24 22H46c-11 0-18-9-18-22zM46 80l-6 12M70 80l10 12M90 58l12-24M98 32l8 4" />
+      <path d="M30 58a28 28 0 0 1 28-28v28" />
       <circle cx="40" cy="92" r="8" />
       <circle cx="80" cy="92" r="8" />
-      <path d="M30 58a28 28 0 0 1 28-28v28z" fill={ACCENT} stroke="none" />
+      <path d="M37 51a21 21 0 0 1 14-14" stroke={ACCENT} strokeWidth="3.5" />
     </>
   )
 }
@@ -194,6 +210,78 @@ export function BottleObject() {
       <rect x="47" y="44" width="26" height="56" rx="8" />
       <path d="M54 38c0-10 12-10 12 0M47 62h7M47 72h7M47 82h7" />
       <rect x="44" y="37" width="32" height="7" rx="3" fill={ACCENT} stroke="none" />
+    </>
+  )
+}
+
+/** Congélateur coffre : caisse basse, couvercle, poignée ; accent sur le voyant. */
+export function ChestFreezerObject() {
+  return (
+    <>
+      <rect x="16" y="48" width="88" height="10" rx="3" />
+      <rect x="18" y="58" width="84" height="38" rx="3" />
+      <path d="M50 64h20M24 96v4M96 96v4M24 84h10M24 89h10" />
+      <circle cx="92" cy="66" r="2.6" fill={ACCENT} stroke="none" />
+    </>
+  )
+}
+
+/** Climatiseur mural (unité intérieure) et son souffle d'air ; accent sur le voyant. */
+export function AirConditionerObject() {
+  return (
+    <>
+      <rect x="14" y="30" width="92" height="28" rx="9" />
+      <path d="M22 50h76" />
+      <path d="M38 66q-4 8 0 16M60 66q-4 8 0 16M82 66q-4 8 0 16" strokeWidth="2" />
+      <circle cx="94" cy="40" r="2.6" fill={ACCENT} stroke="none" />
+    </>
+  )
+}
+
+/** Fer à repasser de profil : semelle à pointe, poignée, cordon ; accent sur le thermostat. */
+export function IronObject() {
+  return (
+    <>
+      <path d="M18 100q8-32 46-34h34v34z" />
+      <path d="M24 92h74M52 66c2-16 10-20 40-20v20M98 78q10 4 10 22" />
+      <circle cx="78" cy="80" r="4" fill={ACCENT} stroke="none" />
+    </>
+  )
+}
+
+/** Matelas épais, piqué ; accent sur la petite étiquette. */
+export function MattressObject() {
+  return (
+    <>
+      <rect x="12" y="68" width="96" height="32" rx="9" />
+      <path d="M20 84h80" strokeDasharray="4 4" strokeWidth="1.8" />
+      <circle cx="32" cy="76" r="1.4" />
+      <circle cx="60" cy="76" r="1.4" />
+      <circle cx="88" cy="76" r="1.4" />
+      <rect x="88" y="88" width="10" height="6" rx="1.5" fill={ACCENT} stroke="none" />
+    </>
+  )
+}
+
+/** Lit de profil : tête de lit, matelas, cadre, pied ; accent sur l'oreiller. */
+export function BedObject() {
+  return (
+    <>
+      <path d="M16 100V44q0-4 4-4h4q4 0 4 4v22M104 100V62" />
+      <rect x="28" y="66" width="76" height="14" rx="3" />
+      <path d="M16 86h88M60 66v14" />
+      <rect x="32" y="56" width="22" height="9" rx="4.5" fill={ACCENT} stroke="none" />
+    </>
+  )
+}
+
+/** Deux verres droits avec leur niveau ; accent sur la paille. */
+export function GlassesObject() {
+  return (
+    <>
+      <path d="M30 54h24l-3 46H33zM62 44h28l-3 56H65z" />
+      <path d="M32 72h20M64 66h24" strokeWidth="1.8" />
+      <path d="M78 76l10-44" stroke={ACCENT} strokeWidth="3" />
     </>
   )
 }

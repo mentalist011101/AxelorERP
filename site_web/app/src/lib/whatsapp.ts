@@ -45,8 +45,9 @@ export function orderLineFor(product: Product, quantity: number): OrderLine {
 
 function describeLine(line: OrderLine): string {
   const lineTotal = line.unitPrice * line.quantity
-  const onOrderNote = line.onOrder ? ' (sur commande)' : ''
-  const title = `• ${line.name} (réf. ${line.code})${onOrderNote}`
+  // Une seule parenthèse : « (réf. GEM-002, sur commande) » (critique 2, m34).
+  const onOrderNote = line.onOrder ? ', sur commande' : ''
+  const title = `• ${line.name} (réf. ${line.code}${onOrderNote})`
   const detail = `  ${line.quantity} × ${formatPrice(line.unitPrice)} = ${formatPrice(lineTotal)}`
   return `${title}\n${detail}`
 }

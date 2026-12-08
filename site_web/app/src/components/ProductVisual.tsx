@@ -2,14 +2,14 @@ import { familyName, productPhotoUrl } from '../data/catalogue'
 import { detectObjectType } from '../data/object-types'
 import type { Product } from '../data/types'
 import { extractMeasure } from '../lib/measure'
-import { FamilyIllustration } from './illustrations/FamilyIllustration'
+import { NeutralVisual } from './illustrations/NeutralVisual'
 import { ObjectIllustration } from './illustrations/ObjectIllustration'
 
 // Visuel d'un article, du plus précis au plus général :
 // 1. sa photo, si public/produits/<code>.webp existe ;
 // 2. le dessin de son type d'objet, reconnu dans le nom (data/object-types.ts) ;
-// 3. la composition de sa famille (plusieurs petits objets), jamais un objet faux ;
-// 4. un colis neutre si la famille elle-même est inconnue.
+// 3. sinon un visuel neutre : couleur et nom de sa famille, motif abstrait, aucun objet
+//    (critique 2, M8 : jamais un objet qui pourrait être faux).
 
 type Props = {
   product: Product
@@ -33,7 +33,7 @@ function Illustration({ product, className }: { product: Product; className: str
     return <ObjectIllustration type={objectType} className={className} />
   }
   return (
-    <FamilyIllustration
+    <NeutralVisual
       familyCode={product.category}
       familyName={familyName(product.category)}
       className={className}
@@ -46,15 +46,17 @@ export function ProductVisual({ product, shape = 'square', eager = false, liftOn
   const ratio = shape === 'square' ? 'aspect-square' : 'aspect-[4/3]'
   const lift = liftOnHover ? LIFT_CLASSES : ''
 
-  // La mesure (« 200 L ») ne s'affiche que sur le dessin du bon type d'objet,
-  // en haut à gauche, loin du sol et de l'objet.
+  // La mesure (« 200 L ») ne s'affiche que sur le dessin du bon type d'objet, en haut à gauche.
   const hasObjectDrawing = photoUrl === null && detectObjectType(product.name) !== null
   const measure = showMeasure && hasObjectDrawing ? extractMeasure(product.name) : null
+  // Avec une étiquette, le dessin descend sous une bande libre de 28 px : elle ne touche
+  // jamais l'objet (critique 2, m31).
+  const illustrationBox = measure === null ? 'inset-0 size-full' : 'inset-x-0 top-7 bottom-0 h-[calc(100%-1.75rem)] w-full'
 
   return (
     <div className={`relative overflow-hidden rounded-card bg-surface-muted ${ratio} ${className}`}>
       {photoUrl === null ? (
-        <Illustration product={product} className={`absolute inset-0 size-full ${lift}`} />
+        <Illustration product={product} className={`absolute ${illustrationBox} ${lift}`} />
       ) : (
         <img
           src={photoUrl}

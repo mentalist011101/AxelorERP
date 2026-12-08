@@ -46,7 +46,7 @@ export function CartLine({ item, fallbackFocusId }: Props) {
           <Link
             to={`/article/${product.slug}`}
             onClick={closeCart}
-            className="py-0.5 leading-snug font-semibold hover:underline"
+            className="-mt-2.5 inline-flex min-h-11 items-center leading-snug font-semibold hover:underline"
           >
             {name}
           </Link>

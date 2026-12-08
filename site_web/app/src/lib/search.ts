@@ -105,6 +105,11 @@ function wordMatches(typedWord: string, haystack: string, haystackWords: string[
   if (typedWord.length < TYPO_MIN_LENGTH) {
     return false
   }
+  // Pas de tolérance sur un mot qui contient un chiffre : « vel-001 » ne doit pas
+  // trouver « VEL-002 », ni « 200 l » trouver « 300 L » (critique 2, m33).
+  if (/\d/.test(typedWord)) {
+    return false
+  }
   for (const textWord of haystackWords) {
     if (isCloseEnough(typedWord, textWord)) {
       return true
@@ -122,6 +127,18 @@ export function matchesQuery(product: Product, familyName: string, query: string
   const haystack = normalizeText(`${product.name} ${product.code} ${familyName}`)
   const haystackWords = splitWords(haystack)
   return typedWords.every((word) => wordMatches(word, haystack, haystackWords))
+}
+
+/**
+ * Article dont le code est exactement la recherche (« vel-001 », « GEM-002 »), ou undefined.
+ * Un client qui recopie une référence reçue sur WhatsApp attend cet article seul.
+ */
+export function findExactCode(products: Product[], query: string): Product | undefined {
+  const typedCode = normalizeText(query)
+  if (typedCode === '') {
+    return undefined
+  }
+  return products.find((product) => normalizeText(product.code) === typedCode)
 }
 
 /** Prix 0 (« sur demande ») toujours en fin de liste pour les tris par prix. */
