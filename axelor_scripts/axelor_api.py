@@ -71,6 +71,38 @@ class Axelor:
             raise AxelorError(f"Plusieurs {model} avec {field} = {value!r}")
         return rows[0] if rows else None
 
+    # ---------- fichiers et actions ----------
+    def upload_file(self, path, file_type="application/zip"):
+        """Envoie un fichier en un seul morceau (/ws/files/upload) et renvoie la fiche MetaFile créée."""
+        if self.dry_run:
+            return {"id": None, "_dry_run": True, "fileName": os.path.basename(path)}
+        data = open(path, "rb").read()
+        r = self.s.post(f"{self.base}/ws/files/upload", data=data, timeout=max(self.timeout, 120), headers={
+            "Content-Type": "application/octet-stream",
+            "X-File-Name": os.path.basename(path),
+            "X-File-Type": file_type,
+            "X-File-Size": str(len(data)),
+            "X-File-Offset": "0",
+        })
+        js = self._check(r)
+        if not js.get("id"):
+            raise AxelorError(f"Envoi de {path} incomplet : {json.dumps(js)[:500]}")
+        return js
+
+    def action(self, name, model, context, timeout=600):
+        """Exécute une action Axelor (comme un bouton) ; renvoie la liste des réponses de l'action.
+        Lève AxelorError si l'action signale une erreur."""
+        if self.dry_run:
+            return [{"_dry_run": True, "action": name}]
+        body = {"action": name, "model": model, "data": {"context": {"_model": model, **context}}}
+        js = self._check(self.s.post(f"{self.base}/ws/action", json=body, timeout=timeout))
+        items = js.get("data") or []
+        items = items if isinstance(items, list) else [items]
+        for it in items:
+            if isinstance(it, dict) and (it.get("error") or it.get("exception")):
+                raise AxelorError(f"Action {name} : {json.dumps(it, ensure_ascii=False)[:1500]}")
+        return items
+
     # ---------- écriture ----------
     def create(self, model, data):
         if self.dry_run:

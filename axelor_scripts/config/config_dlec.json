@@ -1,5 +1,6 @@
 {
   "company": "DLEC TEST",
+  "company_code": "DLEC",
   "currency_code": "XAF",
   "payment_modes": [
     {
@@ -1268,6 +1269,37 @@
       "pickupDefaultStockLocation": {
         "location": "Boutique"
       }
+    }
+  },
+  "accounting": {
+    "_note": "Utilisé par 06_accounting.py. Plan, taxes, journaux et configuration viennent du ZIP ; les familles sont créées ensuite.",
+    "template": {
+      "code": "SYSCOHADA_DLEC",
+      "name": "SYSCOHADA révisé (DLEC)",
+      "countryCode": "CM",
+      "zip": "accounting/SYSCOHADA_DLEC.zip"
+    },
+    "families": [
+      {
+        "code": "MARCH",
+        "name": "Marchandises",
+        "sale_account": "701",
+        "purchase_account": "601",
+        "sale_tax": "TVA_V_1925",
+        "purchase_tax": "TVA_A_1925"
+      },
+      {
+        "code": "SERV",
+        "name": "Services",
+        "sale_account": "706",
+        "purchase_account": "605",
+        "sale_tax": "TVA_V_1925",
+        "purchase_tax": "TVA_A_1925"
+      }
+    ],
+    "product_family_by_prefix": {
+      "SRV-": "SERV",
+      "*": "MARCH"
     }
   }
 }

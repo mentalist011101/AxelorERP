@@ -176,3 +176,23 @@ Nouveau script `05_module_configs.py`, piloté par `config.module_configs`. Il r
 2. Si un nom de champ de `module_configs.stock` n'existe pas, ou si un champ obligatoire n'a pas de valeur, proposer la correction de la config (s'inspirer d'une fiche existante d'une autre société, par exemple la société de démonstration). Vérifier que la valeur « virtuel » de `typeSelect` est bien 3.
 3. Dry-run, rapport, accord de Luciano, sauvegarde, puis `--apply`. Relancer un dry-run : tout doit être INCHANGÉ.
 4. Test : en `vendeur2`, créer un devis pour un client avec un article. Rapporter l'erreur exacte s'il y en a une (attendu : la configuration comptable des articles peut encore manquer tant que l'import SYSCOHADA et les familles comptables ne sont pas faits).
+
+### 10. Comptabilité par script et console d'installation (08/12)
+
+**`06_accounting.py`** fait sans l'interface ce que fait le bouton « Importer le plan » de la configuration comptable (code lu dans les sources d'AOS 9.0.20, `AccountingConfigTemplateController.installChart`) :
+- envoie `accounting/SYSCOHADA_DLEC.zip` (`POST /ws/files/upload`) et crée le modèle de plan `SYSCOHADA_DLEC` ;
+- le rattache à la configuration comptable de la société, en import complet (`isImportAccountChartOnly = false`) ;
+- lance l'action `action-method-account-config-install-chart` par `POST /ws/action` ;
+- compte les comptes, journaux et taxes créés. Si la société a déjà des comptes, l'import est sauté.
+
+`--only families` crée ensuite les familles comptables (MARCH : 701/601, SERV : 706/605, TVA 19,25 %) et les affecte aux articles (préfixe `SRV-` → SERV, le reste → MARCH).
+
+**`04_setup_company.py`** a une nouvelle section `company` : elle crée la société (nom, code, devise XAF) si elle n'existe pas. Sans effet sur DLEC TEST, qui existe.
+
+**`dlec_setup.py`** est une console qui enchaîne toutes les étapes : 04 → 01 → 05 → 06 chart → 06 families → 02. Pour chaque étape : simulation, résumé, confirmation, sauvegarde avant la première écriture (`scripts/backup.sh`), écriture, puis nouvelle simulation de contrôle.
+
+À faire :
+1. `git pull`, puis `python 06_accounting.py --discover` et `python 05_module_configs.py --discover`. Rapporter les deux.
+2. `python dlec_setup.py --status`. Rapporter l'état de chaque étape.
+3. Ne pas lancer d'écriture : Luciano lance lui-même `python dlec_setup.py` dans le terminal. Rester disponible pour analyser une erreur (journaux : `docker compose logs app --since 10m | grep -iE "import|error|exception"`).
+4. Si l'import SYSCOHADA échoue : rapporter le message exact et les lignes du journal serveur, sans corriger le ZIP au hasard.

@@ -1,6 +1,6 @@
 """Lot 1 — met en place la société DLEC à partir de config/config_dlec.json.
 
-Sections (dans cet ordre) : payment_modes, groups, permissions, meta_permissions, roles, users, email_account.
+Sections (dans cet ordre) : company (création si absente), payment_modes, groups, permissions, meta_permissions, roles, users, email_account.
 - menus : ouvre les menus racine listés dans config.menu_roles (et leurs sous-menus) à un rôle DLEC
   par domaine, puis donne ce rôle aux groupes (les menus d'Axelor sont réservés au rôle Admin par défaut).
 - permissions : droits par objet (lecture, écriture, création...) rattachés aux groupes ; un objet peut être
@@ -28,6 +28,7 @@ from axelor_api import Axelor, AxelorError, ref
 
 M = {
     "company": "com.axelor.apps.base.db.Company",
+    "currency": "com.axelor.apps.base.db.Currency",
     "account_config": "com.axelor.apps.account.db.AccountConfig",
     "payment_mode": "com.axelor.apps.account.db.PaymentMode",
     "group": "com.axelor.auth.db.Group",
@@ -57,7 +58,7 @@ FIELDS = {
 SELECT = {
     "pm_in": 1,   # mode de paiement en encaissement : à confirmer
 }
-ALL = ["payment_modes", "groups", "permissions", "meta_permissions", "roles", "menus", "users"]  # + "email_account" sur demande
+ALL = ["company", "payment_modes", "groups", "permissions", "meta_permissions", "roles", "menus", "users"]  # + "email_account" sur demande
 
 
 def attach(ax, grp, field, item, label):
@@ -78,8 +79,20 @@ def attach(ax, grp, field, item, label):
 
 def setup(ax, cfg, only):
     company = ax.find_one(M["company"], "name", cfg["company"], fields=["id", "name"])
+    if not company and "company" in only:
+        cur = ax.find_one(M["currency"], "code", cfg["currency_code"], fields=["id", "code"])
+        if not cur:
+            raise AxelorError(f"Devise {cfg['currency_code']} introuvable")
+        company = ax.create(M["company"], {"name": cfg["company"], "code": cfg.get("company_code", "DLEC"),
+                                           "currency": ref(cur)})
+        ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉE", M["company"], cfg["company"]))
+        if ax.dry_run:
+            ax.log.append(("ARRÊT DU DRY-RUN", M["company"], "les sections suivantes ont besoin de la société créée"))
+            return
+    elif company:
+        ax.log.append(("EXISTE", M["company"], cfg["company"]))
     if not company:
-        raise SystemExit(f"Société « {cfg['company']} » introuvable.")
+        raise AxelorError(f"Société « {cfg['company']} » introuvable (ajouter --only company,... pour la créer).")
     acc, _ = ax.search(M["account_config"], [{"fieldName": "company.id", "operator": "=", "value": company["id"]}],
                        limit=1)
     ax.log.append(("VÉRIFIÉ" if acc else "MANQUANTE (à faire dans l'interface)",
