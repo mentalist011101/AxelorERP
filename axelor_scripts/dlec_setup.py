@@ -9,6 +9,11 @@ Une sauvegarde de la base est faite avant la première écriture.
   python dlec_setup.py --all --yes   # sans confirmation (sauvegarde quand même)
   python dlec_setup.py --status      # état de la société, aucune écriture
 
+Sans Python dans le Codespace, depuis la racine du dépôt :
+  bash scripts/backup.sh && cd axelor_scripts && docker run --rm -it --network host \
+    -u $(id -u):$(id -g) -e HOME=/tmp -v "$PWD":/w -w /w python:3.12-slim \
+    sh -c "pip install -q --user -r requirements.txt >/dev/null 2>&1; python dlec_setup.py --all --backup-done"
+
 La clé API est lue dans .env ; si elle manque, elle est demandée sans être affichée
 et n'est jamais écrite sur le disque.
 """
@@ -162,12 +167,14 @@ def main():
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--yes", action="store_true")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--backup-done", action="store_true",
+                    help="la sauvegarde vient d'être faite (par ex. avant de lancer la console dans un conteneur)")
     args = ap.parse_args()
 
     banner()
     load_env()
     check_connection()
-    state = {}
+    state = {"backup_done": args.backup_done}
 
     if args.status:
         return status()
