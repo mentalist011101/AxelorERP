@@ -10,6 +10,7 @@
 | TVA | `TVA_V_1925` collectée 19,25 % (4431), `TVA_A_1925` déductible 19,25 % (4452, immobilisations 4451), exonérations `TVA_V_EXO` et `TVA_A_EXO` |
 | Journaux | VTE ventes, AVV avoirs clients, ACH achats, AVA avoirs fournisseurs, BNQ banque, CAI caisse, MOB mobile money, ODA, ODM, ANV ; chacun a sa séquence |
 | Modes de paiement | ESPECES et DEC_ESP → 571 / CAI ; MTN MOMO et ORANGE MONEY → 551 / MOB ; ENC_VIR et DEC_VIR → 521 / BNQ |
+| Séquences de gestion | devis et commandes clients DV, commandes fournisseurs CF, inventaires INV, mouvements internes MI, livraisons BL, réceptions BR |
 | Configuration société | clients 411, fournisseurs 401, acomptes 4191 / 4091, douteux 416, personnel 422, résultat 131 / 139, change 776 / 676, virements internes 585, séquences de factures FC / AC / FF / AF |
 
 ## Régénérer l'archive

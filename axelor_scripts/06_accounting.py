@@ -181,6 +181,9 @@ def discover(ax, cfg, company, out):
     out.append(f"- configuration comptable : {rows[0] if rows else 'ABSENTE'}")
     tpls, _ = ax.search(M["template"], fields=["id", "code", "name", "metaFile"], limit=50)
     out.append(f"- modèles de plan : {tpls}")
+    seqs, _ = by_company(ax, "com.axelor.apps.base.db.Sequence", cid, fields=["codeSelect", "prefixe"], limit=200)
+    out.append(f"- séquences de la société ({len(seqs)}) : "
+               + ", ".join(f"{s.get('codeSelect')}:{s.get('prefixe')}" for s in seqs))
     fams, _ = ax.search(M["family"], fields=["id", "code", "name"], limit=50)
     out.append(f"- familles comptables : {fams}")
     for model in ("template", "acc_mgmt", "family"):

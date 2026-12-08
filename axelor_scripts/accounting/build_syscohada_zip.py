@@ -193,6 +193,17 @@ row(SEQ, fra_move_seq, importId="2050", name="Ecriture caisse", prefixe="CAI%YY"
 row(SEQ, fra_move_seq, importId="2060", name="Ecriture mobile money", prefixe="MOB%YY")
 row(SEQ, fra_pay_seq, importId="6170", name="N° de paiement enc. MTN MoMo", prefixe="ENCMTN%YY")
 row(SEQ, fra_pay_seq, importId="6180", name="N° de paiement enc. Orange Money", prefixe="ENCOM%YY")
+# Séquences de gestion propres à la société (sans elles : devis, commandes, inventaires et
+# bons de livraison ne peuvent pas être numérotés). Elles passent par le même import, qui crée
+# aussi leur version annuelle (ImportSequence.importSequence).
+for imp, code, name, prefix in [
+        ("9000", "saleOrder", "Devis et commandes clients", "DV%YY"),
+        ("9010", "purchaseOrder", "Commandes fournisseurs", "CF%YY"),
+        ("9020", "inventory", "Inventaires", "INV%YY"),
+        ("9030", "intStockMove", "Mouvements internes", "MI%YY"),
+        ("9040", "outStockMove", "Bons de livraison", "BL%YY"),
+        ("9050", "inStockMove", "Bons de réception", "BR%YY")]:
+    row(SEQ, fra_move_seq, importId=imp, codeSelect=code, name=name, prefixe=prefix)
 SEQ_IDS = {r["importId"] for r in OUTPUT[SEQ]}
 
 # ---------------------------------------------------------------- journaux

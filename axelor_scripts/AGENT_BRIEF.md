@@ -195,4 +195,5 @@ Nouveau script `05_module_configs.py`, piloté par `config.module_configs`. Il r
 1. `git pull`, puis `python 06_accounting.py --discover` et `python 05_module_configs.py --discover`. Rapporter les deux.
 2. `python dlec_setup.py --status`. Rapporter l'état de chaque étape.
 3. Ne pas lancer d'écriture : Luciano lance lui-même `python dlec_setup.py` dans le terminal. Rester disponible pour analyser une erreur (journaux : `docker compose logs app --since 10m | grep -iE "import|error|exception"`).
-4. Si l'import SYSCOHADA échoue : rapporter le message exact et les lignes du journal serveur, sans corriger le ZIP au hasard.
+4. Le ZIP contient maintenant aussi les séquences de gestion de la société (devis DV, commandes fournisseurs CF, inventaires INV, mouvements MI, BL, BR). Si `--discover` montre que DLEC TEST a déjà une séquence `saleOrder`, `inventory` ou de mouvement de stock, le signaler avant tout import : deux séquences pour le même document gêneraient la numérotation.
+5. Si l'import SYSCOHADA échoue : rapporter le message exact et les lignes du journal serveur, sans corriger le ZIP au hasard.
