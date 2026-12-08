@@ -167,3 +167,12 @@ Nouvelle section `menus` de `04_setup_company.py`, pilotée par `config.menu_rol
 Limites connues, à ne pas corriger :
 - le masquage par MetaPermission ne vaut que pour l'interface, pas pour l'API REST ;
 - l'historique d'une fiche affiche les anciennes valeurs d'un champ masqué.
+
+### 9. Configurations des modules par script (08/12)
+
+Nouveau script `05_module_configs.py`, piloté par `config.module_configs`. Il remplace la création manuelle des fiches Ventes, Achats, Stock et Supply chain de la société (onglet Configurations de la fiche Société). Il crée aussi les emplacements virtuels DLEC (Clients, Fournisseurs, Inventaire), sans lesquels un mouvement de stock ou un inventaire ne peut pas être validé.
+
+1. `python 05_module_configs.py --discover` : rapporter les champs obligatoires de chaque modèle, les champs qui pointent vers des emplacements, les fiches existantes (et de quelle société), et la liste de `StockLocation.typeSelect`.
+2. Si un nom de champ de `module_configs.stock` n'existe pas, ou si un champ obligatoire n'a pas de valeur, proposer la correction de la config (s'inspirer d'une fiche existante d'une autre société, par exemple la société de démonstration). Vérifier que la valeur « virtuel » de `typeSelect` est bien 3.
+3. Dry-run, rapport, accord de Luciano, sauvegarde, puis `--apply`. Relancer un dry-run : tout doit être INCHANGÉ.
+4. Test : en `vendeur2`, créer un devis pour un client avec un article. Rapporter l'erreur exacte s'il y en a une (attendu : la configuration comptable des articles peut encore manquer tant que l'import SYSCOHADA et les familles comptables ne sont pas faits).

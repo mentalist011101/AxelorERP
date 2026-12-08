@@ -1237,5 +1237,37 @@
         "dlec_compta"
       ]
     }
-  ]
+  ],
+  "module_configs": {
+    "_note": "Noms de champs à confirmer avec 05_module_configs.py --discover ; un champ inconnu arrête le script.",
+    "internal_locations": [
+      "Réserve",
+      "Boutique"
+    ],
+    "virtual_locations": [
+      "DLEC - Clients",
+      "DLEC - Fournisseurs",
+      "DLEC - Inventaire"
+    ],
+    "sale": {},
+    "purchase": {},
+    "supplychain": {},
+    "stock": {
+      "customerVirtualStockLocation": {
+        "location": "DLEC - Clients"
+      },
+      "supplierVirtualStockLocation": {
+        "location": "DLEC - Fournisseurs"
+      },
+      "inventoryVirtualStockLocation": {
+        "location": "DLEC - Inventaire"
+      },
+      "receiptDefaultStockLocation": {
+        "location": "Réserve"
+      },
+      "pickupDefaultStockLocation": {
+        "location": "Boutique"
+      }
+    }
+  }
 }
