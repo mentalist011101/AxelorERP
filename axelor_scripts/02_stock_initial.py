@@ -104,6 +104,7 @@ def prepare(ax, data):
                 FIELDS["inv_location"]: ref(loc),
                 FIELDS["inv_company"]: ref(company),
                 FIELDS["inv_type"]: SELECT["inv_type_annual"],
+                FIELDS["inv_status"]: 1,  # Brouillon (sinon 0, valeur hors liste)
             })
             ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["inventory"], inv["description"]))
             done = set()

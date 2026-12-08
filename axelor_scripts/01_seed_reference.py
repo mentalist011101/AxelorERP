@@ -63,6 +63,8 @@ def seed(ax, data, only):
                 "isCustomer": p["role"] == "client",
                 "isSupplier": p["role"] == "fournisseur",
                 "isCarrier": p["role"] == "transporteur",
+                # sans société, le partenaire n'est proposé dans aucun devis ni commande de la société
+                "companySet": [ref(company)],
             })
 
     if "products" in only:
