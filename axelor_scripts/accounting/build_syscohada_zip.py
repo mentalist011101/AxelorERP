@@ -193,16 +193,16 @@ row(SEQ, fra_move_seq, importId="2050", name="Ecriture caisse", prefixe="CAI%YY"
 row(SEQ, fra_move_seq, importId="2060", name="Ecriture mobile money", prefixe="MOB%YY")
 row(SEQ, fra_pay_seq, importId="6170", name="N° de paiement enc. MTN MoMo", prefixe="ENCMTN%YY")
 row(SEQ, fra_pay_seq, importId="6180", name="N° de paiement enc. Orange Money", prefixe="ENCOM%YY")
-# Séquences de gestion propres à la société (sans elles : devis, commandes, inventaires et
+# Séquences de gestion propres à la société (importId 16000+ : hors des numéros du modèle France) (sans elles : devis, commandes, inventaires et
 # bons de livraison ne peuvent pas être numérotés). Elles passent par le même import, qui crée
 # aussi leur version annuelle (ImportSequence.importSequence).
 for imp, code, name, prefix in [
-        ("9000", "saleOrder", "Devis et commandes clients", "DV%YY"),
-        ("9010", "purchaseOrder", "Commandes fournisseurs", "CF%YY"),
-        ("9020", "inventory", "Inventaires", "INV%YY"),
-        ("9030", "intStockMove", "Mouvements internes", "MI%YY"),
-        ("9040", "outStockMove", "Bons de livraison", "BL%YY"),
-        ("9050", "inStockMove", "Bons de réception", "BR%YY")]:
+        ("16000", "saleOrder", "Devis et commandes clients", "DV%YY"),
+        ("16010", "purchaseOrder", "Commandes fournisseurs", "CF%YY"),
+        ("16020", "inventory", "Inventaires", "INV%YY"),
+        ("16030", "intStockMove", "Mouvements internes", "MI%YY"),
+        ("16040", "outStockMove", "Bons de livraison", "BL%YY"),
+        ("16050", "inStockMove", "Bons de réception", "BR%YY")]:
     row(SEQ, fra_move_seq, importId=imp, codeSelect=code, name=name, prefixe=prefix)
 SEQ_IDS = {r["importId"] for r in OUTPUT[SEQ]}
 
@@ -287,6 +287,10 @@ def need(cond, msg):
 for r in OUTPUT[A]:
     need(r["parent_code"] == "" or r["parent_code"] in CODES, f"compte {r['code']} : parent {r['parent_code']} absent")
 need(len(CODES) == len(OUTPUT[A]), "codes de compte en double")
+for name, rows in OUTPUT.items():  # importId en double : l'import rejetterait la seconde ligne
+    ids = [r["importId"] for r in rows if r.get("importId")]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    need(not dup, f"{name} : importId en double {dup}")
 TYPE_IDS = {r["importId"] for r in OUTPUT["account_accountType.csv"]}
 for r in OUTPUT[A]:
     need(r["accountType.importId"] in TYPE_IDS, f"compte {r['code']} : type absent")

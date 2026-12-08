@@ -178,7 +178,7 @@ def setup(ax, cfg, only):
                 if role.get("id"):
                     ax.update(M["menu"], m["id"], m["version"],
                               {"roles": [{"id": r["id"]} for r in current] + [{"id": role["id"]}]})
-            label = "A OUVRIR (dry-run)" if ax.dry_run else "OUVERT"
+            label = "INCHANGÉ" if not added else ("A OUVRIR (dry-run)" if ax.dry_run else "OUVERT")
             ax.log.append((f"{label} : {added} menu(s), déjà ouverts : {present}", M["menu"],
                            f"{mr['name']} ({', '.join(mr['menus'])})"))
 
