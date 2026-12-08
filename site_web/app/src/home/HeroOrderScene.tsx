@@ -106,6 +106,14 @@ function ChatBubbles({ product }: { product: Product | null }) {
       <p className="mr-auto max-w-[88%] rounded-2xl rounded-bl-sm bg-surface px-3 py-2 text-ink shadow-raised">
         Bien reçu, merci&nbsp;! Nous vous confirmons la disponibilité et la livraison.
       </p>
+      {/* Troisième échange, sur grand écran seulement, où le téléphone est plus haut :
+          l'écran n'est plus à moitié vide (critique 4, m52). */}
+      <p className="ml-auto hidden max-w-[88%] rounded-2xl rounded-br-sm bg-accent-tint px-3 py-2 text-ink lg:block">
+        Livraison demain&nbsp;?
+      </p>
+      <p className="mr-auto hidden max-w-[88%] rounded-2xl rounded-bl-sm bg-surface px-3 py-2 text-ink shadow-raised lg:block">
+        Oui, avec plaisir&nbsp;!
+      </p>
     </div>
   )
 }

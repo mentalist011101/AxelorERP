@@ -35,6 +35,7 @@ function Illustration({ product, className }: { product: Product; className: str
     <FamilyPattern
       familyCode={product.category}
       familyName={familyName(product.category)}
+      seed={product.code}
       className={className}
     />
   )
@@ -49,8 +50,10 @@ export function ProductVisual({ product, shape = 'square', eager = false, liftOn
   const hasObjectDrawing = photoUrl === null && productObjectType(product) !== null
   const measure = showMeasure && hasObjectDrawing ? extractMeasure(product.name) : null
   // Avec une étiquette, le dessin descend sous une bande libre de 28 px : elle ne touche
-  // jamais l'objet (critique 2, m31).
-  const illustrationBox = measure === null ? 'inset-0 size-full' : 'inset-x-0 top-7 bottom-0 h-[calc(100%-1.75rem)] w-full'
+  // jamais l'objet (critique 2, m31). Le disque du fond déborde du dessin décalé
+  // (overflow visible) : seul le cadre arrondi le coupe, jamais un bord droit (critique 4, m48).
+  const illustrationBox =
+    measure === null ? 'inset-0 size-full' : 'inset-x-0 top-7 bottom-0 h-[calc(100%-1.75rem)] w-full overflow-visible'
 
   return (
     <div className={`relative overflow-hidden rounded-card bg-surface-muted ${ratio} ${className}`}>

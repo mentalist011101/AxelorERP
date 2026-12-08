@@ -218,9 +218,16 @@ const OTHER_OBJECT_PHRASES = [
   'verre trempé',
   'vélo d’appartement',
   'vélo elliptique',
+  'vélo d’équilibre',
   'ventilateur de plafond',
   'chaîne hi-fi',
   'chaîne hifi',
+  // Critique 4, m49 : un boîtier, pas un téléviseur ; un congélateur armoire, pas un coffre ;
+  // un verre gradué de cuisine, pas un verre à boire.
+  'tv box',
+  'congélateur vertical',
+  'congélateur armoire',
+  'verre doseur',
 ]
 
 /** Mot qui sépare l'objet vendu de l'objet auquel il est destiné. */

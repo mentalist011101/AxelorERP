@@ -115,40 +115,61 @@ export function hasPreciseVisual(product: Product): boolean {
   return productObjectType(product) !== null
 }
 
-/** Articles d'une famille, ceux qui ont un visuel précis en premier (ordre du catalogue gardé). */
-function familyQueue(familyCode: string): Product[] {
-  const precise: Product[] = []
-  const others: Product[] = []
-  for (const product of catalogue.products) {
-    if (product.category !== familyCode) {
-      continue
-    }
-    if (hasPreciseVisual(product)) {
-      precise.push(product)
-    } else {
-      others.push(product)
-    }
-  }
-  return [...precise, ...others]
+/** Vrai si la famille est l'une des six familles reconnues de DLEC (data/family-key.ts). */
+function isKnownFamily(family: Family): boolean {
+  const key = resolveFamilyKey(family.code, family.name)
+  return key !== null
 }
 
-/**
- * Sélection de l'accueil : un article par famille à tour de rôle, pour montrer la variété
- * du catalogue (aucune donnée de ventes n'est disponible). Dans chaque famille, les articles
- * les plus lisibles passent d'abord (critique 2, m37).
- */
-export function featuredProducts(limit: number): Product[] {
-  const queues = families.map((family) => familyQueue(family.code))
+/** Articles d'une famille, avec ou sans visuel précis selon `precise` (ordre du catalogue gardé). */
+function familyQueue(familyCode: string, precise: boolean): Product[] {
+  const queue: Product[] = []
+  for (const product of catalogue.products) {
+    const isInFamily = product.category === familyCode
+    if (isInFamily && hasPreciseVisual(product) === precise) {
+      queue.push(product)
+    }
+  }
+  return queue
+}
+
+/** Prend un article de chaque file à tour de rôle, jusqu'à `limit` articles. */
+function takeInTurns(queues: Product[][], limit: number): Product[] {
   const selection: Product[] = []
   let round = 0
-  while (selection.length < limit && selection.length < catalogue.products.length) {
+  let hasMore = true
+  while (selection.length < limit && hasMore) {
+    hasMore = false
     for (const queue of queues) {
       const product = queue[round]
       if (product !== undefined && selection.length < limit) {
         selection.push(product)
+        hasMore = true
       }
     }
     round += 1
+  }
+  return selection
+}
+
+/**
+ * Sélection de l'accueil : un article par famille à tour de rôle, pour montrer la variété
+ * du catalogue (aucune donnée de ventes n'est disponible). La vitrine ne montre que les
+ * familles reconnues, et d'abord les articles avec photo ou dessin précis ; les autres ne
+ * complètent la sélection que s'il en manque (critique 2, m37 ; critique 4, m51).
+ */
+export function featuredProducts(limit: number): Product[] {
+  // Étape 1 : seules les six familles de DLEC, jamais « Autres articles ».
+  const knownFamilies = families.filter(isKnownFamily)
+  // Étape 2 : les articles qui se lisent d'un coup d'œil, à tour de rôle par famille.
+  const preciseQueues = knownFamilies.map((family) => familyQueue(family.code, true))
+  const selection = takeInTurns(preciseQueues, limit)
+  // Étape 3 : s'il en manque, on complète avec les articles au motif de leur famille.
+  const missingCount = limit - selection.length
+  if (missingCount > 0) {
+    const otherQueues = knownFamilies.map((family) => familyQueue(family.code, false))
+    const complement = takeInTurns(otherQueues, missingCount)
+    selection.push(...complement)
   }
   return selection
 }

@@ -75,6 +75,14 @@
     { "name": "Chambre à air 700C", "family": "VEL", "expected": "pneu", "source": "groupe de mots" },
     { "name": "Machine à laver 7 kg", "family": "GEM", "expected": "machine-a-laver", "source": "groupe de mots" },
     { "name": "Lave-linge hublot", "family": "GEM", "expected": "machine-a-laver", "source": "groupe de mots" },
-    { "name": "Biberon 250 ml", "family": "BEB", "expected": "biberon", "source": "type simple" }
+    { "name": "Biberon 250 ml", "family": "BEB", "expected": "biberon", "source": "type simple" },
+
+    { "name": "TV Box Android 4K", "family": "ELE", "expected": null, "source": "critique 4, m49" },
+    { "name": "TV LED 32 pouces", "family": "ELE", "expected": "televiseur", "source": "critique 4, m49 (non-régression)" },
+    { "name": "Congélateur vertical 5 tiroirs", "family": "GEM", "expected": null, "source": "critique 4, m49" },
+    { "name": "Congélateur armoire 180 L", "family": "GEM", "expected": null, "source": "critique 4, m49" },
+    { "name": "Verre doseur 500 ml", "family": "VAI", "expected": null, "source": "critique 4, m49" },
+    { "name": "Vélo d'équilibre", "family": "VEL", "expected": null, "source": "critique 4, m49" },
+    { "name": "Vélo d’équilibre enfant", "family": "BEB", "expected": null, "source": "critique 4, m49" }
   ]
 }
