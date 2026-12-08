@@ -228,6 +228,12 @@ const OTHER_OBJECT_PHRASES = [
   'congélateur vertical',
   'congélateur armoire',
   'verre doseur',
+  // Critique 5, m55 : « droit » dit la même chose que « vertical » (une armoire, pas un
+  // coffre) ; un verre mesureur ou gradué sert en cuisine, ce n'est pas un verre à boire.
+  'congélateur droit',
+  'verre mesureur',
+  'verre gradué',
+  'verre à mesurer',
 ]
 
 /** Mot qui sépare l'objet vendu de l'objet auquel il est destiné. */

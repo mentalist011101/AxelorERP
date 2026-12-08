@@ -1,16 +1,54 @@
 import { Link } from 'react-router'
 import { useCart } from '../cart/cart-context'
-import { familyName, hasPrice } from '../data/catalogue'
+import { familyName, hasPrice, shop } from '../data/catalogue'
 import { displayName } from '../lib/format'
 import type { Product } from '../data/types'
+import { buildProductQuestion, buildWhatsAppLink } from '../lib/whatsapp'
 import { AvailabilityBadge } from './AvailabilityBadge'
-import { Button } from './Button'
-import { PlusIcon } from './icons'
+import { Button, ButtonLink, ExternalButton } from './Button'
+import { ChatBubbleIcon, PlusIcon } from './icons'
 import { Price } from './Price'
 import { ProductVisual } from './ProductVisual'
 
 // Carte article. Toute la carte mène à la fiche (lien étiré sur le nom) ;
 // le bouton « Ajouter » reste un bouton distinct, au-dessus du lien.
+
+/**
+ * Action d'un article sans prix (critique 5, m57) : « Demander le prix », à la même place que
+ * « Ajouter ». Avec un numéro WhatsApp, le bouton ouvre la conversation avec la question
+ * déjà écrite ; sans numéro, il mène à la fiche, qui explique comment nous joindre.
+ */
+function AskPriceAction({ product }: { product: Product }) {
+  const question = buildProductQuestion(shop.name, `${product.name} (réf. ${product.code})`)
+  const whatsAppLink = buildWhatsAppLink(shop.whatsappNumber, question)
+  if (whatsAppLink === null) {
+    return (
+      <ButtonLink
+        to={`/article/${product.slug}`}
+        variant="outline"
+        size="sm"
+        fullWidth
+        className="relative z-10"
+        aria-label={`Demander le prix de ${product.name}`}
+      >
+        Demander le prix
+      </ButtonLink>
+    )
+  }
+  return (
+    <ExternalButton
+      href={whatsAppLink}
+      variant="outline"
+      size="sm"
+      fullWidth
+      className="relative z-10"
+      aria-label={`Demander le prix de ${product.name} sur WhatsApp (ouvre WhatsApp dans un nouvel onglet)`}
+    >
+      <ChatBubbleIcon className="size-4" />
+      Demander le prix
+    </ExternalButton>
+  )
+}
 
 type Props = {
   product: Product
@@ -50,7 +88,9 @@ export function ProductCard({ product, headingLevel = 'h3' }: Props) {
               <PlusIcon className="size-4" />
               Ajouter
             </Button>
-          ) : null}
+          ) : (
+            <AskPriceAction product={product} />
+          )}
         </div>
       </div>
     </article>

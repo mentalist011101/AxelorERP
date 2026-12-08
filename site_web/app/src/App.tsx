@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react'
 import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration, type Location } from 'react-router'
 import { CartProvider } from './cart/CartProvider'
 import { CartDrawer } from './components/cart/CartDrawer'
+import { FamilyPatternDefs } from './components/illustrations/FamilyPatternDefs'
 import { Footer } from './components/layout/Footer'
 import { Header } from './components/layout/Header'
 import { InfoBar } from './components/layout/InfoBar'
@@ -92,6 +93,9 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <LazyMotion features={loadMotionFeatures} strict>
         <CartProvider>
+          {/* Motifs des familles, définis une seule fois pour tout le site (critique 5, M10) :
+              cartes, fiche et tiroir du panier les réutilisent, sur toutes les pages. */}
+          <FamilyPatternDefs />
           <RouterProvider router={router} />
         </CartProvider>
       </LazyMotion>

@@ -83,6 +83,15 @@
     { "name": "Congélateur armoire 180 L", "family": "GEM", "expected": null, "source": "critique 4, m49" },
     { "name": "Verre doseur 500 ml", "family": "VAI", "expected": null, "source": "critique 4, m49" },
     { "name": "Vélo d'équilibre", "family": "VEL", "expected": null, "source": "critique 4, m49" },
-    { "name": "Vélo d’équilibre enfant", "family": "BEB", "expected": null, "source": "critique 4, m49" }
+    { "name": "Vélo d’équilibre enfant", "family": "BEB", "expected": null, "source": "critique 4, m49" },
+
+    { "name": "Congélateur droit 250 L", "family": "GEM", "expected": null, "source": "critique 5, m55" },
+    { "name": "Congélateur droit 6 tiroirs", "family": "GEM", "expected": null, "source": "critique 5, m55" },
+    { "name": "Congélateur coffre 200 L", "family": "GEM", "expected": "congelateur", "source": "critique 5, m55 (non-régression)" },
+    { "name": "Verre mesureur 1 L", "family": "VAI", "expected": null, "source": "critique 5, m55" },
+    { "name": "Verres mesureurs (lot de 3)", "family": "VAI", "expected": null, "source": "critique 5, m55" },
+    { "name": "Verre gradué 500 ml", "family": "VAI", "expected": null, "source": "critique 5, m55" },
+    { "name": "Verre à mesurer", "family": "VAI", "expected": null, "source": "critique 5, m55" },
+    { "name": "Verres à eau (lot de 6)", "family": "VAI", "expected": "verres", "source": "critique 5, m55 (non-régression)" }
   ]
 }

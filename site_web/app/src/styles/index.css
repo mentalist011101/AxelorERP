@@ -75,7 +75,8 @@
   --color-tile-clay-deep: #e2c0ac;
   --color-tile-sand-deep: #d6c7ad;
   --color-tile-stone-deep: #cdc5b8;
-  --color-tile-ochre-deep: #e0c995;
+  /* Ocre désaturé, aligné sur le sable des autres familles (critique 5, m54). */
+  --color-tile-ochre-deep: #d9c9aa;
   --color-tile-sage-deep: #c3ccb4;
   --color-tile-rose-deep: #dfc2b6;
 

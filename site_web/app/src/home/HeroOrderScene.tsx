@@ -70,8 +70,6 @@ const CARTON_ZONE =
 function DeliveryBackdrop() {
   return (
     <>
-      {/* Disque d'accent en haut à gauche, au-dessus de l'arche : il équilibre le téléphone. */}
-      <span className="absolute top-[9%] left-[calc(var(--scene-left)+0.5rem)] size-16 rounded-full bg-accent-tint sm:size-24" />
       <svg
         viewBox="60 200 210 252"
         preserveAspectRatio="xMinYMax meet"
@@ -93,27 +91,42 @@ function DeliveryBackdrop() {
   )
 }
 
+/**
+ * Troisième échange (grand écran seulement) : une question de client et une réponse qui ne
+ * promet rien de plus que le bandeau du site (critique 5, m53 : plus de « livraison demain »).
+ */
+function deliveryExchange(): { question: string; answer: string } {
+  // La question est écrite sans son « ? », ajouté avec une espace insécable à l'affichage.
+  if (shop.city === '') {
+    return { question: 'Je peux payer à la livraison', answer: 'Oui, ou par Mobile Money.' }
+  }
+  return { question: 'Vous livrez dans mon quartier', answer: `Oui, nous livrons à ${shop.city}.` }
+}
+
+const CLIENT_BUBBLE = 'ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-accent-tint px-3 py-2 text-ink'
+const SHOP_BUBBLE = 'mr-auto max-w-[88%] rounded-2xl rounded-bl-sm bg-surface px-3 py-2 text-ink shadow-raised'
+
 function ChatBubbles({ product }: { product: Product | null }) {
   const itemLine = product === null ? 'Deux articles du catalogue' : displayName(product.name)
   const priceLine = product === null ? null : `1 × ${formatPrice(product.price)}`
+  const exchange = deliveryExchange()
+  // La conversation est calée en bas, avec 40 px de marge (16 px restent visibles sous la
+  // dernière bulle, le téléphone dépassant de 24 px sous la scène). Si le texte ne tenait pas,
+  // ce sont les messages du haut qui sortiraient de l'écran, comme dans une vraie
+  // conversation : jamais la dernière bulle (critique 5, m56).
   return (
-    <div className="flex flex-1 flex-col justify-end gap-2 bg-bg p-2.5 pb-10 text-xs leading-snug sm:p-3 sm:pb-10 lg:gap-3 lg:text-sm">
-      <p className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-accent-tint px-3 py-2 text-ink">
-        Bonjour, je souhaite commander :
+    <div className="flex min-h-0 flex-1 flex-col justify-end gap-2 overflow-hidden bg-bg p-2.5 pb-10 text-xs leading-snug sm:p-3 sm:pb-10 lg:gap-3 lg:text-sm">
+      <p className={CLIENT_BUBBLE}>
+        Bonjour, je souhaite commander&nbsp;:
         <span className="mt-1 block font-semibold">• {itemLine}</span>
         {priceLine === null ? null : <span className="block whitespace-nowrap tabular-nums">{priceLine}</span>}
       </p>
-      <p className="mr-auto max-w-[88%] rounded-2xl rounded-bl-sm bg-surface px-3 py-2 text-ink shadow-raised">
-        Bien reçu, merci&nbsp;! Nous vous confirmons la disponibilité et la livraison.
-      </p>
+      {/* Réponse courte : à 360 px, elle tient sur trois lignes et laisse la marge du bas. */}
+      <p className={SHOP_BUBBLE}>Bien reçu, merci&nbsp;! Nous vérifions la disponibilité.</p>
       {/* Troisième échange, sur grand écran seulement, où le téléphone est plus haut :
           l'écran n'est plus à moitié vide (critique 4, m52). */}
-      <p className="ml-auto hidden max-w-[88%] rounded-2xl rounded-br-sm bg-accent-tint px-3 py-2 text-ink lg:block">
-        Livraison demain&nbsp;?
-      </p>
-      <p className="mr-auto hidden max-w-[88%] rounded-2xl rounded-bl-sm bg-surface px-3 py-2 text-ink shadow-raised lg:block">
-        Oui, avec plaisir&nbsp;!
-      </p>
+      <p className={`${CLIENT_BUBBLE} hidden lg:block`}>{exchange.question}&nbsp;?</p>
+      <p className={`${SHOP_BUBBLE} hidden lg:block`}>{exchange.answer}</p>
     </div>
   )
 }
