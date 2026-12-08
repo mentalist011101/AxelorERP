@@ -6,10 +6,8 @@ import { CartDrawer } from './components/cart/CartDrawer'
 import { Footer } from './components/layout/Footer'
 import { Header } from './components/layout/Header'
 import { InfoBar } from './components/layout/InfoBar'
-import { CataloguePage } from './pages/CataloguePage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { ProductPage } from './pages/ProductPage'
 
 // Routage : BrowserRouter (URL propres) avec la base Vite (« /AxelorERP/ » ou « / »).
 // Les URL ouvertes directement fonctionnent grâce aux pages générées au build
@@ -22,6 +20,21 @@ function routerBasename(): string {
     return '/'
   }
   return base.replace(/\/$/, '')
+}
+
+/**
+ * Pages du catalogue et de la fiche, chargées à la demande (critique 3, m27) : l'accueil,
+ * page d'arrivée la plus fréquente, ne télécharge plus leur code. React Router attend le
+ * fichier de la page avant de l'afficher.
+ */
+async function loadCataloguePage() {
+  const module = await import('./pages/CataloguePage')
+  return { Component: module.CataloguePage }
+}
+
+async function loadProductPage() {
+  const module = await import('./pages/ProductPage')
+  return { Component: module.ProductPage }
 }
 
 /** Fonctions d'animation chargées à part, après le premier affichage (JavaScript initial plus léger). */
@@ -74,10 +87,13 @@ const router = createBrowserRouter(
     {
       element: <Layout />,
       errorElement: <NotFoundPage />,
+      // Ouverture directe du catalogue ou d'une fiche : page vide le temps de charger son
+      // fichier (quelques kilo-octets, téléchargés en parallèle du code principal).
+      hydrateFallbackElement: <div className="min-h-dvh" />,
       children: [
         { index: true, element: <HomePage /> },
-        { path: 'catalogue', element: <CataloguePage /> },
-        { path: 'article/:slug', element: <ProductPage /> },
+        { path: 'catalogue', lazy: loadCataloguePage },
+        { path: 'article/:slug', lazy: loadProductPage },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

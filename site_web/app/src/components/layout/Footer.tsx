@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { families, shop } from '../../data/catalogue'
+import { normalizeText } from '../../lib/search'
 import { buildContactMessage, buildWhatsAppLink } from '../../lib/whatsapp'
 import { SocialLinks } from '../SocialLinks'
 import { HomeLink } from './HomeLink'
@@ -15,10 +16,28 @@ function phoneHref(phone: string): string {
   return 'tel:' + phone.replace(/[^\d+]/g, '')
 }
 
+/**
+ * Adresse complète : l'adresse, puis la ville seulement si l'adresse ne la contient pas déjà
+ * (critique 3, m44 : pas de « Carrefour Bastos, Yaoundé, Yaoundé »). Comparaison sans accents
+ * ni majuscules.
+ */
+function fullAddress(address: string, city: string): string {
+  if (address === '') {
+    return city
+  }
+  if (city === '') {
+    return address
+  }
+  const addressAlreadyHasCity = normalizeText(address).includes(normalizeText(city))
+  if (addressAlreadyHasCity) {
+    return address
+  }
+  return `${address}, ${city}`
+}
+
 function PracticalInfo() {
   const whatsappHref = buildWhatsAppLink(shop.whatsappNumber, buildContactMessage(shop.name))
-  const placeParts = [shop.address, shop.city]
-  const place = placeParts.filter((part) => part !== '').join(', ')
+  const place = fullAddress(shop.address, shop.city)
 
   return (
     <ul className="space-y-1 text-on-dark-muted">

@@ -60,7 +60,7 @@ export function CartDrawer() {
             <p className="font-semibold">Total</p>
             <p className="text-xl font-bold tabular-nums">{formatPrice(cart.total)}</p>
           </div>
-          <p className="mt-1 text-sm text-ink-muted">Payé à la livraison ou par Mobile Money.</p>
+          <p className="mt-1 text-sm text-ink-muted">À régler à la livraison ou par Mobile Money.</p>
           <OrderActions />
         </footer>
       )}

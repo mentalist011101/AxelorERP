@@ -71,6 +71,14 @@
   --shadow-raised: 0 1px 2px rgb(28 25 23 / 0.06), 0 6px 16px rgb(28 25 23 / 0.08);
   --shadow-overlay: 0 16px 48px rgb(28 25 23 / 0.18);
 
+  /* Teinte plus soutenue de chaque fond de famille : motifs des visuels sans dessin précis. */
+  --color-tile-clay-deep: #e2c0ac;
+  --color-tile-sand-deep: #d6c7ad;
+  --color-tile-stone-deep: #cdc5b8;
+  --color-tile-ochre-deep: #e0c995;
+  --color-tile-sage-deep: #c3ccb4;
+  --color-tile-rose-deep: #dfc2b6;
+
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
   --container-content: 80rem;
@@ -91,6 +99,18 @@
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.01em;
+}
+
+/*
+ * Dessins au trait (critique 3, m42) : le trait garde la même épaisseur à l'écran quelle que
+ * soit la taille du dessin (héros, tuiles, cartes, fiche). Un parent peut l'affiner avec
+ * --line-art-width (vignettes du panier). vector-effect ne s'hérite pas : il est posé sur
+ * chaque élément du dessin.
+ */
+@utility line-art {
+  & * {
+    vector-effect: non-scaling-stroke;
+  }
 }
 
 /* Marges latérales : 16 px sur mobile, 24 px sur tablette, 32 px sur ordinateur. */

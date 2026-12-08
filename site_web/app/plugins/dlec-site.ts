@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
+import { resolveFamilyKey } from '../src/data/family-key'
 import { detectObjectType } from '../src/data/object-types'
 import type { Catalogue, Shop } from '../src/data/types'
 import {
@@ -119,25 +120,44 @@ function writeRoutePages(outDir: string, data: SiteData, siteUrl: string): void 
   }
 }
 
+/** Nom de chaque famille du catalogue, par code ; « Autres articles » si le code est inconnu. */
+function categoryNames(catalogue: Catalogue): Map<string, string> {
+  const names = new Map<string, string>()
+  for (const category of catalogue.categories) {
+    names.set(category.code, category.name)
+  }
+  return names
+}
+
 /**
- * Journal du build (critique 2, M8) : articles sans photo ni dessin précis, qui reçoivent
- * le visuel neutre de leur famille. Il montre l'effet de la table de mots-clés
- * (src/data/object-types.ts) sur le vrai catalogue.
+ * Journal du build (critique 2, M8 ; critique 3, M9, point 4) : pour CHAQUE article, le visuel
+ * retenu (photo, type d'objet dessiné ou motif de famille). Luciano peut ainsi relire le
+ * résultat de la table de mots-clés (src/data/object-types.ts) sur le vrai catalogue, et
+ * repérer aussi bien un article sans dessin qu'un dessin discutable.
  */
-function logProductsWithoutDrawing(data: SiteData): void {
+function logVisualChoices(data: SiteData): void {
   const photoSet = new Set(data.photoCodes)
-  const withoutDrawing: string[] = []
+  const names = categoryNames(data.catalogue)
+  const lines: string[] = []
+  let neutralCount = 0
   for (const product of data.catalogue.products) {
-    const hasPhoto = photoSet.has(product.code)
-    const hasDrawing = detectObjectType(product.name) !== null
-    if (!hasPhoto && !hasDrawing) {
-      withoutDrawing.push(`${product.code} « ${product.name} »`)
+    const familyName = names.get(product.category) ?? ''
+    const familyKey = resolveFamilyKey(product.category, familyName)
+    const objectType = detectObjectType(product.name, familyKey)
+    let visual = 'motif de la famille'
+    if (photoSet.has(product.code)) {
+      visual = 'photo'
+    } else if (objectType !== null) {
+      visual = `dessin « ${objectType} »`
+    } else {
+      neutralCount += 1
     }
+    lines.push(`${product.code} « ${product.name} » → ${visual}`)
   }
   const total = data.catalogue.products.length
-  console.info(`[dlec] ${withoutDrawing.length} articles sur ${total} sans dessin précis (visuel neutre de la famille)`)
-  for (const line of withoutDrawing) {
-    console.info(`[dlec]   - ${line}`)
+  console.info(`[dlec] Visuels : ${total - neutralCount} articles sur ${total} avec photo ou dessin précis, ${neutralCount} avec le motif de leur famille`)
+  for (const line of lines) {
+    console.info(`[dlec]   ${line}`)
   }
 }
 
@@ -145,7 +165,7 @@ export function dlecSite(options: Options): Plugin {
   let data = loadSiteData(options)
   let outDir = ''
   console.info(`[dlec] Catalogue utilisé : ${path.basename(data.catalogueFile)}`)
-  logProductsWithoutDrawing(data)
+  logVisualChoices(data)
 
   return {
     name: 'dlec-site',

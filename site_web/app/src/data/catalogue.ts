@@ -1,6 +1,7 @@
 // Accès au catalogue dans le site. Les données sont figées au build (module virtuel).
 import { catalogue, photoCodes, shop } from 'virtual:dlec-data'
-import { detectObjectType } from './object-types'
+import { resolveFamilyKey } from './family-key'
+import { detectObjectType, type ObjectType } from './object-types'
 import type { Product } from './types'
 
 export { catalogue, shop }
@@ -72,6 +73,15 @@ export function findProductByCode(code: string): Product | undefined {
   return catalogue.products.find((product) => product.code === code)
 }
 
+/**
+ * Type d'objet dessiné pour l'article (data/object-types.ts), ou null s'il n'a pas de dessin
+ * précis. La famille compte : un type n'est accepté que dans la sienne (critique 3, M9).
+ */
+export function productObjectType(product: Product): ObjectType | null {
+  const familyKey = resolveFamilyKey(product.category, familyName(product.category))
+  return detectObjectType(product.name, familyKey)
+}
+
 /** Vrai si un numéro WhatsApp est renseigné dans boutique.json. */
 export function hasWhatsApp(): boolean {
   return shop.whatsappNumber !== ''
@@ -102,7 +112,7 @@ export function hasPreciseVisual(product: Product): boolean {
   if (photoSet.has(product.code)) {
     return true
   }
-  return detectObjectType(product.name) !== null
+  return productObjectType(product) !== null
 }
 
 /** Articles d'une famille, ceux qui ont un visuel précis en premier (ordre du catalogue gardé). */

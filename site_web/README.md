@@ -36,3 +36,24 @@ git add site_web/data/catalogue.json && git commit -m "site: catalogue à jour" 
 ```
 
 Le push redéploie le site automatiquement.
+
+## Construire et tester en local
+
+Depuis `site_web/app/` :
+
+```bash
+npm ci
+VITE_BASE=/AxelorERP/ npm run build     # même base que GitHub Pages
+VITE_BASE=/AxelorERP/ npm run preview   # même VITE_BASE que le build, sinon page blanche
+npm run lint && npx tsc --noEmit && npm run test:types
+```
+
+- **`npm run preview` doit recevoir la même `VITE_BASE` que le build.** Sans elle, le serveur
+  d'aperçu sert `index.html` à la place des fichiers JS et de la police : la page reste blanche.
+- **Sous Git Bash (Windows)**, préfixer les commandes par `MSYS_NO_PATHCONV=1`
+  (`MSYS_NO_PATHCONV=1 VITE_BASE=/AxelorERP/ npm run build`) : sinon Git Bash convertit
+  `/AxelorERP/` en chemin Windows (`C:/Program Files/Git/AxelorERP/`) et les liens sont faux.
+- `npm run test:types` vérifie le choix du dessin d'après le nom et la famille de l'article
+  (`app/tests/object-types.cases.json`). Le build affiche aussi, pour chaque article, le visuel
+  retenu (`[dlec]   VEL-104 « Siège vélo enfant » → motif de la famille`) : à relire après chaque
+  mise à jour du catalogue réel.

@@ -20,7 +20,7 @@ ajout de police, d'image ou de photo.
 | Élément | Auteur | Licence |
 | --- | --- | --- |
 | Dessins d'objets (vélo, chaîne, pneu, réfrigérateur, congélateur, cuisinière, machine à laver, climatiseur, ventilateur, fer à repasser, téléviseur, enceinte, marmite, assiettes, verres, chaise, table, lit, matelas, plante, poussette, biberon, colis), `site_web/app/src/components/illustrations/objects.tsx` | Créations originales pour ce site | Propriété du projet |
-| Compositions des familles (`illustrations/FamilyIllustration.tsx`), visuel neutre des articles sans dessin précis (`illustrations/NeutralVisual.tsx`) et scène de commande du héros, cartons et téléphone (`home/HeroOrderScene.tsx`) | Créations originales pour ce site | Propriété du projet |
+| Compositions des familles (`illustrations/FamilyIllustration.tsx`), motifs géométriques des familles pour les articles sans dessin précis (`illustrations/FamilyPattern.tsx`) et scène de commande du héros, cartons et téléphone (`home/HeroOrderScene.tsx`) | Créations originales pour ce site | Propriété du projet |
 | Pictogrammes d'interface (panier, recherche, bulle de discussion, camion, portefeuille…), `site_web/app/src/components/icons.tsx` | Créations originales pour ce site | Propriété du projet |
 | Favicon `site_web/app/public/favicon.svg` et image d'aperçu `site_web/app/public/og-image.png` | Créations originales pour ce site (l'image d'aperçu assemble les illustrations ci-dessus) | Propriété du projet |
 

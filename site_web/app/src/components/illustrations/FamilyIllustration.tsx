@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { resolveFamilyKey, type FamilyKey } from './family-art'
+import { resolveFamilyKey, type FamilyKey } from '../../data/family-key'
 import { IllustrationFrame, Placed, type Corner } from './IllustrationFrame'
 import {
   BicycleObject,
@@ -20,8 +20,8 @@ import {
 
 // Illustration d'une famille : plusieurs petits objets réunis, comme un rayon.
 // Elle sert uniquement aux tuiles de familles de l'accueil (et au colis de la page 404).
-// Un article sans dessin précis ne la reçoit jamais : il a un visuel neutre
-// (NeutralVisual), car une composition montrerait des objets qu'il n'est pas (critique 2, M8).
+// Un article sans dessin précis ne la reçoit jamais : il a le motif de sa famille
+// (FamilyPattern), car une composition montrerait des objets qu'il n'est pas (critique 2, M8).
 
 type Composition = {
   objects: ReactNode

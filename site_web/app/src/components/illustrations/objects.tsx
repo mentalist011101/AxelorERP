@@ -1,7 +1,11 @@
+import { lineWidth } from './line-art'
+
 // Objets dessinés pour le site (créations originales, voir docs/credits.md).
 // Règles communes (inspiration.md, 2.3) : repère 120 × 120, objet posé sur le sol (y = 100),
 // vue de face ou de profil, un trait dans la couleur du texte (fixé par le cadre parent)
 // et un seul petit détail plein dans l'accent.
+// L'épaisseur du trait est fixée en pixels d'écran par le cadre (line-art.ts) ; un trait
+// plus fin ou plus épais s'écrit avec lineWidth(rapport).
 
 const ACCENT = 'var(--color-accent)'
 
@@ -45,7 +49,7 @@ export function TireObject() {
       <circle cx="60" cy="64" r="34" />
       <circle cx="60" cy="64" r="30" strokeDasharray="3 4" />
       <circle cx="60" cy="64" r="22" />
-      <path d="M60 42v44M38 64h44M44.5 48.5l31 31M75.5 48.5l-31 31" strokeWidth="1.5" />
+      <path d="M60 42v44M38 64h44M44.5 48.5l31 31M75.5 48.5l-31 31" style={lineWidth(0.6)} />
       <circle cx="60" cy="64" r="5" fill={ACCENT} stroke="none" />
     </>
   )
@@ -198,7 +202,7 @@ export function StrollerObject() {
       <path d="M30 58a28 28 0 0 1 28-28v28" />
       <circle cx="40" cy="92" r="8" />
       <circle cx="80" cy="92" r="8" />
-      <path d="M37 51a21 21 0 0 1 14-14" stroke={ACCENT} strokeWidth="3.5" />
+      <path d="M37 51a21 21 0 0 1 14-14" stroke={ACCENT} style={lineWidth(1.4)} />
     </>
   )
 }
@@ -232,7 +236,7 @@ export function AirConditionerObject() {
     <>
       <rect x="14" y="30" width="92" height="28" rx="9" />
       <path d="M22 50h76" />
-      <path d="M38 66q-4 8 0 16M60 66q-4 8 0 16M82 66q-4 8 0 16" strokeWidth="2" />
+      <path d="M38 66q-4 8 0 16M60 66q-4 8 0 16M82 66q-4 8 0 16" style={lineWidth(0.8)} />
       <circle cx="94" cy="40" r="2.6" fill={ACCENT} stroke="none" />
     </>
   )
@@ -249,16 +253,18 @@ export function IronObject() {
   )
 }
 
-/** Matelas épais, piqué ; accent sur la petite étiquette. */
+/**
+ * Matelas de profil, posé au sol (critique 3, m43) : un bloc épais aux coins arrondis,
+ * surmonté de son plateau de confort plus fin, avec deux coutures de capiton ;
+ * accent sur le liseré du plateau.
+ */
 export function MattressObject() {
   return (
     <>
-      <rect x="12" y="68" width="96" height="32" rx="9" />
-      <path d="M20 84h80" strokeDasharray="4 4" strokeWidth="1.8" />
-      <circle cx="32" cy="76" r="1.4" />
-      <circle cx="60" cy="76" r="1.4" />
-      <circle cx="88" cy="76" r="1.4" />
-      <rect x="88" y="88" width="10" height="6" rx="1.5" fill={ACCENT} stroke="none" />
+      <rect x="10" y="68" width="100" height="32" rx="9" />
+      <rect x="14" y="55" width="92" height="13" rx="6.5" />
+      <path d="M20 79h80M20 89h80" style={lineWidth(0.6)} />
+      <path d="M24 61.5h72" stroke={ACCENT} style={lineWidth(1.2)} />
     </>
   )
 }
@@ -275,13 +281,17 @@ export function BedObject() {
   )
 }
 
-/** Deux verres droits avec leur niveau ; accent sur la paille. */
+/**
+ * Un verre à pied et un gobelet droit (critique 3, m43 : sans paille, qui ne convenait pas à
+ * des verres à vin) ; accent sur le liseré du niveau, dans le verre à pied.
+ */
 export function GlassesObject() {
   return (
     <>
-      <path d="M30 54h24l-3 46H33zM62 44h28l-3 56H65z" />
-      <path d="M32 72h20M64 66h24" strokeWidth="1.8" />
-      <path d="M78 76l10-44" stroke={ACCENT} strokeWidth="3" />
+      <path d="M24 60h26l-3 40H27z" />
+      <path d="M26 74h22" style={lineWidth(0.6)} />
+      <path d="M62 34h32c0 24-6 36-16 36s-16-12-16-36zM78 70v26M66 100q12-6 24 0" />
+      <path d="M63.5 48h29" stroke={ACCENT} style={lineWidth(1.2)} />
     </>
   )
 }

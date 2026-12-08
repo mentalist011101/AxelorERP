@@ -16,6 +16,10 @@ import { formatCount } from '../lib/format'
 // Dans les deux cas, le nom a toute la largeur de sa colonne : la flèche est sur la ligne
 // du nombre d'articles, jamais à côté du nom. Le nom passe à la ligne au besoin, et un
 // mot plus long que la colonne (nom de famille inconnu) est coupé plutôt que de déborder.
+// En tuile verticale, la ligne « nombre + flèche » est calée en bas de la tuile, sous le
+// dessin (critique 3, m46) : les flèches d'une même rangée restent alignées, que le nom
+// tienne sur une ou deux lignes. Le bloc texte passe alors en « display: contents » et
+// l'ordre visuel (nom, dessin, nombre) est donné par « order ».
 
 function FamilyTile({ family, index }: { family: Family; index: number }) {
   const background = familyBackground(family.code)
@@ -25,14 +29,14 @@ function FamilyTile({ family, index }: { family: Family; index: number }) {
         to={`/catalogue?famille=${encodeURIComponent(family.code)}`}
         className={`group flex h-full items-center gap-3 overflow-hidden rounded-card p-4 transition-shadow duration-200 hover:shadow-raised sm:flex-col sm:items-stretch sm:gap-4 sm:p-6 ${background}`}
       >
-        <span className="flex min-w-0 flex-1 flex-col self-stretch sm:flex-none">
+        <span className="flex min-w-0 flex-1 flex-col self-stretch sm:contents">
           <span
             data-tile-part="title"
-            className="font-display text-lg leading-tight font-bold break-words text-balance sm:text-xl lg:text-2xl"
+            className="font-display text-lg leading-tight font-bold break-words text-balance sm:order-1 sm:text-xl lg:text-2xl"
           >
             {family.name}
           </span>
-          <span className="mt-auto flex items-center justify-between gap-2 pt-2 sm:mt-1 sm:pt-0">
+          <span className="mt-auto flex items-center justify-between gap-2 pt-2 sm:order-3 sm:mt-0 sm:pt-0">
             <span data-tile-part="count" className="text-sm text-ink-muted">
               {formatCount(family.count, 'article', 'articles')}
             </span>
@@ -50,7 +54,7 @@ function FamilyTile({ family, index }: { family: Family; index: number }) {
           familyName={family.name}
           showDisc={false}
           wide
-          className="aspect-[5/3] w-[44%] max-w-48 shrink-0 transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] motion-reduce:transform-none sm:mt-auto sm:w-full sm:max-w-none"
+          className="aspect-[5/3] w-[44%] max-w-48 shrink-0 transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] motion-reduce:transform-none sm:order-2 sm:mt-auto sm:w-full sm:max-w-none"
         />
       </Link>
     </Reveal>

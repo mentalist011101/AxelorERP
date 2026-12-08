@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
+import { LINE_WIDTH } from './line-art'
 
 // Cadre commun des illustrations (inspiration.md, 2.3) : grand disque décoratif dans un coin,
-// ombre au sol, ligne de sol, puis l'objet dessiné au trait (2,5 dans la couleur du texte).
+// ombre au sol, ligne de sol, puis l'objet dessiné au trait dans la couleur du texte.
+// Le trait fait 2,5 px à l'écran quelle que soit la taille du dessin (classe « line-art »,
+// critique 3, m42) : héros, tuiles, cartes et fiche ont la même main.
 
 export type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
@@ -26,13 +29,13 @@ export function IllustrationFrame({ corner, showDisc = true, wide = false, class
   const disc = DISC_CENTERS[corner]
   const viewBox = wide ? '0 34 120 72' : '0 0 120 120'
   return (
-    <svg viewBox={viewBox} aria-hidden="true" focusable="false" className={className}>
+    <svg viewBox={viewBox} aria-hidden="true" focusable="false" className={`line-art ${className ?? ''}`}>
       {showDisc ? <circle cx={disc.cx} cy={disc.cy} r="46" fill="var(--color-disc)" /> : null}
       <ellipse cx="60" cy="101" rx="38" ry="3" fill="var(--color-ink)" opacity="0.06" />
       <g
         fill="none"
         stroke="var(--color-ink)"
-        strokeWidth="2.5"
+        style={{ strokeWidth: LINE_WIDTH }}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -52,15 +55,14 @@ type PlacedProps = {
 }
 
 /**
- * Place un objet réduit dans une composition. L'épaisseur du trait est compensée
- * pour rester à 2,5 après réduction : tous les dessins gardent la même main.
+ * Place un objet réduit dans une composition. Le trait n'a pas à être compensé : il est
+ * fixé en pixels d'écran (line-art), donc identique pour tous les objets.
  */
 export function Placed({ centerX, scale, children }: PlacedProps) {
   const offsetX = centerX - 60 * scale
   const offsetY = 100 - 100 * scale
-  const strokeWidth = 2.5 / scale
   return (
-    <g transform={`translate(${offsetX} ${offsetY}) scale(${scale})`} strokeWidth={strokeWidth}>
+    <g transform={`translate(${offsetX} ${offsetY}) scale(${scale})`}>
       {children}
     </g>
   )

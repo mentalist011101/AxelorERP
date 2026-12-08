@@ -1,23 +1,29 @@
-// Choix du dessin d'un article d'après son nom (aucune photo n'est encore disponible).
+// Choix du dessin d'un article d'après son nom et sa famille (aucune photo n'est encore disponible).
 //
-// Règle, dans cet ordre (critique 2, M8) :
-// 1. On ne garde que la partie du nom placée avant « pour » : dans « Support mural pour
-//    téléviseur » ou « Tétine pour biberon », l'objet vendu est avant « pour ».
-// 2. Si cette partie contient un mot d'accessoire (housse, support, casque, pompe, câble…,
-//    liste ACCESSORY_WORDS) ou un nom d'objet voisin mais différent (« table de chevet »,
-//    « lit parapluie », liste OTHER_OBJECT_PHRASES), l'article n'a pas de dessin précis :
-//    « Housse de chaise » ne doit jamais montrer une chaise, ni « Casque vélo » un vélo.
-// 3. Sinon, on cherche les mots-clés de OBJECT_KEYWORDS n'importe où dans le nom, et le
-//    mot-clé placé le plus tôt l'emporte : « Chaîne de vélo » → chaîne, « Smart TV » → téléviseur.
-// 4. Rien de reconnu : pas de dessin précis. Le site montre alors un visuel neutre (la couleur
-//    de la famille, un motif abstrait et son nom), jamais un objet qui pourrait être faux.
+// Principe (critique 3, M9) : en français, l'objet vendu est le PREMIER nom de l'article, la
+// suite le précise. « Siège vélo enfant » est un siège, « Décodeur TV » un décodeur, « Joint de
+// réfrigérateur » un joint. On ne dessine donc un objet que si son nom ouvre celui de l'article.
+//
+// Règle, dans cet ordre :
+// 1. On ne garde que la partie du nom placée avant « pour » (« Tétine pour biberon »).
+// 2. Si cette partie contient un mot d'accessoire (housse, support, casque…, ACCESSORY_WORDS)
+//    ou le nom d'un objet voisin mais différent (« chaise haute », « lit bébé »,
+//    OTHER_OBJECT_PHRASES), l'article n'a pas de dessin précis.
+// 3. On saute les mots d'introduction (« lot de 6 », « grand », « smart », les nombres,
+//    LEADING_WORDS). Le mot-clé doit commencer au premier mot qui reste : « Smart TV » →
+//    téléviseur, « Lot de 6 assiettes » → assiettes, mais « Siège vélo » → rien.
+// 4. Le type trouvé n'est accepté que dans sa famille (OBJECT_FAMILIES) : une « Chaîne hi-fi »
+//    rangée en Électronique ne reçoit jamais la chaîne de vélo.
+// 5. Rien de reconnu : pas de dessin précis. Le site montre alors le motif de la famille,
+//    jamais un objet qui pourrait être faux.
 //
 // Pour ajouter un type : dessiner l'objet dans components/illustrations/objects.tsx,
-// l'ajouter à OBJECT_DRAWINGS (components/illustrations/ObjectIllustration.tsx),
-// puis ajouter une ligne ici. Les mots s'écrivent en minuscules ; accents et
-// pluriels (s, x) sont ignorés à la comparaison.
+// l'ajouter à OBJECT_DRAWINGS (components/illustrations/ObjectIllustration.tsx), puis ajouter
+// une ligne dans OBJECT_KEYWORDS et OBJECT_FAMILIES, et un cas dans tests/object-types.cases.json.
+// Les mots s'écrivent en minuscules ; accents et pluriels (s, x) sont ignorés à la comparaison.
 
 import { normalizeText } from '../lib/search'
+import type { FamilyKey } from './family-key'
 
 export type ObjectType =
   | 'velo'
@@ -45,7 +51,7 @@ export type ObjectType =
 
 type KeywordRule = {
   object: ObjectType
-  /** Mots ou groupes de mots qui désignent l'objet, n'importe où dans le nom. */
+  /** Mots ou groupes de mots qui désignent l'objet, au début du nom. */
   keywords: string[]
 }
 
@@ -75,8 +81,72 @@ export const OBJECT_KEYWORDS: KeywordRule[] = [
 ]
 
 /**
+ * Familles où chaque type est accepté (critique 3, M9, point 2). Le fer à repasser et le
+ * ventilateur peuvent être rangés en électroménager ou en électronique selon la boutique ;
+ * un vélo d'enfant peut l'être en « Bébé et enfants ».
+ */
+export const OBJECT_FAMILIES: Record<ObjectType, FamilyKey[]> = {
+  velo: ['VEL', 'BEB'],
+  chaine: ['VEL'],
+  pneu: ['VEL'],
+  refrigerateur: ['GEM'],
+  congelateur: ['GEM'],
+  cuisiniere: ['GEM'],
+  'machine-a-laver': ['GEM'],
+  climatiseur: ['GEM'],
+  ventilateur: ['GEM', 'ELE'],
+  'fer-a-repasser': ['GEM', 'ELE'],
+  televiseur: ['ELE'],
+  enceinte: ['ELE'],
+  marmite: ['VAI'],
+  assiettes: ['VAI'],
+  verres: ['VAI'],
+  chaise: ['MEU'],
+  table: ['MEU'],
+  lit: ['MEU'],
+  matelas: ['MEU'],
+  plante: ['MEU'],
+  poussette: ['BEB'],
+  biberon: ['BEB'],
+}
+
+/**
+ * Mots d'introduction sautés avant de lire l'objet (critique 3, M9, point 1) :
+ * « Lot de 6 assiettes », « Grand réfrigérateur », « Smart TV », « Nouvelle cuisinière ».
+ * Écrits sans accents et au singulier. Les nombres sont sautés aussi (voir isLeadingWord).
+ */
+const LEADING_WORDS = new Set([
+  'lot',
+  'set',
+  'paire',
+  'de',
+  'd',
+  'du',
+  'des',
+  'le',
+  'la',
+  'l',
+  'un',
+  'une',
+  'grand',
+  'grande',
+  'petit',
+  'petite',
+  'gros',
+  'grosse',
+  'mini',
+  'smart',
+  'nouveau',
+  'nouvelle',
+  'beau',
+  'belle',
+  'joli',
+  'jolie',
+])
+
+/**
  * Mots d'accessoire ou de pièce : leur présence l'emporte sur tout mot-clé
- * (« Housse de chaise », « Pompe à vélo », « Meuble TV », « Lubrifiant chaîne »).
+ * (« Vélo avec antivol », « Lot de 2 housses de chaise »).
  */
 const ACCESSORY_WORDS = new Set([
   'accessoire',
@@ -132,8 +202,26 @@ const ACCESSORY_WORDS = new Set([
   'tetine',
 ])
 
-/** Objets dont le nom contient un mot-clé mais qui ne ressemblent pas à son dessin. */
-const OTHER_OBJECT_PHRASES = ['table de chevet', 'table à repasser', 'lit parapluie']
+/**
+ * Objets dont le nom commence par un mot-clé, mais qui ne ressemblent pas à son dessin
+ * (critique 2, M8, et critique 3, M9, point 3).
+ */
+const OTHER_OBJECT_PHRASES = [
+  'table de chevet',
+  'table de nuit',
+  'table à repasser',
+  'table à langer',
+  'chaise haute',
+  'lit parapluie',
+  'lit bébé',
+  'lit enfant',
+  'verre trempé',
+  'vélo d’appartement',
+  'vélo elliptique',
+  'ventilateur de plafond',
+  'chaîne hi-fi',
+  'chaîne hifi',
+]
 
 /** Mot qui sépare l'objet vendu de l'objet auquel il est destiné. */
 const PURPOSE_WORD = 'pour'
@@ -171,26 +259,31 @@ function wordsBeforePurpose(name: string): string[] {
   return words.slice(0, purposeIndex)
 }
 
-/** Position du groupe de mots dans le nom, ou -1 s'il n'y figure pas. */
-function findPhrase(nameWords: string[], phrase: string): number {
+/** Vrai si le groupe de mots commence exactement à la position donnée du nom. */
+function phraseStartsAt(nameWords: string[], phrase: string, start: number): boolean {
   const phraseWords = wordsOf(phrase)
   if (phraseWords.length === 0) {
-    return -1
+    return false
   }
-  const lastStart = nameWords.length - phraseWords.length
-  for (let start = 0; start <= lastStart; start += 1) {
-    let allEqual = true
-    for (let offset = 0; offset < phraseWords.length; offset += 1) {
-      if (nameWords[start + offset] !== phraseWords[offset]) {
-        allEqual = false
-        break
-      }
-    }
-    if (allEqual) {
-      return start
+  if (start + phraseWords.length > nameWords.length) {
+    return false
+  }
+  for (let offset = 0; offset < phraseWords.length; offset += 1) {
+    if (nameWords[start + offset] !== phraseWords[offset]) {
+      return false
     }
   }
-  return -1
+  return true
+}
+
+/** Vrai si le groupe de mots figure n'importe où dans le nom. */
+function containsPhrase(nameWords: string[], phrase: string): boolean {
+  for (let start = 0; start < nameWords.length; start += 1) {
+    if (phraseStartsAt(nameWords, phrase, start)) {
+      return true
+    }
+  }
+  return false
 }
 
 /** Étape 2 : vrai si le nom désigne un accessoire ou un objet voisin mais différent. */
@@ -201,34 +294,61 @@ function isAccessoryOrOtherObject(nameWords: string[]): boolean {
     }
   }
   for (const phrase of OTHER_OBJECT_PHRASES) {
-    if (findPhrase(nameWords, phrase) !== -1) {
+    if (containsPhrase(nameWords, phrase)) {
       return true
     }
   }
   return false
 }
 
-/** Étape 3 : type dont un mot-clé apparaît le plus tôt dans le nom, ou null. */
-function earliestKeyword(nameWords: string[]): ObjectType | null {
-  let bestType: ObjectType | null = null
-  let bestPosition = nameWords.length
+/** Vrai pour un mot d'introduction ou un nombre (« lot », « de », « 6 », « 2x »). */
+function isLeadingWord(word: string): boolean {
+  if (LEADING_WORDS.has(word)) {
+    return true
+  }
+  const isNumber = /^\d+[a-z]?$/.test(word)
+  return isNumber
+}
+
+/** Étape 3 : position du premier mot significatif (après « lot de 6 », « grand »…). */
+function firstSignificantPosition(nameWords: string[]): number {
+  let position = 0
+  while (position < nameWords.length && isLeadingWord(nameWords[position] ?? '')) {
+    position += 1
+  }
+  return position
+}
+
+/** Étape 3 : type dont un mot-clé ouvre le nom (après les mots d'introduction), ou null. */
+function leadingObjectType(nameWords: string[]): ObjectType | null {
+  const start = firstSignificantPosition(nameWords)
   for (const rule of OBJECT_KEYWORDS) {
     for (const keyword of rule.keywords) {
-      const position = findPhrase(nameWords, keyword)
-      if (position !== -1 && position < bestPosition) {
-        bestType = rule.object
-        bestPosition = position
+      if (phraseStartsAt(nameWords, keyword, start)) {
+        return rule.object
       }
     }
   }
-  return bestType
+  return null
 }
 
-/** Type d'objet reconnu dans le nom d'un article, ou null s'il n'a pas de dessin précis. */
-export function detectObjectType(productName: string): ObjectType | null {
+/**
+ * Type d'objet d'un article, ou null s'il n'a pas de dessin précis.
+ * `familyKey` est la famille reconnue de l'article (data/family-key.ts), null si inconnue.
+ */
+export function detectObjectType(productName: string, familyKey: FamilyKey | null): ObjectType | null {
   const nameWords = wordsBeforePurpose(productName)
   if (isAccessoryOrOtherObject(nameWords)) {
     return null
   }
-  return earliestKeyword(nameWords)
+  const objectType = leadingObjectType(nameWords)
+  if (objectType === null || familyKey === null) {
+    return null
+  }
+  // Étape 4 : le type n'est accepté que dans sa famille.
+  const allowedFamilies = OBJECT_FAMILIES[objectType]
+  if (!allowedFamilies.includes(familyKey)) {
+    return null
+  }
+  return objectType
 }

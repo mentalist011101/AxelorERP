@@ -1,7 +1,7 @@
 import { catalogue, shop } from '../data/catalogue'
 import type { Product } from '../data/types'
 import { displayName, formatPrice } from '../lib/format'
-import { CheckIcon } from '../components/icons'
+import { LINE_WIDTH } from '../components/illustrations/line-art'
 
 // Visuel du héros (critique 2, m37 et m28) : une commande en train de se faire.
 // Des cartons de livraison devant une arche, et un téléphone où le client écrit à la
@@ -9,6 +9,7 @@ import { CheckIcon } from '../components/icons'
 // trois fois les mêmes objets. L'article cité dans la conversation est un vrai article
 // du catalogue, avec son vrai prix.
 // Tout est décoratif (aria-hidden) : le texte du héros dit déjà la même chose.
+// Plus de pastille « Paiement à la livraison » : le bandeau le dit déjà (critique 3, m40).
 // SVG et HTML en ligne, aucune image à télécharger : rien ne retarde l'affichage.
 
 /** Au-delà, le nom ne tient plus sur une ligne de la bulle : on prend un autre article. */
@@ -25,39 +26,70 @@ function exampleProduct(): Product | null {
   return null
 }
 
-/** Arche, sol et cartons empilés, dessinés au trait fin (2 px à toutes les tailles). */
+/** Arche, sol, ombre, grand carton et carton ouvert : communs aux deux cadrages. */
+function CartonStack() {
+  return (
+    <>
+      {/* L'arche et le sol débordent du cadre du dessin (overflow visible) : ils vont
+          jusqu'aux bords de la scène, qui les coupe. */}
+      <path d="M45 440V250a120 120 0 0 1 240 0v190z" fill="var(--color-surface)" opacity="0.5" />
+      <rect x="-2000" y="440" width="4000" height="400" fill="var(--color-tile-sand)" />
+      <ellipse cx="165" cy="442" rx="118" ry="7" fill="var(--color-ink)" opacity="0.08" />
+      <g stroke="var(--color-ink)" style={{ strokeWidth: LINE_WIDTH }} strokeLinejoin="round" strokeLinecap="round">
+        {/* Grand carton du bas, avec son adhésif et son étiquette. */}
+        <rect x="70" y="320" width="190" height="120" rx="4" fill="var(--color-kraft)" />
+        <rect x="150" y="320" width="30" height="120" fill="var(--color-kraft-light)" />
+        <rect x="196" y="392" width="48" height="30" rx="3" fill="var(--color-surface)" />
+        <path d="M204 402h32M204 412h20" fill="none" />
+        {/* Carton ouvert posé dessus, rabats levés. */}
+        <rect x="100" y="236" width="130" height="84" rx="4" fill="var(--color-kraft)" />
+        <path d="M100 236l-26-30 44 0 26 30z" fill="var(--color-kraft-light)" />
+        <path d="M230 236l26-30-44 0-26 30z" fill="var(--color-kraft-light)" />
+      </g>
+    </>
+  )
+}
+
+/** Petit carton posé au sol, à droite de la pile (seulement quand la place suffit). */
+function SmallCarton() {
+  return (
+    <g stroke="var(--color-ink)" style={{ strokeWidth: LINE_WIDTH }} strokeLinejoin="round" strokeLinecap="round">
+      <rect x="278" y="372" width="86" height="68" rx="4" fill="var(--color-kraft)" />
+      <path d="M278 392h86" fill="none" />
+    </g>
+  )
+}
+
+// Composition (critique 3, m39) : les cartons sont dans leur propre dessin, ancré en bas à
+// gauche avec une marge fixe ; le téléphone a sa zone réservée à droite. La largeur du dessin
+// est ce qui reste entre les deux : ils ne se chevauchent à aucune largeur. Le petit carton
+// n'apparaît que si la scène fait au moins 36 rem (sinon il passerait sous le téléphone).
+const CARTON_ZONE =
+  'absolute bottom-[12%] left-(--scene-left) h-[60%] w-[calc(100cqw-var(--phone-w)-var(--phone-right)-var(--scene-left)-1rem)] overflow-visible'
+
 function DeliveryBackdrop() {
   return (
-    <svg
-      viewBox="0 0 600 500"
-      preserveAspectRatio="xMidYMax slice"
-      focusable="false"
-      className="absolute inset-0 size-full"
-    >
-      <path d="M40 500V250a170 170 0 0 1 340 0v250z" fill="var(--color-surface)" opacity="0.5" />
-      <circle cx="470" cy="90" r="46" fill="var(--color-accent-tint)" />
-      <rect y="440" width="600" height="60" fill="var(--color-tile-sand)" />
-      <ellipse cx="190" cy="442" rx="150" ry="8" fill="var(--color-ink)" opacity="0.08" />
-      <g
-        stroke="var(--color-ink)"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
+    <>
+      {/* Disque d'accent en haut à gauche, au-dessus de l'arche : il équilibre le téléphone. */}
+      <span className="absolute top-[9%] left-[calc(var(--scene-left)+0.5rem)] size-16 rounded-full bg-accent-tint sm:size-24" />
+      <svg
+        viewBox="60 200 210 252"
+        preserveAspectRatio="xMinYMax meet"
+        focusable="false"
+        className={`line-art ${CARTON_ZONE} @min-[36rem]/scene:hidden`}
       >
-        {/* Grand carton du bas, avec son adhésif et son étiquette. */}
-        <rect x="70" y="320" width="190" height="120" rx="4" fill="var(--color-kraft)" vectorEffect="non-scaling-stroke" />
-        <rect x="150" y="320" width="30" height="120" fill="var(--color-kraft-light)" vectorEffect="non-scaling-stroke" />
-        <rect x="196" y="392" width="48" height="30" rx="3" fill="var(--color-surface)" vectorEffect="non-scaling-stroke" />
-        <path d="M204 402h32M204 412h20" fill="none" vectorEffect="non-scaling-stroke" />
-        {/* Carton ouvert posé dessus, rabats levés. */}
-        <rect x="100" y="236" width="130" height="84" rx="4" fill="var(--color-kraft)" vectorEffect="non-scaling-stroke" />
-        <path d="M100 236l-26-30 44 0 26 30z" fill="var(--color-kraft-light)" vectorEffect="non-scaling-stroke" />
-        <path d="M230 236l26-30-44 0-26 30z" fill="var(--color-kraft-light)" vectorEffect="non-scaling-stroke" />
-        {/* Petit carton à droite, au sol. */}
-        <rect x="272" y="372" width="86" height="68" rx="4" fill="var(--color-kraft)" vectorEffect="non-scaling-stroke" />
-        <path d="M272 392h86" fill="none" vectorEffect="non-scaling-stroke" />
-      </g>
-    </svg>
+        <CartonStack />
+      </svg>
+      <svg
+        viewBox="60 200 314 252"
+        preserveAspectRatio="xMinYMax meet"
+        focusable="false"
+        className={`line-art ${CARTON_ZONE} hidden @min-[36rem]/scene:block`}
+      >
+        <CartonStack />
+        <SmallCarton />
+      </svg>
+    </>
   )
 }
 
@@ -82,7 +114,7 @@ function Phone() {
   const initial = shop.name === '' ? 'D' : shop.name.charAt(0)
   const subtitle = shop.city === '' ? 'Boutique' : `Boutique · ${shop.city}`
   return (
-    <div className="absolute right-4 -bottom-6 flex h-[19rem] w-[12rem] flex-col overflow-hidden rounded-t-[1.75rem] border-[6px] border-b-0 border-ink bg-surface shadow-overlay sm:right-10 sm:h-[21rem] sm:w-60 lg:h-[26rem] lg:w-[17rem]">
+    <div className="absolute right-(--phone-right) -bottom-6 flex h-[19rem] w-(--phone-w) flex-col overflow-hidden rounded-t-[1.75rem] border-[6px] border-b-0 border-ink bg-surface shadow-overlay sm:h-[21rem] lg:h-[26rem]">
       <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2.5">
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink font-display text-sm font-bold text-bg">
           {initial}
@@ -97,14 +129,17 @@ function Phone() {
   )
 }
 
+/** Largeur du téléphone et marges de la scène, partagées par le téléphone et les cartons. */
+const SCENE_METRICS =
+  '[--phone-w:11rem] [--phone-right:0.75rem] [--scene-left:1rem] sm:[--phone-w:15rem] sm:[--phone-right:2.5rem] sm:[--scene-left:2rem] xl:[--phone-w:17rem]'
+
 export function HeroOrderScene({ className = '' }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={`relative overflow-hidden rounded-card bg-tile-clay ${className}`}>
+    <div
+      aria-hidden="true"
+      className={`@container/scene relative overflow-hidden rounded-card bg-tile-clay ${SCENE_METRICS} ${className}`}
+    >
       <DeliveryBackdrop />
-      <p className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-raised sm:top-6 sm:left-6 sm:text-sm">
-        <CheckIcon className="size-4 text-success" />
-        Paiement à la livraison
-      </p>
       <Phone />
     </div>
   )

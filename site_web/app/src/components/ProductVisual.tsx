@@ -1,15 +1,14 @@
-import { familyName, productPhotoUrl } from '../data/catalogue'
-import { detectObjectType } from '../data/object-types'
+import { familyName, productObjectType, productPhotoUrl } from '../data/catalogue'
 import type { Product } from '../data/types'
 import { extractMeasure } from '../lib/measure'
-import { NeutralVisual } from './illustrations/NeutralVisual'
+import { FamilyPattern } from './illustrations/FamilyPattern'
 import { ObjectIllustration } from './illustrations/ObjectIllustration'
 
 // Visuel d'un article, du plus précis au plus général :
 // 1. sa photo, si public/produits/<code>.webp existe ;
 // 2. le dessin de son type d'objet, reconnu dans le nom (data/object-types.ts) ;
-// 3. sinon un visuel neutre : couleur et nom de sa famille, motif abstrait, aucun objet
-//    (critique 2, M8 : jamais un objet qui pourrait être faux).
+// 3. sinon le motif de sa famille, dans les tons de sa tuile : aucun objet, aucun texte
+//    (critique 2, M8 : jamais un objet qui pourrait être faux ; critique 3, m41).
 
 type Props = {
   product: Product
@@ -28,12 +27,12 @@ const LIFT_CLASSES =
   'transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] motion-reduce:transform-none'
 
 function Illustration({ product, className }: { product: Product; className: string }) {
-  const objectType = detectObjectType(product.name)
+  const objectType = productObjectType(product)
   if (objectType !== null) {
     return <ObjectIllustration type={objectType} className={className} />
   }
   return (
-    <NeutralVisual
+    <FamilyPattern
       familyCode={product.category}
       familyName={familyName(product.category)}
       className={className}
@@ -47,7 +46,7 @@ export function ProductVisual({ product, shape = 'square', eager = false, liftOn
   const lift = liftOnHover ? LIFT_CLASSES : ''
 
   // La mesure (« 200 L ») ne s'affiche que sur le dessin du bon type d'objet, en haut à gauche.
-  const hasObjectDrawing = photoUrl === null && detectObjectType(product.name) !== null
+  const hasObjectDrawing = photoUrl === null && productObjectType(product) !== null
   const measure = showMeasure && hasObjectDrawing ? extractMeasure(product.name) : null
   // Avec une étiquette, le dessin descend sous une bande libre de 28 px : elle ne touche
   // jamais l'objet (critique 2, m31).

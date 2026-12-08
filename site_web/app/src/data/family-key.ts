@@ -1,8 +1,8 @@
-import { normalizeText } from '../../lib/search'
+import { normalizeText } from '../lib/search'
 
 // Reconnaissance des six familles de DLEC, par leur code dans Axelor, sinon par leur nom
 // (le catalogue réel peut utiliser d'autres codes). Une famille non reconnue reçoit un
-// visuel neutre : jamais les objets d'une autre famille.
+// motif neutre (bandes d'adhésif) : jamais les objets d'une autre famille.
 
 export type FamilyKey = 'VEL' | 'GEM' | 'ELE' | 'VAI' | 'MEU' | 'BEB'
 
