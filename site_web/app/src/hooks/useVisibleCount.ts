@@ -10,6 +10,23 @@ import { useLocation } from 'react-router'
 
 export const PAGE_SIZE = 24
 
+/**
+ * Reste jugé trop petit pour un clic de plus (critique 6, m61) : s'il ne resterait que 8
+ * articles ou moins après la tranche suivante, on les affiche avec elle. Une famille de
+ * 28 articles s'affiche donc en entier d'emblée, et jamais plus de 32 cartes d'un coup.
+ */
+const SMALL_REST = 8
+
+/** Nombre d'articles affichés après la prochaine tranche (0 : premier affichage). */
+export function nextVisibleCount(currentCount: number, totalCount: number): number {
+  const target = currentCount + PAGE_SIZE
+  const restAfterTarget = totalCount - target
+  if (restAfterTarget <= SMALL_REST) {
+    return totalCount
+  }
+  return target
+}
+
 const STORAGE_PREFIX = 'dlec-catalogue-affiches:'
 
 type SavedCount = {
@@ -52,8 +69,11 @@ function saveCount(storageKey: string, saved: SavedCount): void {
   }
 }
 
-/** Nombre d'articles à afficher, et l'action « 24 de plus ». */
-export function useVisibleCount(resetKey: string): { visibleCount: number; showMore: () => void } {
+/** Nombre d'articles à afficher, et l'action « 24 de plus » (ou « tout le reste »). */
+export function useVisibleCount(
+  resetKey: string,
+  totalCount: number,
+): { visibleCount: number; showMore: () => void } {
   const location = useLocation()
   const storageKey = historyKey(location.key, location.pathname, location.search)
   const [state, setState] = useState<SavedCount>(() => {
@@ -68,10 +88,13 @@ export function useVisibleCount(resetKey: string): { visibleCount: number; showM
   if (filtersChanged) {
     setState({ resetKey, count: PAGE_SIZE })
   }
-  const visibleCount = filtersChanged ? PAGE_SIZE : state.count
+  const requestedCount = filtersChanged ? PAGE_SIZE : state.count
+  // Premier affichage : 24, ou tout si le reste serait petit (m61).
+  const firstCount = nextVisibleCount(0, totalCount)
+  const visibleCount = Math.max(requestedCount, firstCount)
 
   function showMore() {
-    const next: SavedCount = { resetKey, count: visibleCount + PAGE_SIZE }
+    const next: SavedCount = { resetKey, count: nextVisibleCount(visibleCount, totalCount) }
     setState(next)
     saveCount(storageKey, next)
   }

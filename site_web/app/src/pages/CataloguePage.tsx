@@ -12,7 +12,7 @@ import type { Product } from '../data/types'
 import { EmptyCatalogueNotice } from '../home/EmptyCatalogueNotice'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useSearchText } from '../hooks/useSearchText'
-import { PAGE_SIZE, useVisibleCount } from '../hooks/useVisibleCount'
+import { nextVisibleCount, useVisibleCount } from '../hooks/useVisibleCount'
 import { formatCount } from '../lib/format'
 import { findExactCode, isSortKey, matchesQuery, sortProducts, type SortKey } from '../lib/search'
 
@@ -96,7 +96,9 @@ export function CataloguePage() {
   // 24 articles d'abord, puis 24 de plus à la demande (critique 5, M10). Le compteur, la
   // recherche et les filtres portent toujours sur tout le catalogue.
   const resetKey = `${familyCode ?? 'tout'}|${sort}|${deferredSearch}`
-  const { visibleCount, showMore } = useVisibleCount(resetKey)
+  const { visibleCount, showMore } = useVisibleCount(resetKey, products.length)
+  // Premier affichage (24, ou tout s'il resterait 8 articles ou moins : critique 6, m61).
+  const firstCount = nextVisibleCount(0, products.length)
   const visibleProducts = products.slice(0, visibleCount)
 
   const gridRef = useRef<HTMLDivElement>(null)
@@ -169,11 +171,11 @@ export function CataloguePage() {
           <ProductGrid key={`${familyCode ?? 'tout'}-${sort}`} products={visibleProducts} headingLevel="h2" />
         )}
       </div>
-      {products.length > PAGE_SIZE ? (
+      {products.length > firstCount ? (
         <ShowMore
           visibleCount={visibleCount}
           totalCount={products.length}
-          announce={visibleCount > PAGE_SIZE}
+          announce={visibleCount > firstCount}
           onShowMore={handleShowMore}
         />
       ) : null}

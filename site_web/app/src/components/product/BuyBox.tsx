@@ -2,7 +2,7 @@ import { useCart } from '../../cart/cart-context'
 import { hasPrice, shop } from '../../data/catalogue'
 import type { Product } from '../../data/types'
 import { formatPrice } from '../../lib/format'
-import { buildDirectOrderMessage, buildProductQuestion } from '../../lib/whatsapp'
+import { buildDirectOrderMessage, buildPriceRequest } from '../../lib/whatsapp'
 import { Button } from '../Button'
 import { BagIcon, CheckIcon } from '../icons'
 import { QuantityStepper } from '../QuantityStepper'
@@ -27,7 +27,7 @@ function PriceOnRequest({ product, id }: { product: Product; id: string }) {
       <WhatsAppButton
         tone="accent"
         label="Demander le prix sur WhatsApp"
-        message={buildProductQuestion(shop.name, `${product.name} (réf. ${product.code})`)}
+        message={buildPriceRequest(shop.name, product)}
         fullWidth
         className="mt-4"
       />

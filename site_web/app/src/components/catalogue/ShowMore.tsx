@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Button } from '../Button'
 import { formatCount } from '../../lib/format'
-import { PAGE_SIZE } from '../../hooks/useVisibleCount'
+import { nextVisibleCount } from '../../hooks/useVisibleCount'
 
 // Bas de la grille du catalogue (critique 5, M10 ; inspiration.md, 1.2, « Load more » de Muuto) :
 // où en est le client (« 24 sur 99 articles ») et un bouton pour voir les 24 suivants.
@@ -23,17 +23,26 @@ function progressText(visibleCount: number, totalCount: number): string {
   return `${visibleCount} sur ${total}`
 }
 
-/** « Afficher 24 articles de plus », ou moins s'il en reste moins. */
-function buttonText(remainingCount: number): string {
-  const nextCount = Math.min(remainingCount, PAGE_SIZE)
-  const articles = formatCount(nextCount, 'article', 'articles')
-  return `Afficher ${articles} de plus`
+/**
+ * « Afficher 24 articles de plus », ou « Afficher les 26 articles restants » quand le clic
+ * affiche tout le reste (critique 6, m61).
+ */
+function buttonText(addedCount: number, remainingCount: number): string {
+  if (addedCount < remainingCount) {
+    const articles = formatCount(addedCount, 'article', 'articles')
+    return `Afficher ${articles} de plus`
+  }
+  if (remainingCount === 1) {
+    return 'Afficher le dernier article'
+  }
+  return `Afficher les ${remainingCount} articles restants`
 }
 
 export function ShowMore({ visibleCount, totalCount, announce, onShowMore }: Props) {
   const progressId = useId()
   const shownCount = Math.min(visibleCount, totalCount)
   const remainingCount = totalCount - shownCount
+  const addedCount = nextVisibleCount(shownCount, totalCount) - shownCount
   const progress = progressText(shownCount, totalCount)
   const announcement = announce ? `${progress} affichés` : ''
 
@@ -47,7 +56,7 @@ export function ShowMore({ visibleCount, totalCount, announce, onShowMore }: Pro
       </p>
       {remainingCount > 0 ? (
         <Button variant="outline" onClick={onShowMore} aria-describedby={progressId}>
-          {buttonText(remainingCount)}
+          {buttonText(addedCount, remainingCount)}
         </Button>
       ) : null}
     </div>

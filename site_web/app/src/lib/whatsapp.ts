@@ -95,7 +95,16 @@ export function buildContactMessage(shopName: string): string {
   return `${greeting(shopName)} j’ai une question sur vos articles.`
 }
 
-/** Question sur un article précis (prix sur demande, recherche sans résultat). */
+/** Question sur un article introuvable (recherche sans résultat). */
 export function buildProductQuestion(shopName: string, subject: string): string {
   return `${greeting(shopName)} je cherche : ${subject}. Pouvez-vous me renseigner ?`
+}
+
+/**
+ * Demande de prix d'un article « Prix sur demande » (critique 6, m59) : le message pose la
+ * question du prix, pour que ni le client ni la boutique n'aient à la reformuler.
+ */
+export function buildPriceRequest(shopName: string, product: Product): string {
+  const article = `${product.name} (réf. ${product.code})`
+  return `${greeting(shopName)} quel est le prix de : ${article} ? Merci.`
 }

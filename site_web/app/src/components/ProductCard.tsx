@@ -3,7 +3,7 @@ import { useCart } from '../cart/cart-context'
 import { familyName, hasPrice, shop } from '../data/catalogue'
 import { displayName } from '../lib/format'
 import type { Product } from '../data/types'
-import { buildProductQuestion, buildWhatsAppLink } from '../lib/whatsapp'
+import { buildPriceRequest, buildWhatsAppLink } from '../lib/whatsapp'
 import { AvailabilityBadge } from './AvailabilityBadge'
 import { Button, ButtonLink, ExternalButton } from './Button'
 import { ChatBubbleIcon, PlusIcon } from './icons'
@@ -19,7 +19,7 @@ import { ProductVisual } from './ProductVisual'
  * déjà écrite ; sans numéro, il mène à la fiche, qui explique comment nous joindre.
  */
 function AskPriceAction({ product }: { product: Product }) {
-  const question = buildProductQuestion(shop.name, `${product.name} (réf. ${product.code})`)
+  const question = buildPriceRequest(shop.name, product)
   const whatsAppLink = buildWhatsAppLink(shop.whatsappNumber, question)
   if (whatsAppLink === null) {
     return (
@@ -44,7 +44,9 @@ function AskPriceAction({ product }: { product: Product }) {
       className="relative z-10"
       aria-label={`Demander le prix de ${product.name} sur WhatsApp (ouvre WhatsApp dans un nouvel onglet)`}
     >
-      <ChatBubbleIcon className="size-4" />
+      {/* Sous sm, la carte est trop étroite pour l'icône et le texte : on garde le texte seul,
+          centré ; l'icône ne se laisse jamais écraser (critique 6, m58). */}
+      <ChatBubbleIcon className="hidden size-4 shrink-0 sm:block" />
       Demander le prix
     </ExternalButton>
   )
