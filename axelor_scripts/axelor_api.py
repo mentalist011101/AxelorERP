@@ -7,6 +7,7 @@
 import json
 import os
 import sys
+import time
 
 import requests
 
@@ -49,8 +50,32 @@ class Axelor:
             raise AxelorError(json.dumps(js, ensure_ascii=False)[:2000])
         return js
 
+    def _call(self, method, url, read_only, **kw):
+        """Requête HTTP avec reprise : si Axelor renvoie sa page HTML (session expirée ou serveur
+        en redémarrage), on oublie le cookie de session et on réessaie ; rien n'a été traité.
+        Une coupure réseau n'est réessayée que pour une lecture (une écriture a pu passer)."""
+        kw.setdefault("timeout", self.timeout)
+        last = None
+        for attempt in range(4):
+            if attempt:
+                time.sleep(5 * attempt)
+            try:
+                r = self.s.request(method, url, **kw)
+            except (requests.ConnectionError, requests.Timeout) as e:
+                if not read_only:
+                    raise AxelorError(f"Coupure réseau pendant une écriture ({url}) : vérifier puis relancer. {e}")
+                last = f"coupure réseau : {e}"
+                continue
+            html = "text/html" in r.headers.get("Content-Type", "") or r.text.lstrip().startswith("<!DOCTYPE")
+            if html and r.status_code < 500:
+                self.s.cookies.clear()
+                last = f"page HTML reçue ({r.url}) : clé refusée, session expirée ou serveur en redémarrage"
+                continue
+            return r
+        raise AxelorError(f"Axelor ne répond pas en JSON après 4 essais — {last}")
+
     def get(self, path, **params):
-        return self._check(self.s.get(f"{self.base}{path}", params=params, timeout=self.timeout))
+        return self._check(self._call("GET", f"{self.base}{path}", True, params=params))
 
     # ---------- métadonnées ----------
     def fields(self, model):
@@ -62,7 +87,7 @@ class Axelor:
         body = {"offset": offset, "limit": limit, "fields": fields or ["id", "version"]}
         if criteria:
             body["data"] = {"criteria": criteria, "operator": "and"}
-        js = self._check(self.s.post(f"{self.base}/ws/rest/{model}/search", json=body, timeout=self.timeout))
+        js = self._check(self._call("POST", f"{self.base}/ws/rest/{model}/search", True, json=body))
         return js.get("data") or [], js.get("total")
 
     def find_one(self, model, field, value, fields=None):
@@ -77,7 +102,7 @@ class Axelor:
         if self.dry_run:
             return {"id": None, "_dry_run": True, "fileName": os.path.basename(path)}
         data = open(path, "rb").read()
-        r = self.s.post(f"{self.base}/ws/files/upload", data=data, timeout=max(self.timeout, 120), headers={
+        r = self._call("POST", f"{self.base}/ws/files/upload", False, data=data, timeout=max(self.timeout, 120), headers={
             "Content-Type": "application/octet-stream",
             "X-File-Name": os.path.basename(path),
             "X-File-Type": file_type,
@@ -95,7 +120,7 @@ class Axelor:
         if self.dry_run:
             return [{"_dry_run": True, "action": name}]
         body = {"action": name, "model": model, "data": {"context": {"_model": model, **context}}}
-        js = self._check(self.s.post(f"{self.base}/ws/action", json=body, timeout=timeout))
+        js = self._check(self._call("POST", f"{self.base}/ws/action", False, json=body, timeout=timeout))
         items = js.get("data") or []
         items = items if isinstance(items, list) else [items]
         for it in items:
@@ -107,14 +132,14 @@ class Axelor:
     def create(self, model, data):
         if self.dry_run:
             return {"id": None, "_dry_run": True, **data}
-        js = self._check(self.s.put(f"{self.base}/ws/rest/{model}", json={"data": data}, timeout=self.timeout))
+        js = self._check(self._call("PUT", f"{self.base}/ws/rest/{model}", False, json={"data": data}))
         return js["data"][0]
 
     def update(self, model, record_id, version, data):
         if self.dry_run:
             return {"id": record_id, "_dry_run": True, **data}
         payload = {"data": {"id": record_id, "version": version, **data}}
-        js = self._check(self.s.post(f"{self.base}/ws/rest/{model}/{record_id}", json=payload, timeout=self.timeout))
+        js = self._check(self._call("POST", f"{self.base}/ws/rest/{model}/{record_id}", False, json=payload))
         return js["data"][0]
 
     def get_or_create(self, model, key_field, data):
