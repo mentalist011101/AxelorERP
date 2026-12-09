@@ -275,3 +275,27 @@ Le dossier `chatbot/` contient les 10 outils de lecture (`dlec_tools/lecture.py`
 
    Écris le résultat dans `chatbot/docs/releve_actions.md` : pour chaque étape, l'ordre des appels, le corps minimal nécessaire et les champs du contexte qui comptent. Retire les mots de passe et les jetons.
 5. **Un seul rapport :** les résultats de smoke.py par rôle, les réponses de l'agent si testé, le relevé, et les commits.
+
+### 13. Chatbot : outils d'écriture (09/12)
+
+`chatbot/dlec_tools/ecriture.py` contient 8 outils d'écriture, construits à partir de ton relevé :
+- `creer_client`, `creer_devis`, `confirmer_commande`, `reserver_articles` ;
+- `realiser_livraison`, `generer_facture`, `valider_facture`, `enregistrer_paiement`.
+
+Ils rejouent les actions des boutons avec le mécanisme `save` / `pending` / `reload` (fonction `_button`). Chacun fonctionne en deux temps : un aperçu, puis l'exécution avec `confirmer=true`.
+
+Règles du mode autonome (section 11). Tu peux corriger `ecriture.py` (noms d'actions, signaux, contexte, champs) et commiter. Les documents créés par les tests sont des documents de test.
+
+1. Ajoute à `chatbot/.env` : `VENDEUR_USER` / `VENDEUR_PASSWORD` (vendeur2) et `CAISSE_USER` / `CAISSE_PASSWORD`.
+2. Lance `python tests/flux_vente.py` : aperçu, puis confirmation de chaque étape, du devis au paiement MTN.
+   - Corrige jusqu'à ce que tout passe.
+   - Vérifie dans Axelor que les totaux, la TVA, le numéro DV, le BL réalisé, le numéro FC et les écritures sont identiques à ceux d'une vente faite dans l'interface.
+   - **Points les plus incertains :**
+     - le contexte `_parent` de la ligne dans `creer_devis` ;
+     - le signal de confirmation (`confirmBtn`) ;
+     - l'assistant de facturation dans `generer_facture` (modèle et contexte) ;
+     - la création directe du paiement.
+3. Teste `creer_client` (avec un téléphone), puis un devis pour ce client.
+4. Teste un refus : `valider_facture` en vendeur2 doit renvoyer le message « réservée à la caisse ».
+5. Avec Groq : `agent_cli.py`, en vendeur2. Joue une vente en conversation (« j'ai vendu une chaîne de vélo au client comptoir »). Vérifie que l'agent montre l'aperçu et **attend ton « oui »** avant chaque `confirmer=true`.
+6. Un seul rapport : étapes OK ou KO, corrections, numéros des documents créés.

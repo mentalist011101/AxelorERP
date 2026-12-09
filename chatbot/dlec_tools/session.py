@@ -109,3 +109,19 @@ class UserSession:
         js = self._raw("POST", "/ws/action", json={"action": name, "model": model,
                                                    "data": {"context": {"_model": model, **context}}})
         return js.get("data") or []
+
+    # ---------- lecture et écriture d'une fiche ----------
+    def read(self, model, record_id):
+        """Fiche complète, comme l'interface la charge (sert de contexte aux actions)."""
+        js = self._raw("GET", f"/ws/rest/{model}/{record_id}")
+        rows = js.get("data") or []
+        if not rows:
+            raise AxelorError(f"Fiche {model.rsplit('.', 1)[-1]} #{record_id} introuvable.")
+        return rows[0]
+
+    def save(self, model, data):
+        """Crée (sans id) ou met à jour (avec id et version) une fiche ; renvoie la fiche enregistrée."""
+        path = f"/ws/rest/{model}" + (f"/{data['id']}" if data.get("id") else "")
+        js = self._raw("POST", path, json={"data": data})
+        rows = js.get("data") or []
+        return rows[0] if rows else {}

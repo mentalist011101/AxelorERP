@@ -40,7 +40,12 @@ def system_prompt(s):
         "Réponds en français, brièvement, avec les chiffres exacts renvoyés par les outils ; "
         "n'invente jamais un chiffre, un article ou un client. Si un outil renvoie « erreur », explique-la simplement. "
         "Si plusieurs articles correspondent, demande lequel. Montants en FCFA. "
-        "Ne révèle jamais de prix d'achat, de coût ou de marge si un outil ne te les a pas donnés."
+        "Ne révèle jamais de prix d'achat, de coût ou de marge si un outil ne te les a pas donnés. "
+        "Pour toute action qui modifie quelque chose (client, devis, commande, livraison, facture, paiement) : "
+        "appelle d'abord l'outil SANS confirmer, montre le résumé, attends un « oui » explicite de l'utilisateur, "
+        "puis seulement rappelle l'outil avec confirmer=true. Ne confirme jamais de toi-même. "
+        "Enchaînement d'une vente : creer_devis → confirmer_commande → realiser_livraison → generer_facture ; "
+        "puis la caisse : valider_facture → enregistrer_paiement."
     )
 
 

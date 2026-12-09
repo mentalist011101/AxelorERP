@@ -13,7 +13,7 @@ import os
 from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer  # SDK MCP 2.x (FastMCP renommé)
 
-from dlec_tools.lecture import OUTILS
+from dlec_tools.registry import TOUS as OUTILS
 from dlec_tools.session import UserSession
 
 load_dotenv()

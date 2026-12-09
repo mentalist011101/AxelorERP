@@ -3,7 +3,10 @@ Une seule source : les mêmes fonctions servent au serveur MCP et à l'agent web
 import inspect
 import json
 
+from .ecriture import OUTILS as ECRITURE
 from .lecture import OUTILS as LECTURE
+
+TOUS = LECTURE + ECRITURE
 from .session import AxelorError
 
 TYPES = {str: "string", int: "integer", float: "number", bool: "boolean"}
@@ -23,13 +26,13 @@ def _params(fn):
     return {"type": "object", "properties": props, "required": required}
 
 
-def schemas(outils=LECTURE):
+def schemas(outils=TOUS):
     """Format « tools » des API compatibles OpenAI (Groq, Gemini, Hugging Face, Claude…)."""
     return [{"type": "function", "function": {"name": fn.__name__, "description": inspect.getdoc(fn),
                                               "parameters": _params(fn)}} for fn in outils]
 
 
-def call(session, name, arguments, outils=LECTURE):
+def call(session, name, arguments, outils=TOUS):
     """Exécute un outil et renvoie toujours du texte JSON (erreur comprise), pour le LLM."""
     fn = {f.__name__: f for f in outils}.get(name)
     if not fn:
