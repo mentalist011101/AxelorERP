@@ -1,13 +1,13 @@
 """Charge les données de référence de DLEC dans Axelor.
 
-Ordre : unités, catégories, emplacements, partenaires, articles et prestations.
+Ordre : unités, catégories, emplacements, partenaires, articles et prestations, motifs d'annulation.
 - Par défaut : dry-run (n'écrit rien, affiche ce qui serait créé ou mis à jour).
 - Avec --apply : écrit réellement. Faire une sauvegarde avant (bash scripts/backup.sh).
 - Chaque enregistrement est retrouvé par son NOM (espaces en trop et casse ignorés) :
   s'il existe, les champs qui diffèrent sont mis à jour (codes, unité, prix...) ; sinon il est créé.
   Les données saisies à la main sont donc alignées sur le JSON, sans doublon.
 
-Usage : python 01_seed_reference.py [--apply] [--only units,categories,locations,partners,products]
+Usage : python 01_seed_reference.py [--apply] [--only units,categories,locations,partners,products,cancel_reasons]
 """
 import argparse
 import json
@@ -26,6 +26,7 @@ M = {
     "currency": "com.axelor.apps.base.db.Currency",
     "payment_mode": "com.axelor.apps.account.db.PaymentMode",
     "payment_condition": "com.axelor.apps.account.db.PaymentCondition",
+    "cancel_reason": "com.axelor.apps.base.db.CancelReason",
 }
 
 # Vérifiés par la reconnaissance du 23/11/2026 (Axelor Open Suite 9.0.20)
@@ -137,12 +138,18 @@ def seed(ax, data, only):
                 "stockManaged": False,
             })
 
+    if "cancel_reasons" in only:
+        # sans motif, le bouton « Annuler » d'un devis ne peut pas être validé (motif obligatoire)
+        for cr in data.get("cancel_reasons", []):
+            ax.upsert_by_name(M["cancel_reason"], {"name": cr["name"], "applicationType": cr["applicationType"],
+                                                   "freeText": cr.get("freeText", False)})
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true", help="écrire réellement (sinon dry-run)")
     ap.add_argument("--data", default="data/reference_dlec.json")
-    ap.add_argument("--only", default="units,categories,locations,partners,products")
+    ap.add_argument("--only", default="units,categories,locations,partners,products,cancel_reasons")
     args = ap.parse_args()
     only = set(args.only.split(","))
 

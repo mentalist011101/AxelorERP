@@ -202,5 +202,23 @@
       "sellable": false,
       "purchasable": true
     }
+  ],
+  "cancel_reasons": [
+    {
+      "name": "Client a renoncé",
+      "applicationType": "com.axelor.apps.sale.db.SaleOrder"
+    },
+    {
+      "name": "Erreur de saisie",
+      "applicationType": "com.axelor.apps.sale.db.SaleOrder"
+    },
+    {
+      "name": "Article indisponible",
+      "applicationType": "com.axelor.apps.sale.db.SaleOrder"
+    },
+    {
+      "name": "Doublon",
+      "applicationType": "com.axelor.apps.sale.db.SaleOrder"
+    }
   ]
 }

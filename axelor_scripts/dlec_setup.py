@@ -31,7 +31,7 @@ PY = sys.executable
 
 STEPS = [
     ("societe", "Société, modes de paiement, groupes, droits, menus, utilisateurs", ["04_setup_company.py"]),
-    ("referentiel", "Unités, catégories, emplacements, partenaires, articles", ["01_seed_reference.py"]),
+    ("referentiel", "Unités, catégories, emplacements, partenaires, articles, motifs d'annulation", ["01_seed_reference.py"]),
     ("modules", "Configurations Ventes, Achats, Stock, Supply chain", ["05_module_configs.py"]),
     ("plan", "Plan comptable SYSCOHADA (taxes, journaux, comptes par défaut)", ["06_accounting.py", "--only", "chart"]),
     ("familles", "Familles comptables et affectation aux articles", ["06_accounting.py", "--only", "families"]),
