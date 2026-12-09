@@ -81,6 +81,22 @@
         "subTotalCostPrice",
         "companyCostTotal"
       ]
+    },
+    {
+      "name": "dlec-cacher-prix-ligne-achat",
+      "object": "com.axelor.apps.purchase.db.PurchaseOrderLine",
+      "fields": [
+        "price",
+        "priceDiscounted",
+        "inTaxPrice",
+        "exTaxTotal",
+        "inTaxTotal",
+        "companyExTaxTotal",
+        "companyInTaxTotal",
+        "discountAmount",
+        "maxPurchasePrice",
+        "amountInvoiced"
+      ]
     }
   ],
   "roles": [
@@ -89,7 +105,8 @@
       "meta_permissions": [
         "dlec-cacher-cout-article",
         "dlec-cacher-marge-commande",
-        "dlec-cacher-marge-ligne"
+        "dlec-cacher-marge-ligne",
+        "dlec-cacher-prix-ligne-achat"
       ],
       "groups": [
         "dlec_vendeur",
@@ -479,10 +496,7 @@
       "canExport": false,
       "groups": [
         "dlec_gerant",
-        "dlec_vendeur",
-        "dlec_caisse",
         "dlec_magasinier",
-        "dlec_livreur",
         "dlec_compta"
       ]
     },

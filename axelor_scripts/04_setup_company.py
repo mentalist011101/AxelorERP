@@ -78,6 +78,20 @@ def attach(ax, grp, field, item, label):
     ax.log.append(("RATTACHÉ" if not ax.dry_run else "A RATTACHER (dry-run)", M["group"], label))
 
 
+def detach(ax, grp, field, item, label):
+    """Retire item de la liste field du groupe s'il y figure (la config est la référence)."""
+    if not grp or not grp.get("id") or not item.get("id"):
+        return
+    rows, _ = ax.search(M["group"], [{"fieldName": "id", "operator": "=", "value": grp["id"]}],
+                        fields=["id", "version", field], limit=1)
+    current = rows[0].get(field) or []
+    if not any(x.get("id") == item["id"] for x in current):
+        return
+    ax.update(M["group"], rows[0]["id"], rows[0]["version"],
+              {field: [{"id": x["id"]} for x in current if x.get("id") != item["id"]]})
+    ax.log.append(("RETIRÉ" if not ax.dry_run else "A RETIRER (dry-run)", M["group"], label))
+
+
 def setup(ax, cfg, only):
     company = ax.find_one(M["company"], "name", cfg["company"], fields=["id", "name"])
     if not company and "company" in only:
@@ -130,6 +144,10 @@ def setup(ax, cfg, only):
             perm = ax.upsert_by_name(M["permission"], {k: v for k, v in p.items() if k != "groups"})
             for code in p["groups"]:
                 attach(ax, groups.get(code), FIELDS["group_permissions"], perm, f"{code} ← {p['name']}")
+            # les groupes DLEC absents de la liste perdent la permission (retrait d'un droit = décision dans la config)
+            for code in groups:
+                if code not in p["groups"]:
+                    detach(ax, groups.get(code), FIELDS["group_permissions"], perm, f"{code} ✕ {p['name']}")
 
     perms = {}
     if {"meta_permissions", "roles"} & only:
