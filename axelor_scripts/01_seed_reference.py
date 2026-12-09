@@ -23,6 +23,9 @@ M = {
     "location": "com.axelor.apps.stock.db.StockLocation",
     "partner": "com.axelor.apps.base.db.Partner",
     "product": "com.axelor.apps.base.db.Product",
+    "currency": "com.axelor.apps.base.db.Currency",
+    "payment_mode": "com.axelor.apps.account.db.PaymentMode",
+    "payment_condition": "com.axelor.apps.account.db.PaymentCondition",
 }
 
 # Vérifiés par la reconnaissance du 23/11/2026 (Axelor Open Suite 9.0.20)
@@ -56,8 +59,30 @@ def seed(ax, data, only):
             })
 
     if "partners" in only:
+        # Valeurs par défaut reprises par les devis et factures : sans devise, un devis ne s'enregistre pas.
+        d = data.get("partner_defaults", {})
+        cur = ax.find_one(M["currency"], "code", d.get("currency", "XAF"), fields=["id", "code"])
+        if not cur:
+            raise AxelorError(f"Devise {d.get('currency', 'XAF')} introuvable")
+
+        def optional(model, code):
+            if not code:
+                return None
+            row = ax.find_one(model, "code", code, fields=["id", "code"])
+            if not row:
+                ax.log.append(("ATTENTION introuvable, non renseigné", model, code))
+            return ref(row) if row else None
+
+        pm_in = optional(M["payment_mode"], d.get("in_payment_mode"))
+        pm_out = optional(M["payment_mode"], d.get("out_payment_mode"))
+        cond = optional(M["payment_condition"], d.get("payment_condition"))
         for p in data["partners"]:
-            ax.upsert_by_name(M["partner"], {
+            extra = {"currency": ref(cur)}
+            if p["role"] == "client":
+                extra |= {k: v for k, v in (("inPaymentMode", pm_in), ("paymentCondition", cond)) if v}
+            if p["role"] == "fournisseur":
+                extra |= {k: v for k, v in (("outPaymentMode", pm_out), ("paymentCondition", cond)) if v}
+            ax.upsert_by_name(M["partner"], {**extra, 
                 "name": p["name"],
                 "partnerTypeSelect": SELECT["partner_company"],
                 "isCustomer": p["role"] == "client",
