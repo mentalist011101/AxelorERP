@@ -1267,6 +1267,8 @@
       }
     },
     "supplychain": {
+      "hasInSmForStorableProduct": true,
+      "hasOutSmForStorableProduct": true,
       "declarationOfExchGoodsPrintTemplate": {
         "printing_template": "DeclarationOfExchangesOfGoods"
       },
