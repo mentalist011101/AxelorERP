@@ -88,6 +88,13 @@ def prepare(ax, data):
 
         existing = ax.find_one(M["inventory"], FIELDS["inv_description"], inv["description"],
                                fields=["id", "version", FIELDS["inv_status"]])
+        if existing and existing.get(FIELDS["inv_status"]) in (0, None):
+            # inventaire créé par une ancienne version du script, sans statut : on le remet en Brouillon
+            existing = ax.update(M["inventory"], existing["id"], existing["version"],
+                                 {FIELDS["inv_status"]: SELECT["inv_status_draft"]}) if not ax.dry_run else \
+                {**existing, FIELDS["inv_status"]: SELECT["inv_status_draft"]}
+            ax.log.append(("A REMETTRE EN BROUILLON (dry-run)" if ax.dry_run else "REMIS EN BROUILLON",
+                           M["inventory"], inv["description"]))
         if existing:
             if existing.get(FIELDS["inv_status"]) != SELECT["inv_status_draft"]:
                 ax.log.append(("NON BROUILLON, ignoré", M["inventory"], inv["description"]))
