@@ -206,11 +206,23 @@ class Axelor:
                              COUNTRIES[code]["name"]))
             country = {**country, "name": COUNTRIES[code]["name"]}
         cache[code] = country  # en simulation : une seule ligne « A CRÉER » pour le pays
+        # Le modèle d'adresse DEFAULT exige rue (streetName), code postal (zip) et ville (fiche City).
+        street = addr.get("street") or "Centre-ville"
+        zip_code = addr.get("zip") or "00000"  # pas de code postal au Cameroun
+        city = cache.get(("city", code, addr["city"])) or self.find_one(
+            "com.axelor.apps.base.db.City", "name", addr["city"], fields=["id", "name"])
+        if not city:
+            city = self.create("com.axelor.apps.base.db.City",
+                               {"name": addr["city"], "zip": zip_code, "country": {"id": country.get("id")}})
+            self.log.append(("A CRÉER (dry-run)" if self.dry_run else "CRÉÉE", "com.axelor.apps.base.db.City",
+                             addr["city"]))
+        cache[("city", code, addr["city"])] = city
+        addr = {**addr, "street": street, "zip": zip_code}
         line6 = " ".join(x for x in (addr.get("zip", ""), addr["city"]) if x)
         full = " ".join(x for x in (addr.get("street", ""), line6, country.get("name", "")) if x)
         address = self.create("com.axelor.apps.base.db.Address", {
-            "addressL4": addr.get("street", ""), "addressL6": line6, "townName": addr["city"],
-            "zip": addr.get("zip", ""), "country": {"id": country.get("id")},
+            "addressL4": street, "streetName": street, "addressL6": line6, "townName": addr["city"],
+            "zip": zip_code, "city": {"id": city.get("id")}, "country": {"id": country.get("id")},
             "fullName": full, "formattedFullName": full.replace(" " + country.get("name", ""), "\n" + country.get("name", "")),
         })
         if not self.dry_run:

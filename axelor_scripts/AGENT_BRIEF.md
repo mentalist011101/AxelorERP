@@ -197,3 +197,56 @@ Nouveau script `05_module_configs.py`, piloté par `config.module_configs`. Il r
 3. Ne pas lancer d'écriture : Luciano lance lui-même `python dlec_setup.py` dans le terminal. Rester disponible pour analyser une erreur (journaux : `docker compose logs app --since 10m | grep -iE "import|error|exception"`).
 4. Le ZIP contient maintenant aussi les séquences de gestion de la société (devis DV, commandes fournisseurs CF, inventaires INV, mouvements MI, BL, BR). Si `--discover` montre que DLEC TEST a déjà une séquence `saleOrder`, `inventory` ou de mouvement de stock, le signaler avant tout import : deux séquences pour le même document gêneraient la numérotation.
 5. Si l'import SYSCOHADA échoue : rapporter le message exact et les lignes du journal serveur, sans corriger le ZIP au hasard.
+
+### 11. Mode autonome : corriger et tester jusqu'au bout (09/12)
+
+Luciano t'autorise à **corriger toi-même les scripts** et à enchaîner les tests sans repasser par lui à chaque erreur, dans les limites ci-dessous. Le but est d'arriver en une seule session à une chaîne complète, installée uniquement par les scripts.
+
+#### Ce que tu peux faire seul
+
+- Modifier `axelor_scripts/` (scripts, `config/`, `data/`, `axelor_api.py`), puis commiter et pousser sur `claude/scripts-axelor`. Un commit par correction, avec un message qui dit le symptôme et la cause.
+- Lancer `dlec_setup.py --all --yes --backup-done` **après** :
+  1. une sauvegarde (`bash scripts/backup.sh`) ;
+  2. une simulation dont chaque ligne s'explique par la correction en cours.
+- Créer, puis annuler si besoin, **tes propres** documents de test (devis, commandes, factures en brouillon, livraisons).
+- Te connecter avec les comptes DLEC dont le mot de passe est dans `.env`.
+
+#### Règle de correction
+
+Toute correction passe **par les scripts**, jamais par une saisie dans l'interface ni par du SQL. Ainsi, une installation neuve en bénéficie. Avant d'écrire un champ, vérifie avec `/ws/meta/fields/<modèle>` et, au besoin, avec le code source d'AOS 9.0.20 (`github.com/axelor/axelor-open-suite`, tag `v9.0.20`) :
+- les champs obligatoires ;
+- les validations des `*Repository.save` ;
+- les modèles d'adresse.
+
+Corrige toute la classe d'erreur d'un coup : par exemple, tous les champs exigés par un modèle, pas seulement le premier signalé.
+
+#### Arrête-toi et demande à Luciano
+
+- avant de changer des droits, des groupes ou des rôles ;
+- avant de changer un choix comptable (comptes, taxes, journaux) ;
+- avant de supprimer ou d'annuler une donnée que tu n'as pas créée toi-même ;
+- quand la même erreur résiste à 3 tentatives ;
+- quand la correction suppose une information sur DLEC que tu n'as pas (adresse réelle, numéro de contribuable, etc.). Dans ce cas, mets une valeur neutre et signale-la.
+
+#### Tests à faire passer, dans l'ordre
+
+| # | Test | Compte | Attendu |
+| --- | --- | --- | --- |
+| T0 | `dlec_setup.py --status` | admin | les 6 étapes « en place » |
+| T1 | Vente comptoir : devis P0001 + 1 VEL-001 → finaliser → confirmer → BL réalisé | vendeur2 | DV26…, BL26…, stock Boutique −1 |
+| T2 | Facture de T1 (ou facture #1 de DV260002) → validation → paiement espèces | caisse | FC26…, facture « Payée » ; écritures VTE (411 / 701 / 4431) et CAI (571 / 411) |
+| T3 | Même vente, paiement **MTN MoMo** | vendeur2 puis caisse | paiement sur le journal MOB, compte 551 |
+| T4 | Achat : commande fournisseur 5 × VEL-001 → réception → facture fournisseur → paiement | gérant (ou le compte qui a les droits ; le dire) | CF26…, BR26…, FF26…, stock Réserve +5 ; écritures ACH (601 / 4452 / 401) |
+| T5 | Masquage : `vendeur2` ouvre VEL-001 et une commande | vendeur2 | prix d'achat, coût et marge **invisibles** dans l'interface |
+| T6 | Avertissements serveur pendant T1 à T4 | — | plus de « Could not resolve VAT liability » ; aucune exception |
+| T7 | Rejeu : `dlec_setup.py --status` | admin | tout « en place », rien à faire |
+
+Un test qui échoue sur un **refus de droits** voulu (par exemple vendeur2 qui valide une facture) n'est pas un bug. Note-le comme « séparation des rôles vérifiée » et passe au compte prévu.
+
+#### Rapport final, un seul
+
+1. Le tableau T0 à T7, avec pour chacun ✓ ou ✗, les numéros de documents et les montants.
+2. La liste des commits, avec pour chacun le symptôme et la cause.
+3. La liste des **valeurs que l'interface remplit seule et que l'API a dû recevoir des scripts**. Elle ira dans le rapport d'analyse.
+4. Les valeurs neutres posées faute d'information (adresse, etc.).
+5. Ce qui reste bloqué et la question précise pour Luciano.
