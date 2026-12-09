@@ -189,15 +189,23 @@ class Axelor:
                 return
             owner = {**owner, "version": cur[0]["version"] if cur else 0}
         code = addr.get("country", "CM")
-        country = self.find_one("com.axelor.apps.base.db.Country", "alpha2Code", code, fields=["id", "name"])
+        cache = self.__dict__.setdefault("_countries", {})
+        country = cache.get(code) or self.find_one("com.axelor.apps.base.db.Country", "alpha2Code", code,
+                                                   fields=["id", "name"])
         if not country:
             # une installation sans données de démonstration n'a que quelques pays
             if code not in COUNTRIES:
                 raise AxelorError(f"Pays {code} introuvable et absent de COUNTRIES (axelor_api.py)")
-            country = self.create("com.axelor.apps.base.db.Country", {"alpha2Code": code, **COUNTRIES[code]})
+            # le modèle d'adresse est obligatoire : on prend le modèle générique, celui de la France
+            tpl = self.find_one("com.axelor.apps.base.db.AddressTemplate", "name", "DEFAULT", fields=["id", "name"])
+            if not tpl:
+                raise AxelorError("Modèle d'adresse DEFAULT introuvable")
+            country = self.create("com.axelor.apps.base.db.Country",
+                                  {"alpha2Code": code, **COUNTRIES[code], "addressTemplate": {"id": tpl["id"]}})
             self.log.append(("A CRÉER (dry-run)" if self.dry_run else "CRÉÉ", "com.axelor.apps.base.db.Country",
                              COUNTRIES[code]["name"]))
             country = {**country, "name": COUNTRIES[code]["name"]}
+        cache[code] = country  # en simulation : une seule ligne « A CRÉER » pour le pays
         line6 = " ".join(x for x in (addr.get("zip", ""), addr["city"]) if x)
         full = " ".join(x for x in (addr.get("street", ""), line6, country.get("name", "")) if x)
         address = self.create("com.axelor.apps.base.db.Address", {
