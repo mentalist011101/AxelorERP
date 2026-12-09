@@ -228,7 +228,6 @@
         "dlec_gerant",
         "dlec_vendeur",
         "dlec_caisse",
-        "dlec_magasinier",
         "dlec_livreur",
         "dlec_compta"
       ]
