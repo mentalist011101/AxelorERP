@@ -97,6 +97,21 @@
         "maxPurchasePrice",
         "amountInvoiced"
       ]
+    },
+    {
+      "name": "dlec-cacher-montants-commande-achat",
+      "object": "com.axelor.apps.purchase.db.PurchaseOrder",
+      "fields": [
+        "exTaxTotal",
+        "taxTotal",
+        "inTaxTotal",
+        "companyExTaxTotal",
+        "amountInvoiced",
+        "advanceTotal",
+        "amountToBeSpreadOverTheTimetable",
+        "gapAmt",
+        "unassignedAmt"
+      ]
     }
   ],
   "roles": [
@@ -106,7 +121,8 @@
         "dlec-cacher-cout-article",
         "dlec-cacher-marge-commande",
         "dlec-cacher-marge-ligne",
-        "dlec-cacher-prix-ligne-achat"
+        "dlec-cacher-prix-ligne-achat",
+        "dlec-cacher-montants-commande-achat"
       ],
       "groups": [
         "dlec_vendeur",
