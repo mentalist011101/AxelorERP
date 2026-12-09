@@ -188,15 +188,21 @@ class Axelor:
                 self.log.append(("INCHANGÉ", "com.axelor.apps.base.db.Address", label))
                 return
             owner = {**owner, "version": cur[0]["version"] if cur else 0}
-        country = self.find_one("com.axelor.apps.base.db.Country", "alpha2Code", addr.get("country", "CM"),
-                                fields=["id", "name"])
+        code = addr.get("country", "CM")
+        country = self.find_one("com.axelor.apps.base.db.Country", "alpha2Code", code, fields=["id", "name"])
         if not country:
-            raise AxelorError(f"Pays {addr.get('country')} introuvable")
+            # une installation sans données de démonstration n'a que quelques pays
+            if code not in COUNTRIES:
+                raise AxelorError(f"Pays {code} introuvable et absent de COUNTRIES (axelor_api.py)")
+            country = self.create("com.axelor.apps.base.db.Country", {"alpha2Code": code, **COUNTRIES[code]})
+            self.log.append(("A CRÉER (dry-run)" if self.dry_run else "CRÉÉ", "com.axelor.apps.base.db.Country",
+                             COUNTRIES[code]["name"]))
+            country = {**country, "name": COUNTRIES[code]["name"]}
         line6 = " ".join(x for x in (addr.get("zip", ""), addr["city"]) if x)
         full = " ".join(x for x in (addr.get("street", ""), line6, country.get("name", "")) if x)
         address = self.create("com.axelor.apps.base.db.Address", {
             "addressL4": addr.get("street", ""), "addressL6": line6, "townName": addr["city"],
-            "zip": addr.get("zip", ""), "country": {"id": country["id"]},
+            "zip": addr.get("zip", ""), "country": {"id": country.get("id")},
             "fullName": full, "formattedFullName": full.replace(" " + country.get("name", ""), "\n" + country.get("name", "")),
         })
         if not self.dry_run:
@@ -207,6 +213,12 @@ class Axelor:
             self.update(owner_model, owner["id"], owner["version"], {field: {"id": address["id"]}})
         self.log.append(("A CRÉER (dry-run)" if self.dry_run else "CRÉÉE", "com.axelor.apps.base.db.Address",
                          f"{label} : {full}"))
+
+# Pays créés au besoin (codes ISO 3166)
+COUNTRIES = {
+    "CM": {"name": "CAMEROUN", "alpha3Code": "CMR", "numericCode": "120", "phonePrefix": "+237"},
+}
+
 
 def norm(value):
     """Compare sans tenir compte des espaces en trop ni de la casse."""
