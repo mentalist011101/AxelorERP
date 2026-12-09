@@ -15,7 +15,33 @@ Site statique qui présente le catalogue de DLEC (tiré de l'ERP Axelor) et fait
 | `app/` | Le site (créé par l'agent) |
 | `docs/` | Inspiration, critiques, validation, crédits des images (créés par les agents) |
 
-Les quatre sous-agents sont dans `/.claude/agents/site-*.md`. Déploiement : GitHub Pages via `/.github/workflows/site-web-pages.yml` (https://mentalist011101.github.io/AxelorERP/), ou Render en repli via `/render.yaml`.
+Les quatre sous-agents sont dans `/.claude/agents/site-*.md`. Déploiement : Vercel (import Git, voir plus bas), GitHub Pages via `/.github/workflows/site-web-pages.yml` (https://mentalist011101.github.io/AxelorERP/), ou Render via `/render.yaml`.
+
+## Déployer sur Vercel
+
+Le déploiement se fait depuis le navigateur, sans la CLI Vercel. La configuration est dans
+`app/vercel.json` (site statique Vite, sortie `dist`, adresses sans `.html`).
+
+1. Sur vercel.com : **Add New… → Project**, puis **Import** du dépôt GitHub `AxelorERP`
+   (autoriser l'application Vercel sur ce dépôt si elle le demande).
+2. **Root Directory** : `site_web/app`. Laisser cochée l'option qui inclut les fichiers situés
+   hors de ce dossier (*Include files outside the root directory in the Build Step*, active par
+   défaut) : le build lit `site_web/data/` et `site_web/config/`.
+3. **Framework Preset** : Vite (détecté ; les commandes viennent de `vercel.json`).
+   Ne pas définir `VITE_BASE` : sur Vercel, le site est servi à la racine (`/`).
+4. **Environment Variables** : `SITE_URL` = l'adresse Vercel du site, par exemple
+   `https://dlec.vercel.app/`. Elle sert à l'image d'aperçu WhatsApp (`og:image`) et au sitemap.
+   Au premier import, l'adresse n'est pas encore connue : déployer une fois, copier l'adresse
+   attribuée, ajouter `SITE_URL`, puis **Redeploy**.
+5. Après la création : **Production Branch** = `site-web` (dans **Settings → Git**, ou
+   **Settings → Environments → Production → Branch Tracking** selon l'interface), puis redéployer la
+   dernière version de `site-web` (onglet **Deployments**). Chaque push sur `site-web` redéploie
+   ensuite le site ; les autres branches et les pull requests reçoivent une adresse d'aperçu.
+
+Routage : Vercel sert d'abord les fichiers du build ; `cleanUrls` fait répondre `/catalogue` et
+`/article/VEL-001` par `catalogue.html` et `article/VEL-001.html` (titre et aperçu propres à
+chaque page) ; toute autre adresse est réécrite vers `/index.html`, qui affiche la page
+« Page introuvable » du site.
 
 ## Démarrer (binôme)
 
