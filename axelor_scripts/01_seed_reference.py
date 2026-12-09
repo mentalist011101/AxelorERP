@@ -51,12 +51,18 @@ def seed(ax, data, only):
             cats[c["code"]] = ax.upsert_by_name(M["category"], dict(c))
 
     if "locations" in only:
+        loc_address = data.get("partner_defaults", {}).get("address")
         for loc in data["locations"]:
-            ax.upsert_by_name(M["location"], {
+            rec = ax.upsert_by_name(M["location"], {
                 "name": loc["name"],
                 "typeSelect": SELECT["location_internal"],
                 "company": ref(company),
             })
+            # AOS (SaleOrderServiceSupplychainImpl.isIncotermRequired) exige un Incoterm à la confirmation
+            # dès que le pays de livraison diffère du pays de l'adresse de l'emplacement : sans adresse,
+            # l'emplacement n'a pas de pays et chaque vente locale demande un Incoterm.
+            if loc_address:
+                ax.ensure_address(M["location"], {**rec, "name": loc["name"]}, loc_address, partner=False)
 
     if "partners" in only:
         # Valeurs par défaut reprises par les devis et factures : sans devise, un devis ne s'enregistre pas.
