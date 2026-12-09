@@ -16,7 +16,7 @@ AVANT le premier --apply : vérifier FIELDS et SELECT avec --discover.
 import argparse
 import json
 import os
-from datetime import datetime
+from datetime import date, datetime
 
 from axelor_api import Axelor, AxelorError, ref
 
