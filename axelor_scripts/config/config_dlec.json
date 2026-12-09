@@ -1366,7 +1366,37 @@
     "product_family_by_prefix": {
       "SRV-": "SERV",
       "*": "MARCH"
-    }
+    },
+    "invoice_note_types": [
+      {
+        "code": "AAB",
+        "name": "Conditions d'escompte"
+      },
+      {
+        "code": "AAI",
+        "name": "Informations générales"
+      },
+      {
+        "code": "ABL",
+        "name": "Mentions légales du vendeur"
+      },
+      {
+        "code": "PMD",
+        "name": "Indemnité forfaitaire de recouvrement"
+      },
+      {
+        "code": "PMT",
+        "name": "Pénalités de retard"
+      },
+      {
+        "code": "REG",
+        "name": "Forme juridique et capital"
+      },
+      {
+        "code": "SUR",
+        "name": "Remarques du fournisseur"
+      }
+    ]
   },
   "app_configs": {
     "_note": "Réglages globaux des applications (Application Config). Vente au comptoir : BL créé à la confirmation, facture depuis la commande ; même logique côté achats.",

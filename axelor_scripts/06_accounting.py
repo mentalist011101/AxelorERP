@@ -111,6 +111,53 @@ def install_chart(ax, cfg, company):
                               "(docker compose logs app --since 10m | grep -iE 'import|error|exception').")
 
 
+TYPE_PAYMENT = 3
+
+
+def payment_accounts(ax, cfg, company):
+    """Contrôle : une seule ligne de gestion comptable par mode de paiement et par société.
+
+    Axelor lit la première ligne trouvée ; une ligne vide (sans journal ni compte de trésorerie),
+    souvent créée à la main avec le mode de paiement, masque celle du plan SYSCOHADA et le paiement
+    échoue (« You must configure a journal for the company … and a payment mode … »).
+    - les lignes vides en double sont supprimées (décision de Luciano du 09/12) ;
+    - s'il reste plusieurs lignes renseignées pour un même mode, le script s'arrête : à trancher à la main.
+    """
+    rows, _ = by_company(ax, M["acc_mgmt"], company["id"],
+                         [{"fieldName": "typeSelect", "operator": "=", "value": TYPE_PAYMENT}],
+                         fields=["id", "version", "paymentMode", "journal", "cashAccount", "importId"], limit=500)
+    by_mode = {}
+    for r in rows:
+        if r.get("paymentMode"):
+            by_mode.setdefault(r["paymentMode"]["id"], []).append(r)
+    conflicts = []
+    for lines in by_mode.values():
+        code = lines[0]["paymentMode"].get("code") or lines[0]["paymentMode"].get("name")
+        if len(lines) == 1:
+            ax.log.append(("VÉRIFIÉ (une ligne)", M["acc_mgmt"], f"mode {code}"))
+            continue
+        empty = [l for l in lines if not l.get("journal") and not l.get("cashAccount")]
+        filled = [l for l in lines if l not in empty]
+        if filled:
+            for l in empty:
+                ax.delete(M["acc_mgmt"], l["id"])
+                ax.log.append(("A SUPPRIMER (dry-run) ligne vide en double" if ax.dry_run else "SUPPRIMÉE (ligne vide en double)",
+                               M["acc_mgmt"], f"mode {code} #{l['id']}"))
+        if len(filled) > 1:
+            conflicts.append(f"{code} : {len(filled)} lignes renseignées (#{', #'.join(str(l['id']) for l in filled)})")
+    if conflicts:
+        raise AxelorError("Plusieurs lignes de gestion comptable pour un même mode de paiement et la société "
+                          f"{company['name']} — à corriger avant tout paiement : " + " ; ".join(conflicts))
+
+
+def invoice_note_types(ax, cfg):
+    """Types de notes de facture (codes UNTDID 4451) que la ventilation cherche par leur code
+    (InvoiceNoteCreationHelper) ; absents d'une base sans données de démonstration."""
+    for t in cfg["accounting"].get("invoice_note_types", []):
+        ax.upsert_by_name("com.axelor.apps.account.db.InvoiceNoteType", {"code": t["code"], "name": t["name"]},
+                          name_field="code")
+
+
 def find_account(ax, cid, code):
     rows, _ = by_company(ax, M["account"], cid, [{"fieldName": "code", "operator": "=", "value": code}],
                          fields=["id", "code"])
@@ -218,6 +265,9 @@ def main():
         else:
             if "chart" in only:
                 install_chart(ax, cfg, company)
+                if not (ax.dry_run and counts(ax, company["id"])["account"] == 0):
+                    payment_accounts(ax, cfg, company)  # contrôle bloquant
+                invoice_note_types(ax, cfg)
             if "families" in only:
                 families(ax, cfg, company)
     except AxelorError as e:

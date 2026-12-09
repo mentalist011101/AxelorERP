@@ -142,6 +142,14 @@ class Axelor:
         js = self._check(self._call("POST", f"{self.base}/ws/rest/{model}/{record_id}", False, json=payload))
         return js["data"][0]
 
+    def delete(self, model, record_id):
+        """Supprime un enregistrement (DELETE /ws/rest/<modèle>/<id>). Réservé aux nettoyages décidés
+        explicitement (par exemple une ligne comptable vide en double)."""
+        if self.dry_run:
+            return {"id": record_id, "_dry_run": True}
+        js = self._check(self._call("DELETE", f"{self.base}/ws/rest/{model}/{record_id}", False))
+        return (js.get("data") or [{}])[0]
+
     def get_or_create(self, model, key_field, data):
         key = data[key_field]
         found = self.find_one(model, key_field, key, fields=["id", "version", key_field])
