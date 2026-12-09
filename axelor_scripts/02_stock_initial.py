@@ -112,6 +112,9 @@ def prepare(ax, data):
                 FIELDS["inv_company"]: ref(company),
                 FIELDS["inv_type"]: SELECT["inv_type_annual"],
                 FIELDS["inv_status"]: 1,  # Brouillon (sinon 0, valeur hors liste)
+                # obligatoires pour « Planifier » : l'inventaire initial se fait le jour même
+                "plannedStartDateT": f"{date.today():%Y-%m-%d}T08:00:00Z",
+                "plannedEndDateT": f"{date.today():%Y-%m-%d}T18:00:00Z",
             })
             ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["inventory"], inv["description"]))
             done = set()
