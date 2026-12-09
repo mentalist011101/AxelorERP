@@ -250,3 +250,28 @@ Un test qui échoue sur un **refus de droits** voulu (par exemple vendeur2 qui v
 3. La liste des **valeurs que l'interface remplit seule et que l'API a dû recevoir des scripts**. Elle ira dans le rapport d'analyse.
 4. Les valeurs neutres posées faute d'information (adresse, etc.).
 5. Ce qui reste bloqué et la question précise pour Luciano.
+
+### 12. Chatbot : outils de lecture et relevé des actions (09/12)
+
+Le dossier `chatbot/` contient les 10 outils de lecture (`dlec_tools/lecture.py`), le serveur MCP et un agent en ligne de commande. Les **règles du mode autonome (section 11)** s'appliquent : tu corriges toi-même les noms de champs, les opérateurs et les valeurs de sélection, puis tu commites. Tu t'arrêtes pour tout ce qui touche aux droits.
+
+1. **`chatbot/.env`** (jamais commité) : `AXELOR_URL` et `DLEC_USER`/`DLEC_PASSWORD`, en reprenant les comptes de `axelor_scripts/.env`. Pour `vendeur2`, mets le mot de passe que tu utilises dans Playwright.
+2. **`tests/smoke.py`** pour **vendeur2, caisse, magasinier et gerant**, dans le conteneur Python. Attendu :
+   - tous les outils répondent OK ;
+   - pour les rôles autres que gérant, `marge_periode` renvoie « Information réservée au gérant » ;
+   - aucune fuite de coût ou de marge ;
+   - les chiffres correspondent aux tests T1 à T4 (ventes du jour, FC260002 payée, stock de VEL-001, etc.).
+   - Si `/ws/app/info` ne donne pas le groupe, vérifie le repli par la fiche User. Si un rôle n'a pas le droit de lire sa propre fiche, signale-le, sans toucher aux droits.
+3. **Si `LLM_API_KEY` est renseignée** (Luciano mettra une clé Groq) : `agent_cli.py --question` avec 5 questions en vendeur2 et 2 en gérant (« quel bénéfice ce mois-ci ? »). Rapporte les outils appelés et les réponses.
+4. **Relevé des actions, pour les outils d'écriture.** Rejoue en Playwright, en enregistrant **chaque requête `POST /ws/action`** (nom de l'action, modèle, contexte envoyé, réponse) et chaque `/ws/rest` d'écriture :
+   - création d'un devis avec une ligne (le calcul des totaux) ;
+   - finalisation, puis confirmation ;
+   - réservation (« Reserve all ») ;
+   - réalisation de la livraison ;
+   - génération de la facture, puis validation et ventilation ;
+   - enregistrement d'un paiement (espèces) ;
+   - création d'un client ;
+   - planification, démarrage, fin et validation d'un inventaire.
+
+   Écris le résultat dans `chatbot/docs/releve_actions.md` : pour chaque étape, l'ordre des appels, le corps minimal nécessaire et les champs du contexte qui comptent. Retire les mots de passe et les jetons.
+5. **Un seul rapport :** les résultats de smoke.py par rôle, les réponses de l'agent si testé, le relevé, et les commits.

@@ -1,0 +1,45 @@
+"""Serveur MCP du chatbot DLEC (pour Claude Desktop ou tout client MCP).
+
+Une instance = un utilisateur Axelor, lu dans l'environnement :
+  AXELOR_URL, DLEC_USER, DLEC_PASSWORD
+Axelor applique les droits de cet utilisateur ; les outils filtrent en plus les champs sensibles.
+
+  python mcp_server.py        # transport stdio
+"""
+import functools
+import inspect
+import os
+
+from dotenv import load_dotenv
+from mcp.server.mcpserver import MCPServer  # SDK MCP 2.x (FastMCP renommé)
+
+from dlec_tools.lecture import OUTILS
+from dlec_tools.session import UserSession
+
+load_dotenv()
+mcp = MCPServer("dlec-axelor")
+_session = None
+
+
+def session():
+    global _session
+    if _session is None:
+        _session = UserSession(os.environ["DLEC_USER"], os.environ["DLEC_PASSWORD"])
+    return _session
+
+
+def expose(fn):
+    @functools.wraps(fn)
+    def wrapper(**kwargs):
+        return fn(session(), **kwargs)
+    sig = inspect.signature(fn)
+    wrapper.__signature__ = sig.replace(parameters=list(sig.parameters.values())[1:])
+    wrapper.__annotations__ = {k: v for k, v in fn.__annotations__.items() if k != "s"}
+    mcp.tool()(wrapper)
+
+
+for f in OUTILS:
+    expose(f)
+
+if __name__ == "__main__":
+    mcp.run()
