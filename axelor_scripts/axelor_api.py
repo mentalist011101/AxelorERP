@@ -22,6 +22,31 @@ class AxelorError(RuntimeError):
     pass
 
 
+LOCK_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".axelor.lock")
+
+
+def _exclusive_lock(wait_s=600):
+    """Un seul script à la fois avec la clé d'API : deux clients qui l'utilisent en même temps
+    provoquent des refus d'Axelor (« Error while committing the transaction », redirection ?error).
+    Le verrou est un fichier du dossier, donc partagé entre conteneurs qui montent ce dossier."""
+    try:
+        import fcntl
+    except ImportError:  # Windows : pas de verrou
+        return None
+    f = open(LOCK_PATH, "w")
+    start = time.time()
+    while True:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return f  # gardé ouvert jusqu'à la fin du processus
+        except BlockingIOError:
+            if time.time() - start > wait_s:
+                raise AxelorError("Un autre script utilise déjà la clé d'API depuis 10 min : arrêt.")
+            if int(time.time() - start) % 30 == 0:
+                print("… un autre script utilise la clé d'API, attente", file=sys.stderr)
+            time.sleep(1)
+
+
 class Axelor:
     def __init__(self, base_url=None, api_key=None, dry_run=True, timeout=30):
         self.base = (base_url or os.environ.get("AXELOR_URL", "http://localhost:8080")).rstrip("/")
@@ -37,6 +62,7 @@ class Axelor:
         self.dry_run = dry_run
         self.timeout = timeout
         self.log = []  # (action, modèle, clé)
+        self._lock = _exclusive_lock()
 
     # ---------- bas niveau ----------
     def _check(self, r):
