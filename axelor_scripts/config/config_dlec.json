@@ -1256,9 +1256,24 @@
       "DLEC - Fournisseurs",
       "DLEC - Inventaire"
     ],
-    "sale": {},
-    "purchase": {},
-    "supplychain": {},
+    "sale": {
+      "saleOrderPrintTemplate": {
+        "printing_template": "SaleOrder PDF"
+      }
+    },
+    "purchase": {
+      "purchaseOrderPrintTemplate": {
+        "printing_template": "PurchaseOrder"
+      }
+    },
+    "supplychain": {
+      "declarationOfExchGoodsPrintTemplate": {
+        "printing_template": "DeclarationOfExchangesOfGoods"
+      },
+      "declarationOfExchServicesPrintTemplate": {
+        "printing_template": "DeclarationOfServices"
+      }
+    },
     "stock": {
       "customerVirtualStockLocation": {
         "location": "DLEC - Clients"
@@ -1274,6 +1289,32 @@
       },
       "pickupDefaultStockLocation": {
         "location": "Boutique"
+      },
+      "conformityCertificatePrintTemplate": {
+        "printing_template": "ConformityCertificate"
+      },
+      "inventoryPrintTemplate": {
+        "printing_template": "Inventory PDF"
+      },
+      "stockLocationPrintTemplate": {
+        "printing_template": "StockLocation PDF"
+      },
+      "pickingStockMovePrintTemplate": {
+        "printing_template": "PickingStockMove"
+      }
+    },
+    "account": {
+      "invoicePrintTemplate": {
+        "printing_template": "Invoice PDF"
+      },
+      "saleInvoicesDetailsPrintTemplate": {
+        "printing_template": "SaleInvoicesDetails"
+      },
+      "purchaseInvoicesDetailsPrintTemplate": {
+        "printing_template": "PurchaseInvoicesDetails"
+      },
+      "chequeDepositSlipPrintTemplate": {
+        "printing_template": "ChequeDepositSlip"
       }
     }
   },

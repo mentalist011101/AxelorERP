@@ -36,7 +36,9 @@ M = {
     "stock": "com.axelor.apps.stock.db.StockConfig",
     "supplychain": "com.axelor.apps.supplychain.db.SupplyChainConfig",
 }
-ORDER = ["sale", "purchase", "stock", "supplychain"]
+# La configuration comptable vient de l'import SYSCOHADA ; on n'y écrit que les champs listés dans
+# module_configs.account (modèles d'impression : sans eux, la ventilation d'une facture échoue).
+ORDER = ["account", "sale", "purchase", "stock", "supplychain"]
 LOCATION_VIRTUAL = 3  # StockLocation.typeSelect : 1 interne, 2 externe, 3 virtuel (à confirmer par --discover)
 
 
@@ -57,19 +59,27 @@ def company_config(ax, model, company_id, fields=None):
 
 
 def resolve(ax, value, company, locations):
-    """Traduit les valeurs du JSON : {"location": "Réserve"} → référence vers l'emplacement."""
+    """Traduit les valeurs du JSON :
+    {"location": "Réserve"} → référence vers l'emplacement ;
+    {"printing_template": "Invoice PDF"} → référence vers le modèle d'impression (PrintingTemplate) de ce nom."""
     if isinstance(value, dict) and "location" in value:
         loc = locations.get(value["location"])
         if not loc:
             raise AxelorError(f"Emplacement « {value['location']} » introuvable pour {company['name']}")
         return ref(loc) or {"id": None, "_dry_run": value["location"]}
+    if isinstance(value, dict) and "printing_template" in value:
+        tpl = ax.find_one("com.axelor.apps.base.db.PrintingTemplate", "name", value["printing_template"],
+                          fields=["id", "name"])
+        if not tpl:
+            raise AxelorError(f"Modèle d'impression « {value['printing_template']} » introuvable")
+        return ref(tpl)
     return value
 
 
 def discover(ax, cfg, out):
     company = ax.find_one(M["company"], "name", cfg["company"], fields=["id", "name"])
     out += [f"Société : {company}", ""]
-    for key in ["account"] + ORDER + ["location"]:
+    for key in ORDER + ["location"]:
         model = M[key]
         try:
             fields = meta_fields(ax, model)
