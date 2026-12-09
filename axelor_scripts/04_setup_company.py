@@ -78,6 +78,25 @@ def attach(ax, grp, field, item, label):
     ax.log.append(("RATTACHÉ" if not ax.dry_run else "A RATTACHER (dry-run)", M["group"], label))
 
 
+def missing_rules(ax, mp_rec, mp):
+    """Ajoute à une MetaPermission existante les champs masqués ajoutés depuis dans la config
+    (upsert_by_name ne touche pas aux règles d'une fiche existante)."""
+    if not mp_rec.get("id"):
+        return  # créée à l'instant (ou à créer) avec toutes ses règles
+    rows, _ = ax.search("com.axelor.meta.db.MetaPermissionRule",
+                        [{"fieldName": "metaPermission.id", "operator": "=", "value": mp_rec["id"]}],
+                        fields=["id", FIELDS["rule_field"]], limit=500)
+    have = {r.get(FIELDS["rule_field"]) for r in rows}
+    for f in mp["fields"]:
+        if f in have:
+            continue
+        ax.create("com.axelor.meta.db.MetaPermissionRule", {
+            "metaPermission": ref(mp_rec), FIELDS["rule_field"]: f,
+            FIELDS["rule_read"]: False, FIELDS["rule_write"]: False, FIELDS["rule_export"]: False})
+        ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", "com.axelor.meta.db.MetaPermissionRule",
+                       f"{mp['name']} · {f}"))
+
+
 def detach(ax, grp, field, item, label):
     """Retire item de la liste field du groupe s'il y figure (la config est la référence)."""
     if not grp or not grp.get("id") or not item.get("id"):
@@ -158,12 +177,17 @@ def setup(ax, cfg, only):
                 M["meta_permission"],
                 {"name": mp["name"], "object": mp["object"], FIELDS["mp_rules"]: rules},
                 create_only=(FIELDS["mp_rules"],))
+            missing_rules(ax, perms[mp["name"]], mp)
 
     if "roles" in only:
         for r in cfg["roles"]:
+            wanted = [ref(perms[n]) for n in r["meta_permissions"] if ref(perms.get(n))]
+            new = [n for n in r["meta_permissions"] if perms.get(n) and not perms[n].get("id")]
+            if new:  # dry-run : permissions pas encore créées, donc sans id ; le rôle les recevra à l'écriture
+                ax.log.append(("A RATTACHER (dry-run)", M["role"], f"{r['name']} ← {', '.join(new)}"))
             role = ax.upsert_by_name(M["role"], {
                 "name": r["name"],
-                FIELDS["role_meta_permissions"]: [ref(perms[n]) for n in r["meta_permissions"] if ref(perms.get(n))],
+                FIELDS["role_meta_permissions"]: wanted,
             })
             # rattacher le rôle aux groupes concernés, sans retirer leurs autres rôles
             for code in r["groups"]:

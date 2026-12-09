@@ -56,7 +56,8 @@
       "fields": [
         "purchasePrice",
         "costPrice",
-        "lastPurchasePrice"
+        "lastPurchasePrice",
+        "avgPrice"
       ]
     },
     {
@@ -130,6 +131,57 @@
         "companyPurchasePrice",
         "wapPrice"
       ]
+    },
+    {
+      "name": "dlec-cacher-cout-moyen-emplacement",
+      "object": "com.axelor.apps.stock.db.StockLocationLine",
+      "fields": [
+        "avgPrice"
+      ]
+    },
+    {
+      "name": "dlec-cacher-historique-pmp",
+      "object": "com.axelor.apps.stock.db.StockLocationLineHistory",
+      "fields": [
+        "wap",
+        "costPrice",
+        "purchasePrice"
+      ]
+    },
+    {
+      "name": "dlec-cacher-cout-article-societe",
+      "object": "com.axelor.apps.base.db.ProductCompany",
+      "fields": [
+        "avgPrice",
+        "costPrice",
+        "purchasePrice",
+        "lastPurchasePrice",
+        "lastProductionPrice"
+      ]
+    },
+    {
+      "name": "dlec-cacher-valeur-emplacement",
+      "object": "com.axelor.apps.stock.db.StockLocation",
+      "fields": [
+        "stockLocationValue"
+      ]
+    },
+    {
+      "name": "dlec-cacher-valeur-inventaire",
+      "object": "com.axelor.apps.stock.db.InventoryLine",
+      "fields": [
+        "price",
+        "gapValue",
+        "realValue"
+      ]
+    },
+    {
+      "name": "dlec-cacher-valeur-historique-stock",
+      "object": "com.axelor.apps.stock.db.StockHistoryLine",
+      "fields": [
+        "priceIncStockMovePeriod",
+        "priceOutStockMovePeriod"
+      ]
     }
   ],
   "roles": [
@@ -142,7 +194,13 @@
         "dlec-cacher-prix-ligne-achat",
         "dlec-cacher-montants-commande-achat",
         "dlec-cacher-montant-mouvement-stock",
-        "dlec-cacher-prix-ligne-mouvement-stock"
+        "dlec-cacher-prix-ligne-mouvement-stock",
+        "dlec-cacher-cout-moyen-emplacement",
+        "dlec-cacher-historique-pmp",
+        "dlec-cacher-cout-article-societe",
+        "dlec-cacher-valeur-emplacement",
+        "dlec-cacher-valeur-inventaire",
+        "dlec-cacher-valeur-historique-stock"
       ],
       "groups": [
         "dlec_vendeur",
