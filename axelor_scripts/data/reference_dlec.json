@@ -43,6 +43,13 @@
       "name": "Boutique"
     }
   ],
+  "payment_conditions": [
+    {
+      "code": "IMM",
+      "name": "Paiement immédiat",
+      "days": 0
+    }
+  ],
   "partner_defaults": {
     "_note": "Codes cherchés dans Axelor ; un code absent est signalé et laissé vide.",
     "currency": "XAF",

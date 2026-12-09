@@ -1301,5 +1301,17 @@
       "SRV-": "SERV",
       "*": "MARCH"
     }
+  },
+  "app_configs": {
+    "_note": "Réglages globaux des applications (Application Config). Vente au comptoir : BL créé à la confirmation, facture depuis la commande ; même logique côté achats.",
+    "com.axelor.studio.db.AppSupplychain": {
+      "custStockMoveMgtOnSO": true,
+      "customerStockMoveGenerationAuto": true,
+      "supplStockMoveMgtOnPO": true,
+      "supplierStockMoveGenerationAuto": true,
+      "generateInvoiceFromSaleOrder": true,
+      "generateInvoiceFromPurchaseOrder": true,
+      "generateInvoiceFromStockMove": false
+    }
   }
 }

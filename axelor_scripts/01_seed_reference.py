@@ -73,6 +73,13 @@ def seed(ax, data, only):
                 ax.log.append(("ATTENTION introuvable, non renseigné", model, code))
             return ref(row) if row else None
 
+        for pc in data.get("payment_conditions", []):  # la table est vide sur une base neuve
+            ax.upsert_by_name(M["payment_condition"], {
+                "code": pc["code"], "name": pc["name"], "isFree": False,
+                "paymentConditionLineList": [{"sequence": 0, "typeSelect": 1, "periodTypeSelect": 1,
+                                              "paymentTime": pc.get("days", 0), "paymentPercentage": 100,
+                                              "isFree": False, "isHoldback": False}],
+            }, name_field="code", create_only=("paymentConditionLineList",))
         pm_in = optional(M["payment_mode"], d.get("in_payment_mode"))
         pm_out = optional(M["payment_mode"], d.get("out_payment_mode"))
         cond = optional(M["payment_condition"], d.get("payment_condition"))

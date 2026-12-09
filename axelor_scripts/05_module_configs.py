@@ -134,7 +134,27 @@ def setup(ax, cfg):
         label = "A METTRE À JOUR (dry-run)" if ax.dry_run else "MISE À JOUR"
         ax.log.append((f"{label} [{', '.join(diff)}]", M[key], company["name"]))
 
-    # 4. Comptabilité : vérification seulement
+    # 4. Réglages des applications (fiches uniques, communes à toutes les sociétés)
+    for model, wanted in cfg.get("app_configs", {}).items():
+        if model.startswith("_"):
+            continue
+        meta = meta_fields(ax, model)
+        unknown = [f for f in wanted if f not in meta]
+        if unknown:
+            raise AxelorError(f"{model} : champs inconnus {unknown}")
+        rows, _ = ax.search(model, fields=["id", "version", *wanted], limit=2)
+        if len(rows) != 1:
+            raise AxelorError(f"{model} : {len(rows)} fiche(s) au lieu d'une (application installée ?)")
+        diff = {f: v for f, v in wanted.items() if not _same(rows[0].get(f), v)}
+        name = model.rsplit(".", 1)[-1]
+        if not diff:
+            ax.log.append(("INCHANGÉE", model, name))
+            continue
+        ax.update(model, rows[0]["id"], rows[0]["version"], diff)
+        label = "A METTRE À JOUR (dry-run)" if ax.dry_run else "MISE À JOUR"
+        ax.log.append((f"{label} [{', '.join(diff)}]", model, name))
+
+    # 5. Comptabilité : vérification seulement
     acc = company_config(ax, M["account"], cid)
     ax.log.append(("VÉRIFIÉE" if acc else "MANQUANTE (import SYSCOHADA à faire)", M["account"], company["name"]))
 
