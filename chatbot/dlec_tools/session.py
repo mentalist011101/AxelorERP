@@ -48,9 +48,16 @@ class UserSession:
         return {"X-CSRF-Token": token} if token else {}
 
     def _load_identity(self):
-        info = self._raw("GET", "/ws/app/info")
+        # Axelor 8 : /ws/public/app/info renvoie, avec une session ouverte, {"user": {"login", "name",
+        # "group": "<code>", …}}. (/ws/app/info n'existe plus : HTTP 404.)
+        try:
+            info = self._raw("GET", "/ws/public/app/info")
+        except AxelorError:
+            info = {}
         data = info.get("data", info) if isinstance(info, dict) else {}
-        user = data.get("user") if isinstance(data, dict) and isinstance(data.get("user"), dict) else data
+        if isinstance(info, dict) and isinstance(info.get("user"), dict):
+            data = info
+        user = data.get("user") if isinstance(data, dict) and isinstance(data.get("user"), dict) else {}
         login = (user or {}).get("login") or self.username
         group = (user or {}).get("group")
         group_code = group.get("code") if isinstance(group, dict) else group
