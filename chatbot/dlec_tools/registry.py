@@ -13,9 +13,13 @@ def _params(fn):
     sig = inspect.signature(fn)
     props, required = {}, []
     for name, p in list(sig.parameters.items())[1:]:  # le premier paramètre est la session
-        props[name] = {"type": TYPES.get(p.annotation, "string")}
+        typ = TYPES.get(p.annotation, "string")
         if p.default is inspect.Parameter.empty:
+            props[name] = {"type": typ}
             required.append(name)
+        else:
+            # facultatif : les modèles envoient souvent null ; Groq refuse l'appel si le schéma l'interdit
+            props[name] = {"type": [typ, "null"]}
     return {"type": "object", "properties": props, "required": required}
 
 
@@ -32,6 +36,7 @@ def call(session, name, arguments, outils=LECTURE):
         return json.dumps({"erreur": f"outil inconnu : {name}"}, ensure_ascii=False)
     try:
         args = json.loads(arguments) if isinstance(arguments, str) else (arguments or {})
+        args = {k: v for k, v in (args or {}).items() if v is not None}  # null → valeur par défaut de l'outil
         return json.dumps(fn(session, **args), ensure_ascii=False, default=str)
     except AxelorError as e:
         return json.dumps({"erreur": str(e)}, ensure_ascii=False)
