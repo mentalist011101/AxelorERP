@@ -1287,6 +1287,9 @@
       "receiptDefaultStockLocation": {
         "location": "Réserve"
       },
+      "qualityControlDefaultStockLocation": {
+        "location": "Réserve"
+      },
       "pickupDefaultStockLocation": {
         "location": "Boutique"
       },
