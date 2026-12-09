@@ -94,7 +94,9 @@ def seed(ax, data, only):
             if p["role"] == "client":
                 extra |= {k: v for k, v in (("inPaymentMode", pm_in), ("paymentCondition", cond)) if v}
             if p["role"] == "fournisseur":
-                extra |= {k: v for k, v in (("outPaymentMode", pm_out), ("paymentCondition", cond)) if v}
+                # Côté achats, AOS lit outPaymentCondition (« condition de paiement sortant ») ;
+                # paymentCondition est la condition « entrant », celle des ventes.
+                extra |= {k: v for k, v in (("outPaymentMode", pm_out), ("outPaymentCondition", cond)) if v}
             rec = ax.upsert_by_name(M["partner"], {**extra, 
                 "name": p["name"],
                 "partnerTypeSelect": SELECT["partner_company"],
