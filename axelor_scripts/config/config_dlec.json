@@ -1,6 +1,7 @@
 {
   "company": "DLEC TEST",
   "company_code": "DLEC",
+  "company_partner": "DLEC COMPANY SARL",
   "currency_code": "XAF",
   "payment_modes": [
     {

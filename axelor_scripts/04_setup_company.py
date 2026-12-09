@@ -29,6 +29,7 @@ from axelor_api import Axelor, AxelorError, ref
 M = {
     "company": "com.axelor.apps.base.db.Company",
     "currency": "com.axelor.apps.base.db.Currency",
+    "partner": "com.axelor.apps.base.db.Partner",
     "account_config": "com.axelor.apps.account.db.AccountConfig",
     "payment_mode": "com.axelor.apps.account.db.PaymentMode",
     "group": "com.axelor.auth.db.Group",
@@ -93,6 +94,20 @@ def setup(ax, cfg, only):
         ax.log.append(("EXISTE", M["company"], cfg["company"]))
     if not company:
         raise AxelorError(f"Société « {cfg['company']} » introuvable (ajouter --only company,... pour la créer).")
+    if "company" in only and cfg.get("company_partner"):
+        # Fiche partenaire de la société elle-même (en-têtes, régime de TVA) : absente sur une base neuve.
+        cur = ax.find_one(M["currency"], "code", cfg["currency_code"], fields=["id", "code"])
+        partner = ax.upsert_by_name(M["partner"], {
+            "name": cfg["company_partner"], "partnerTypeSelect": 1,
+            "companySet": [{"id": company["id"]}], "currency": ref(cur),
+        })
+        full = ax.find_one(M["company"], "name", cfg["company"], fields=["id", "version", "partner"]) or {}
+        if partner.get("id") and (full.get("partner") or {}).get("id") == partner["id"]:
+            ax.log.append(("INCHANGÉ", M["company"], "partenaire de la société"))
+        else:
+            ax.update(M["company"], company["id"], full.get("version", 0), {"partner": ref(partner) or {"id": None}})
+            ax.log.append(("A RATTACHER (dry-run)" if ax.dry_run else "RATTACHÉ", M["company"],
+                           f"partenaire {cfg['company_partner']}"))
     acc, _ = ax.search(M["account_config"], [{"fieldName": "company.id", "operator": "=", "value": company["id"]}],
                        limit=1)
     ax.log.append(("VÉRIFIÉ" if acc else "MANQUANTE (à faire dans l'interface)",
