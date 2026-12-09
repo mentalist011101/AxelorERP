@@ -41,6 +41,7 @@ FIELDS = {
     "line_unit": "unit",
     "line_real_qty": "realQty",
     "line_current_qty": "currentQty",
+    "line_price": "price",
 }
 SELECT = {
     "inv_type_annual": 1,   # « Annuel » : à confirmer
@@ -123,7 +124,7 @@ def prepare(ax, data):
             if code in done:
                 ax.log.append(("LIGNE EXISTE", M["line"], f"{inv['location']} · {code}"))
                 continue
-            prod = ax.find_one(M["product"], "code", code, fields=["id", "code", "unit"])
+            prod = ax.find_one(M["product"], "code", code, fields=["id", "code", "unit", "purchasePrice"])
             if not prod:
                 raise AxelorError(f"Article de code {code} introuvable")
             line = {
@@ -133,9 +134,12 @@ def prepare(ax, data):
                 FIELDS["line_unit"]: prod.get("unit"),
                 FIELDS["line_current_qty"]: 0,
                 FIELDS["line_real_qty"]: qty,
+                # valorise le stock de départ : sans prix, le PMP part de 0 et la marge des premières ventes aussi
+                # (prix d'achat fictifs dans data/reference_dlec.json tant que DLEC n'a pas donné les vrais)
+                FIELDS["line_price"]: prod.get("purchasePrice") or None,
             }
             ax.create(M["line"], {k: v for k, v in line.items() if v is not None})
-            ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["line"], f"{inv['location']} · {code} = {qty}"))
+            ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["line"], f"{inv['location']} · {code} = {qty} à {prod.get('purchasePrice')}"))
 
 
 def main():

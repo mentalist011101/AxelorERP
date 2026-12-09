@@ -92,83 +92,95 @@
       "role": "transporteur"
     }
   ],
+  "_note_prix_achat": "purchasePrice des articles : prix FICTIFS de test, à remplacer par les vrais prix d'achat de DLEC. Ils valorisent le stock initial (prix des lignes d'inventaire) pour que le PMP et la marge ne partent pas de 0.",
   "products": [
     {
       "code": "VEL-001",
       "name": "Vélo adulte",
       "category": "VEL",
       "salePrice": 85000,
-      "purchasePrice": 55000
+      "purchasePrice": 55000,
+      "purchasePriceFictif": true
     },
     {
       "code": "VEL-002",
       "name": "Chaîne de vélo",
       "category": "VEL",
       "salePrice": 3500,
-      "purchasePrice": 1800
+      "purchasePrice": 1800,
+      "purchasePriceFictif": true
     },
     {
       "code": "GEM-001",
       "name": "Réfrigérateur 200 L",
       "category": "GEM",
       "salePrice": 185000,
-      "purchasePrice": 130000
+      "purchasePrice": 130000,
+      "purchasePriceFictif": true
     },
     {
       "code": "GEM-002",
       "name": "Réfrigérateur 300 L",
       "category": "GEM",
       "salePrice": 240000,
-      "purchasePrice": 170000
+      "purchasePrice": 170000,
+      "purchasePriceFictif": true
     },
     {
       "code": "GEM-003",
       "name": "Cuisinière 4 feux",
       "category": "GEM",
       "salePrice": 120000,
-      "purchasePrice": 85000
+      "purchasePrice": 85000,
+      "purchasePriceFictif": true
     },
     {
       "code": "ELE-001",
       "name": "Téléviseur 43 pouces",
       "category": "ELE",
       "salePrice": 160000,
-      "purchasePrice": 110000
+      "purchasePrice": 110000,
+      "purchasePriceFictif": true
     },
     {
       "code": "ELE-002",
       "name": "Enceinte Bluetooth",
       "category": "ELE",
       "salePrice": 15000,
-      "purchasePrice": 8000
+      "purchasePrice": 8000,
+      "purchasePriceFictif": true
     },
     {
       "code": "VAI-001",
       "name": "Marmite 10 L",
       "category": "VAI",
       "salePrice": 8000,
-      "purchasePrice": 5000
+      "purchasePrice": 5000,
+      "purchasePriceFictif": true
     },
     {
       "code": "VAI-002",
       "name": "Lot de 6 assiettes",
       "category": "VAI",
       "salePrice": 6000,
-      "purchasePrice": 3500
+      "purchasePrice": 3500,
+      "purchasePriceFictif": true
     },
     {
       "code": "MEU-001",
       "name": "Chaise",
       "category": "MEU",
       "salePrice": 12000,
-      "purchasePrice": 7000
+      "purchasePrice": 7000,
+      "purchasePriceFictif": true
     },
     {
       "code": "BEB-001",
       "name": "Poussette",
       "category": "BEB",
       "salePrice": 45000,
-      "purchasePrice": 28000
+      "purchasePrice": 28000,
+      "purchasePriceFictif": true
     }
   ],
   "services": [
