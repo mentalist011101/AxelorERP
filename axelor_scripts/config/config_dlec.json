@@ -112,6 +112,24 @@
         "gapAmt",
         "unassignedAmt"
       ]
+    },
+    {
+      "name": "dlec-cacher-montant-mouvement-stock",
+      "object": "com.axelor.apps.stock.db.StockMove",
+      "fields": [
+        "exTaxTotal"
+      ]
+    },
+    {
+      "name": "dlec-cacher-prix-ligne-mouvement-stock",
+      "object": "com.axelor.apps.stock.db.StockMoveLine",
+      "fields": [
+        "unitPriceUntaxed",
+        "unitPriceTaxed",
+        "companyUnitPriceUntaxed",
+        "companyPurchasePrice",
+        "wapPrice"
+      ]
     }
   ],
   "roles": [
@@ -122,7 +140,9 @@
         "dlec-cacher-marge-commande",
         "dlec-cacher-marge-ligne",
         "dlec-cacher-prix-ligne-achat",
-        "dlec-cacher-montants-commande-achat"
+        "dlec-cacher-montants-commande-achat",
+        "dlec-cacher-montant-mouvement-stock",
+        "dlec-cacher-prix-ligne-mouvement-stock"
       ],
       "groups": [
         "dlec_vendeur",
