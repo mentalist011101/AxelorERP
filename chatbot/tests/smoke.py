@@ -36,9 +36,13 @@ for name, args in CASES:
     data = json.loads(out)
     leak = s.role not in ("gerant", "admin") and any(k in out.lower() for k in ("marge_brute", "taux_marge"))
     status = "ERREUR" if "erreur" in data else "OK"
+    if status == "ERREUR" and "accès refusé par axelor" in data["erreur"].lower():
+        status = "REFUSÉ (droits du rôle)"  # séparation des rôles voulue (ex. magasinier sans comptabilité)
+    elif status == "ERREUR" and name == "marge_periode" and s.role not in ("gerant", "admin"):
+        status = "REFUSÉ (réservé au gérant)"
     if leak:
         status, failures = "FUITE", failures + 1
-    if status == "ERREUR" and not (name == "marge_periode" and s.role not in ("gerant", "admin")):
+    if status == "ERREUR":
         failures += 1
     print(f"## {name} {args} → {status}\n{json.dumps(data, ensure_ascii=False, indent=1)[:1500]}\n")
 print(f"\n{failures} problème(s)")
