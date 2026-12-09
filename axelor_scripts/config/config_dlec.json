@@ -2,6 +2,11 @@
   "company": "DLEC TEST",
   "company_code": "DLEC",
   "company_partner": "DLEC COMPANY SARL",
+  "company_address": {
+    "street": "",
+    "city": "Yaoundé",
+    "country": "CM"
+  },
   "currency_code": "XAF",
   "payment_modes": [
     {

@@ -176,6 +176,38 @@ class Axelor:
         return {**old, **diff, "id": old["id"]}
 
 
+    def ensure_address(self, owner_model, owner, addr, partner=True):
+        """Donne une adresse à un partenaire (adresse principale + adresse de facturation et livraison)
+        ou à une société. Ne remplace jamais une adresse existante."""
+        field = "mainAddress" if partner else "address"
+        label = f"{owner.get('name') or owner.get('id')}"
+        if owner.get("id"):
+            cur = self.search(owner_model, [{"fieldName": "id", "operator": "=", "value": owner["id"]}],
+                              fields=["id", "version", field], limit=1)[0]
+            if cur and cur[0].get(field):
+                self.log.append(("INCHANGÉ", "com.axelor.apps.base.db.Address", label))
+                return
+            owner = {**owner, "version": cur[0]["version"] if cur else 0}
+        country = self.find_one("com.axelor.apps.base.db.Country", "alpha2Code", addr.get("country", "CM"),
+                                fields=["id", "name"])
+        if not country:
+            raise AxelorError(f"Pays {addr.get('country')} introuvable")
+        line6 = " ".join(x for x in (addr.get("zip", ""), addr["city"]) if x)
+        full = " ".join(x for x in (addr.get("street", ""), line6, country.get("name", "")) if x)
+        address = self.create("com.axelor.apps.base.db.Address", {
+            "addressL4": addr.get("street", ""), "addressL6": line6, "townName": addr["city"],
+            "zip": addr.get("zip", ""), "country": {"id": country["id"]},
+            "fullName": full, "formattedFullName": full.replace(" " + country.get("name", ""), "\n" + country.get("name", "")),
+        })
+        if not self.dry_run:
+            if partner:
+                self.create("com.axelor.apps.base.db.PartnerAddress", {
+                    "partner": {"id": owner["id"]}, "address": {"id": address["id"]},
+                    "isInvoicingAddr": True, "isDeliveryAddr": True, "isDefaultAddr": True})
+            self.update(owner_model, owner["id"], owner["version"], {field: {"id": address["id"]}})
+        self.log.append(("A CRÉER (dry-run)" if self.dry_run else "CRÉÉE", "com.axelor.apps.base.db.Address",
+                         f"{label} : {full}"))
+
 def norm(value):
     """Compare sans tenir compte des espaces en trop ni de la casse."""
     return " ".join(str(value or "").split()).casefold()

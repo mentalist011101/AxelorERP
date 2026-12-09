@@ -89,7 +89,7 @@ def seed(ax, data, only):
                 extra |= {k: v for k, v in (("inPaymentMode", pm_in), ("paymentCondition", cond)) if v}
             if p["role"] == "fournisseur":
                 extra |= {k: v for k, v in (("outPaymentMode", pm_out), ("paymentCondition", cond)) if v}
-            ax.upsert_by_name(M["partner"], {**extra, 
+            rec = ax.upsert_by_name(M["partner"], {**extra, 
                 "name": p["name"],
                 "partnerTypeSelect": SELECT["partner_company"],
                 "isCustomer": p["role"] == "client",
@@ -98,6 +98,9 @@ def seed(ax, data, only):
                 # sans société, le partenaire n'est proposé dans aucun devis ni commande de la société
                 "companySet": [ref(company)],
             })
+            if p["role"] in ("client", "fournisseur") and d.get("address"):
+                # sans adresse de facturation, une facture ne peut pas être validée
+                ax.ensure_address(M["partner"], {**rec, "name": p["name"]}, d["address"])
 
     if "products" in only:
         unit = units.get(norm(data["default_unit"]))

@@ -108,6 +108,9 @@ def setup(ax, cfg, only):
             ax.update(M["company"], company["id"], full.get("version", 0), {"partner": ref(partner) or {"id": None}})
             ax.log.append(("A RATTACHER (dry-run)" if ax.dry_run else "RATTACHÉ", M["company"],
                            f"partenaire {cfg['company_partner']}"))
+        if cfg.get("company_address"):
+            ax.ensure_address(M["partner"], {**partner, "name": cfg["company_partner"]}, cfg["company_address"])
+            ax.ensure_address(M["company"], company, cfg["company_address"], partner=False)
     acc, _ = ax.search(M["account_config"], [{"fieldName": "company.id", "operator": "=", "value": company["id"]}],
                        limit=1)
     ax.log.append(("VÉRIFIÉ" if acc else "MANQUANTE (à faire dans l'interface)",

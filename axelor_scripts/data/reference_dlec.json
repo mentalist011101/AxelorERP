@@ -55,7 +55,12 @@
     "currency": "XAF",
     "in_payment_mode": "ESPECES",
     "out_payment_mode": "DEC_ESP",
-    "payment_condition": "IMM"
+    "payment_condition": "IMM",
+    "address": {
+      "street": "",
+      "city": "Yaoundé",
+      "country": "CM"
+    }
   },
   "partners": [
     {
