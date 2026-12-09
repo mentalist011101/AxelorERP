@@ -67,7 +67,10 @@ def check_connection():
     sys.path.insert(0, HERE)
     from axelor_api import Axelor, AxelorError
     try:
-        rows, total = Axelor().search("com.axelor.apps.base.db.Company", fields=["id", "name"], limit=20)
+        ax = Axelor()
+        rows, total = ax.search("com.axelor.apps.base.db.Company", fields=["id", "name"], limit=20)
+        if ax._lock:
+            ax._lock.close()  # libère le verrou : chaque étape le reprend dans son propre processus
     except (AxelorError, Exception) as e:  # noqa: BLE001 — message lisible pour l'administrateur
         print(f"{C['r']}Connexion impossible : {str(e)[:300]}{C['0']}")
         sys.exit(1)
