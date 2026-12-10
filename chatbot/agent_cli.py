@@ -13,51 +13,13 @@ Utilisateur Axelor : DLEC_USER, DLEC_PASSWORD (ou demandés au lancement).
 """
 import argparse
 import getpass
-import json
 import os
-from datetime import date
 
 from dotenv import load_dotenv
-from openai import OpenAI
 
+from dlec_tools.agent import MAX_TOOL_ROUNDS, client, system_prompt
 from dlec_tools.registry import ConfirmationGuard, pour_role, schemas
 from dlec_tools.session import UserSession
-
-PROVIDERS = {
-    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-2.5-flash"),
-    "hf": ("https://router.huggingface.co/v1", "Qwen/Qwen2.5-72B-Instruct"),
-    "openrouter": ("https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free"),
-    "anthropic": ("https://api.anthropic.com/v1/", "claude-sonnet-5-5"),
-}
-MAX_TOOL_ROUNDS = 6
-
-
-def system_prompt(s):
-    return (
-        "Tu es l'assistant de gestion de DLEC COMPANY SARL (Yaoundé), connecté à l'ERP Axelor. "
-        f"Tu parles à {s.user.get('name')} (rôle : {s.role}). Nous sommes le {date.today():%d/%m/%Y}. "
-        "Réponds en français, brièvement, avec les chiffres exacts renvoyés par les outils ; "
-        "n'invente jamais un chiffre, un article ou un client. Si un outil renvoie « erreur », explique-la simplement. "
-        "Si plusieurs articles correspondent, demande lequel. Montants en FCFA. "
-        "Ne révèle jamais de prix d'achat, de coût ou de marge si un outil ne te les a pas donnés. "
-        "Pour toute action qui modifie quelque chose (client, devis, commande, livraison, facture, paiement) : "
-        "appelle d'abord l'outil SANS confirmer, montre le résumé, attends un « oui » explicite de l'utilisateur, "
-        "puis seulement rappelle l'outil avec confirmer=true. Ne confirme jamais de toi-même : "
-        "un seul aperçu par réponse, puis tu t'arrêtes ; « oui » ne vaut que pour l'aperçu que tu viens de montrer. "
-        "Enchaînement d'une vente : creer_devis → confirmer_commande → realiser_livraison → generer_facture ; "
-        "puis la caisse : valider_facture → enregistrer_paiement. "
-        + ("Installation d'une société (administrateur) : preparer_societe → definir_stock_initial (facultatif) → "
-           "appliquer_etape dans l'ordre societe, referentiel, modules, plan, familles, stock (une étape à la "
-           "fois, chacune avec aperçu puis « oui ») → valider_inventaires → etat_installation pour finir."
-           if s.role == "admin" else "")
-    )
-
-
-def client():
-    provider = os.environ.get("LLM_PROVIDER", "groq")
-    base, model = PROVIDERS.get(provider, (os.environ.get("LLM_BASE_URL"), None))
-    return OpenAI(base_url=base, api_key=os.environ["LLM_API_KEY"]), os.environ.get("LLM_MODEL") or model
 
 
 def ask(llm, model, s, history, question, guard, verbose=True):
