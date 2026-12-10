@@ -1,11 +1,12 @@
 {
   "applications": {
-    "_note": "Applications installées par 00_install_apps.py (dépendances comprises : base, account, invoice, crm, sale, purchase, stock). Langue des données d'initialisation : en, comme la base sur laquelle les scripts ont été mis au point.",
-    "language": "en",
+    "_note": "Applications installées par 00_install_apps.py (dépendances comprises : base, account, invoice, crm, sale, purchase, stock). Langue des données d'initialisation (noms et préfixes des séquences par défaut, types de liens, types de rapports…) : fr. Elle ne joue qu'à l'installation ; la langue de l'écran est user_localization.",
+    "language": "fr",
     "install": ["supplychain"]
   },
   "company": "DLEC TEST",
   "company_code": "DLEC",
+  "user_localization": "fr_FR",
   "company_partner": "DLEC COMPANY SARL",
   "printing_settings": {
     "_note": "Mise en page des PDF (factures, devis). Valeurs de l'ancienne fiche « Impression Test » saisie à la main le 23/11 (tout à 0, police 8).",

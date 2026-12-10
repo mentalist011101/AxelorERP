@@ -27,7 +27,7 @@ import os
 import re
 from datetime import datetime
 
-from axelor_api import Axelor, AxelorError, ref
+from axelor_api import Axelor, AxelorError, _same, ref
 
 M = {
     "company": "com.axelor.apps.base.db.Company",
@@ -41,6 +41,7 @@ M = {
     "permission": "com.axelor.auth.db.Permission",
     "menu": "com.axelor.meta.db.MetaMenu",
     "user": "com.axelor.auth.db.User",
+    "localization": "com.axelor.apps.base.db.Localization",
     "email_account": "com.axelor.message.db.EmailAccount",
 }
 
@@ -273,6 +274,15 @@ def setup(ax, cfg, only):
         pwd = os.environ.get("DEFAULT_USER_PASSWORD")
         if not pwd:
             raise SystemExit("DEFAULT_USER_PASSWORD manquant dans .env (mot de passe provisoire des nouveaux comptes).")
+        # Langue de l'interface : celle de la fiche utilisateur (Localisation, ex. fr_FR). Sans elle, Axelor prend
+        # application.locale du serveur (en). « language » est la valeur que pose l'onchange du formulaire.
+        loc_code = cfg.get("user_localization")
+        loc = None
+        if loc_code:
+            loc = ax.find_one(M["localization"], "code", loc_code, fields=["id", "code"])
+            if not loc:
+                raise AxelorError(f"Localisation « {loc_code} » introuvable (application Base installée ?)")
+        lang = {"localization": ref(loc), "language": loc_code.replace("_", "-").lower()} if loc else {}
         for u in cfg["users"]:
             data = {
                 "code": u["code"],
@@ -280,6 +290,7 @@ def setup(ax, cfg, only):
                 FIELDS["user_group"]: ref(groups.get(u["group"])),
                 FIELDS["user_active_company"]: ref(company),
                 "blocked": bool(u.get("blocked", False)),  # Axelor bloque par défaut un compte créé par l'API
+                **lang,
             }
             if u.get("email"):
                 data["email"] = u["email"]
@@ -295,7 +306,6 @@ def setup(ax, cfg, only):
                 rows, _ = ax.search(M["user"], [{"fieldName": "id", "operator": "=", "value": existing["id"]}],
                                     fields=["id", "version"] + list(data), limit=1)
                 old = rows[0]
-                from axelor_api import _same
                 diff = {k: v for k, v in data.items() if not _same(old.get(k), v)}
                 if diff:
                     ax.update(M["user"], old["id"], old["version"], diff)
@@ -310,6 +320,16 @@ def setup(ax, cfg, only):
                 ax.create(M["user"], {**data, "password": known or pwd, FIELDS["user_force_pwd"]: not known})
                 ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["user"],
                                u["code"] + (" (mot de passe de .env)" if known else "")))
+
+        if lang:  # l'administrateur aussi, pour que tout l'écran soit dans la langue de DLEC
+            adm = ax.find_one(M["user"], "code", "admin", fields=["id", "version", "localization", "language"])
+            diff = {k: v for k, v in lang.items() if adm and not _same(adm.get(k), v)}
+            if diff:
+                ax.update(M["user"], adm["id"], adm["version"], diff)
+                ax.log.append(("A METTRE À JOUR (dry-run)" if ax.dry_run else "MIS À JOUR", M["user"],
+                               f"admin [{', '.join(diff)}]"))
+            elif adm:
+                ax.log.append(("INCHANGÉ", M["user"], "admin (langue)"))
 
     if "email_account" in only:
         ea = cfg.get("email_account")

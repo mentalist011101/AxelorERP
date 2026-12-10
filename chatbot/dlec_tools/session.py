@@ -88,7 +88,8 @@ class UserSession:
             js = r.json()
             if isinstance(js, dict) and js.get("status", 0) not in (0, None):
                 msg = (js.get("data") or {}).get("message") if isinstance(js.get("data"), dict) else None
-                if msg and "not authorized" in msg.lower():
+                # message traduit selon la langue de l'utilisateur (en : not authorized ; fr : pas autorisé)
+                if msg and any(t in msg.lower() for t in ("not authorized", "pas autoris")):
                     raise AxelorError("Accès refusé par Axelor : votre rôle n'a pas le droit de faire cela.")
                 raise AxelorError(f"Axelor a refusé : {msg or str(js)[:300]}")
             return js

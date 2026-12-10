@@ -51,7 +51,7 @@ def to_install(apps, code, seen=None):
 
 def setup(ax, cfg):
     conf = cfg.get("applications") or {}
-    wanted, language = conf.get("install", []), conf.get("language", "en")
+    wanted, language = conf.get("install", []), conf.get("language", "fr")
     apps = load_apps(ax)
     for code in wanted:
         todo = to_install(apps, code)

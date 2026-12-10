@@ -1,6 +1,7 @@
 {
   "company": "DLEC DEMO",
   "company_code": "DEMO",
+  "user_localization": "fr_FR",
   "company_partner": "DLEC DEMO",
   "printing_settings": {
     "_note": "Mise en page des PDF (factures, devis). Valeurs de l'ancienne fiche « Impression Test » saisie à la main le 23/11 (tout à 0, police 8).",
