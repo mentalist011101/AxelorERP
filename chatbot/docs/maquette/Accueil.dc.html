@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Assistant DLEC – accueil mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5B4BD6}a:hover{color:#3F31B0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; font-family: Inter, sans-serif; color: #15151A; display: flex; flex-direction: column; align-items: center; padding: 92px 28px 40px; gap: 36px">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.18; font-weight: 600; text-align: center; letter-spacing: -0.02em">Votre <span style="color: #6C5CE7">assistant</span> pour gérer la boutique</h1>
+<div style="position: relative; width: 240px; height: 260px; display: flex; align-items: center; justify-content: center">
+<div style="position: absolute; left: -6px; top: 6px; background: #fff; padding: 10px 16px; border-radius: 16px 16px 16px 4px; font-size: 15px; font-weight: 500; box-shadow: 0 6px 20px rgba(30,20,80,.08)">Bonjour !</div>
+<div style="width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle at 30% 28%, #FFD1E8 0%, #F27BC7 26%, #B65CF0 50%, #6C5CE7 72%, #FF9E57 100%); box-shadow: 0 30px 60px rgba(182,92,240,.35); display: flex; align-items: center; justify-content: center; gap: 26px">
+<div style="width: 22px; height: 34px; border-radius: 50% 50% 40% 40%; background: #fff; transform: rotate(-8deg)"></div>
+<div style="width: 22px; height: 34px; border-radius: 50% 50% 40% 40%; background: #fff; transform: rotate(8deg)"></div>
+</div>
+</div>
+<p style="margin: auto 0 0; font-size: 15px; line-height: 1.55; color: #5E5E6B; text-align: center">Stock, ventes, factures et encaissements : posez votre question comme à un collègue.</p>
+<a href="MobileHome.dc.html" style="width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 18px; border-radius: 999px; background: #fff; color: #15151A; text-decoration: none; font-size: 16px; font-weight: 600; box-shadow: 0 6px 20px rgba(30,20,80,.08)">Commencer<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15151A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

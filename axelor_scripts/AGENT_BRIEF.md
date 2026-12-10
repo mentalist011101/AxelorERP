@@ -331,3 +331,16 @@ Règles du mode autonome (section 11). Tu peux corriger les scripts et les outil
 3. **Contrôle :** une vente complète dans DLEC DEMO avec `tests/flux_vente.py`, en `vendeur2.demo` et `caisse.demo`, sur « Client comptoir DEMO ». Mets leurs mots de passe dans `.env` comme pour les autres comptes. Vérifie que la numérotation et le stock sont propres à DLEC DEMO, et que DLEC TEST est inchangé (stock VEL-001, dernier numéro DV).
 4. **Avec Groq, en admin**, sur un second profil (`code="DEMO2"`) : déroule l'installation en conversation. Vérifie que chaque `appliquer_etape` attend le « oui ».
 5. **Un seul rapport :** étapes OK ou KO, corrections, ce qui a été partagé entre les deux sociétés (articles, groupes…) et si c'est acceptable.
+
+### 15. Front du chatbot (10/12)
+
+Le brief complet est dans **`chatbot/docs/INSTRUCTIONS_FRONT.md`**, et la maquette validée dans `chatbot/docs/maquette/` (six pages `.dc.html`). Règles du mode autonome (section 11).
+
+Points clés :
+- deux thèmes ;
+- l'orbe comme avatar partout ;
+- icônes **Phosphor** et police **General Sans**, rien de « généré par IA » ;
+- les cartes sont construites par le serveur à partir des résultats d'outils ;
+- jamais de clé ni de mot de passe dans le navigateur.
+
+Si la section 14 (base vide) n'est pas finie, termine-la d'abord. Le front se teste sur la base reconstruite.
