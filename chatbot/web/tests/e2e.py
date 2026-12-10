@@ -280,14 +280,20 @@ def sc_caisse(browser, which, mode, viewport, theme, tag):
     ui = UI(browser, viewport, theme)
     ui.login("caisse")
     ui.shot(f"30-caisse-accueil-{tag}")
-    ui.ask(f"Valide la facture de la commande {sale}")
-    card = confirmation_card(ui)
-    if not check("caisse : aperçu de validation", card is not None):
-        ui.shot(f"3x-caisse-echec-{tag}")
-        return ui.ctx.close()
-    ui.shot(f"31-caisse-validation-apercu-{tag}")
-    card.get_by_role("button").first.click()
-    ui.wait_turn()
+    invs, pays = payments_of(sale)
+    if any(i.get("statusSelect") == 3 for i in invs) and not pays:
+        # reprise : facture déjà validée lors d'un passage précédent, il ne reste que l'encaissement
+        ui.ask(f"Où en est la commande {sale} ?")
+        check("caisse : reprise, facture déjà validée", True)
+    else:
+        ui.ask(f"Valide la facture de la commande {sale}")
+        card = confirmation_card(ui)
+        if not check("caisse : aperçu de validation", card is not None):
+            ui.shot(f"3x-caisse-echec-{tag}")
+            return ui.ctx.close()
+        ui.shot(f"31-caisse-validation-apercu-{tag}")
+        card.get_by_role("button").first.click()
+        ui.wait_turn()
     track = tracking(ui)
     if not check("caisse : facture validée, suivi « Paiement » en cours", track is not None and
                  "à encaisser" in track.inner_text()):
