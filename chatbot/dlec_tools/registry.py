@@ -4,10 +4,17 @@ import inspect
 import json
 
 from .ecriture import OUTILS as ECRITURE
+from .installation import OUTILS as INSTALLATION
 from .lecture import OUTILS as LECTURE
-
-TOUS = LECTURE + ECRITURE
 from .session import AxelorError
+
+TOUS = LECTURE + ECRITURE + INSTALLATION
+
+
+def pour_role(role):
+    """Outils proposés au LLM selon le rôle : moins d'outils = moins d'erreurs de choix.
+    L'administrateur installe et consulte ; les employés consultent et travaillent."""
+    return LECTURE + INSTALLATION if role == "admin" else LECTURE + ECRITURE
 
 TYPES = {str: "string", int: "integer", float: "number", bool: "boolean"}
 

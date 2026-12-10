@@ -29,14 +29,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PY = sys.executable
 
-STEPS = [
-    ("societe", "Société, modes de paiement, groupes, droits, menus, utilisateurs", ["04_setup_company.py"]),
-    ("referentiel", "Unités, catégories, emplacements, partenaires, articles, motifs d'annulation", ["01_seed_reference.py"]),
-    ("modules", "Configurations Ventes, Achats, Stock, Supply chain", ["05_module_configs.py"]),
-    ("plan", "Plan comptable SYSCOHADA (taxes, journaux, comptes par défaut)", ["06_accounting.py", "--only", "chart"]),
-    ("familles", "Familles comptables et affectation aux articles", ["06_accounting.py", "--only", "families"]),
-    ("stock", "Stock initial (inventaires en brouillon)", ["02_stock_initial.py"]),
-]
+def steps(profil="dlec"):
+    """Étapes de l'installation pour un profil : config/config_<profil>.json,
+    data/reference_<profil>.json et data/stock_initial_<profil>.json."""
+    cfg = ["--config", f"config/config_{profil}.json"]
+    return [
+        ("societe", "Société, modes de paiement, groupes, droits, menus, utilisateurs", ["04_setup_company.py", *cfg]),
+        ("referentiel", "Unités, catégories, emplacements, partenaires, articles, motifs d'annulation",
+         ["01_seed_reference.py", "--data", f"data/reference_{profil}.json"]),
+        ("modules", "Configurations Ventes, Achats, Stock, Supply chain", ["05_module_configs.py", *cfg]),
+        ("plan", "Plan comptable SYSCOHADA (taxes, journaux, comptes par défaut)",
+         ["06_accounting.py", "--only", "chart", *cfg]),
+        ("familles", "Familles comptables et affectation aux articles", ["06_accounting.py", "--only", "families", *cfg]),
+        ("stock", "Stock initial (inventaires en brouillon)",
+         ["02_stock_initial.py", "--data", f"data/stock_initial_{profil}.json"]),
+    ]
+
+
+STEPS = steps()
 
 C = {"b": "\033[1m", "g": "\033[32m", "y": "\033[33m", "r": "\033[31m", "c": "\033[36m", "0": "\033[0m"}
 if not sys.stdout.isatty():
@@ -170,6 +180,7 @@ def main():
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--yes", action="store_true")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--profil", default="dlec", help="profil de société (fichiers config_<profil>.json, …)")
     ap.add_argument("--backup-done", action="store_true",
                     help="la sauvegarde vient d'être faite (par ex. avant de lancer la console dans un conteneur)")
     args = ap.parse_args()
@@ -178,6 +189,8 @@ def main():
     load_env()
     check_connection()
     state = {"backup_done": args.backup_done}
+    global STEPS
+    STEPS = steps(args.profil)
 
     if args.status:
         return status()

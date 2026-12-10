@@ -13,7 +13,7 @@ import os
 from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer  # SDK MCP 2.x (FastMCP renommé)
 
-from dlec_tools.registry import TOUS as OUTILS
+from dlec_tools.registry import TOUS, pour_role
 from dlec_tools.session import UserSession
 
 load_dotenv()
@@ -38,6 +38,11 @@ def expose(fn):
     mcp.tool()(wrapper)
 
 
+# Outils publiés selon le rôle de l'utilisateur (connexion au démarrage) ; sans Axelor joignable : tous.
+try:
+    OUTILS = pour_role(session().role)
+except Exception:  # noqa: BLE001
+    OUTILS = TOUS
 for f in OUTILS:
     expose(f)
 

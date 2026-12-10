@@ -20,7 +20,7 @@ from datetime import date
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from dlec_tools.registry import ConfirmationGuard, schemas
+from dlec_tools.registry import ConfirmationGuard, pour_role, schemas
 from dlec_tools.session import UserSession
 
 PROVIDERS = {
@@ -46,7 +46,11 @@ def system_prompt(s):
         "puis seulement rappelle l'outil avec confirmer=true. Ne confirme jamais de toi-même : "
         "un seul aperçu par réponse, puis tu t'arrêtes ; « oui » ne vaut que pour l'aperçu que tu viens de montrer. "
         "Enchaînement d'une vente : creer_devis → confirmer_commande → realiser_livraison → generer_facture ; "
-        "puis la caisse : valider_facture → enregistrer_paiement."
+        "puis la caisse : valider_facture → enregistrer_paiement. "
+        + ("Installation d'une société (administrateur) : preparer_societe → definir_stock_initial (facultatif) → "
+           "appliquer_etape dans l'ordre societe, referentiel, modules, plan, familles, stock (une étape à la "
+           "fois, chacune avec aperçu puis « oui ») → valider_inventaires → etat_installation pour finir."
+           if s.role == "admin" else "")
     )
 
 
@@ -60,7 +64,7 @@ def ask(llm, model, s, history, question, guard, verbose=True):
     guard.new_turn()  # un nouveau message de l'utilisateur : les aperçus déjà montrés peuvent être confirmés
     history.append({"role": "user", "content": question})
     for _ in range(MAX_TOOL_ROUNDS):
-        r = llm.chat.completions.create(model=model, messages=history, tools=schemas(), temperature=0.1)
+        r = llm.chat.completions.create(model=model, messages=history, tools=schemas(pour_role(s.role)), temperature=0.1)
         msg = r.choices[0].message
         history.append(msg.model_dump(exclude_none=True))
         if not msg.tool_calls:
@@ -69,7 +73,8 @@ def ask(llm, model, s, history, question, guard, verbose=True):
             if verbose:
                 print(f"  ↳ {tc.function.name}({tc.function.arguments})")
             history.append({"role": "tool", "tool_call_id": tc.id, "content": guard.call(s, tc.function.name,
-                                                                                tc.function.arguments)})
+                                                                                tc.function.arguments,
+                                                                                pour_role(s.role))})
     return "Je n'ai pas réussi à répondre en un nombre raisonnable d'étapes."
 
 

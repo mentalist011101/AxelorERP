@@ -299,3 +299,35 @@ Règles du mode autonome (section 11). Tu peux corriger `ecriture.py` (noms d'ac
 4. Teste un refus : `valider_facture` en vendeur2 doit renvoyer le message « réservée à la caisse ».
 5. Avec Groq : `agent_cli.py`, en vendeur2. Joue une vente en conversation (« j'ai vendu une chaîne de vélo au client comptoir »). Vérifie que l'agent montre l'aperçu et **attend ton « oui »** avant chaque `confirmer=true`.
 6. Un seul rapport : étapes OK ou KO, corrections, numéros des documents créés.
+
+### 14. Chatbot : installation d'une société par conversation (10/12)
+
+Nouveaux éléments :
+- **`chatbot/dlec_tools/installation.py`** : 6 outils réservés au groupe admin.
+  - `etat_installation`, `preparer_societe`, `definir_stock_initial` ;
+  - `simuler_installation`, `appliquer_etape`, `valider_inventaires`.
+- **Profils dans `dlec_setup.py`** : `--profil <p>` lit `config/config_<p>.json`, `data/reference_<p>.json` et `data/stock_initial_<p>.json`.
+- **`preparer_societe`** crée ces trois fichiers à partir du modèle DLEC. Il suffixe par le code de la société :
+  - les emplacements (« Boutique DEMO », « DEMO - Clients »…) ;
+  - les partenaires ;
+  - les comptes utilisateurs (`vendeur1.demo`…).
+
+  Droits, plan comptable, configurations et articles restent identiques.
+- **Le registre propose les outils selon le rôle** : admin = lecture + installation (16 outils) ; employés = lecture + écriture (18).
+
+Règles du mode autonome (section 11). Tu peux corriger les scripts et les outils.
+
+**Interdiction :** ne modifie aucune donnée de DLEC TEST, à part ce que la console fait déjà. Si une étape du profil `demo` touche une fiche de DLEC TEST (même emplacement, partenaire, utilisateur ou configuration), **arrête-toi avant d'écrire** et signale-le. C'est le point de vigilance principal.
+
+1. **Mot de passe admin.** Luciano ajoute lui-même `ADMIN_USER` / `ADMIN_PASSWORD` dans `chatbot/.env`. Pour `agent_cli`, utilise `DLEC_USER=$ADMIN_USER`.
+2. **Sans LLM**, en appelant les fonctions directement :
+   1. `preparer_societe(nom="DLEC DEMO", code="DEMO")` ;
+   2. `definir_stock_initial(profil="demo", emplacement="Boutique", articles="VEL-001:5, GEM-001:2")` ;
+   3. `simuler_installation(profil="demo")` : vérifie ligne par ligne que rien ne vise DLEC TEST ;
+   4. `bash scripts/backup.sh` ;
+   5. `appliquer_etape`, étape par étape, dans l'ordre : societe, referentiel, modules, plan, familles, stock ;
+   6. `valider_inventaires(profil="demo")` ;
+   7. `etat_installation(profil="demo")`, qui doit afficher tout « en place ».
+3. **Contrôle :** une vente complète dans DLEC DEMO avec `tests/flux_vente.py`, en `vendeur2.demo` et `caisse.demo`, sur « Client comptoir DEMO ». Mets leurs mots de passe dans `.env` comme pour les autres comptes. Vérifie que la numérotation et le stock sont propres à DLEC DEMO, et que DLEC TEST est inchangé (stock VEL-001, dernier numéro DV).
+4. **Avec Groq, en admin**, sur un second profil (`code="DEMO2"`) : déroule l'installation en conversation. Vérifie que chaque `appliquer_etape` attend le « oui ».
+5. **Un seul rapport :** étapes OK ou KO, corrections, ce qui a été partagé entre les deux sociétés (articles, groupes…) et si c'est acceptable.
