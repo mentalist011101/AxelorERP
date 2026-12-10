@@ -41,12 +41,19 @@ def _preview(resume, details=None):
                            "Rappelle ensuite cet outil avec les mêmes paramètres et confirmer=true."}
 
 
-def _clean(d):
-    """Retire les clés techniques du client web ($…, _…) avant un enregistrement."""
+def _clean(d, depth=0):
+    """Prépare une fiche pour l'enregistrement : retire les clés techniques ($…, _…) et réduit chaque
+    objet lié existant à {"id"}. Envoyé complet avec sa version, Axelor le traite comme une mise à jour
+    de cet objet (devise, utilisateur, taxe…) et la refuse au rôle qui n'a pas le droit d'écrire dessus.
+    Seuls les éléments des listes de la fiche elle-même (lignes de devis, échéances…) gardent leurs champs."""
     if isinstance(d, dict):
-        return {k: _clean(v) for k, v in d.items() if not k.startswith(("$", "_"))}
+        if depth and d.get("id") and not d.get("_child"):
+            return {"id": d["id"]}
+        return {k: _clean(v, depth + 1) for k, v in d.items() if not k.startswith(("$", "_"))}
     if isinstance(d, list):
-        return [_clean(x) for x in d]
+        if depth == 1:  # liste de la fiche : ses éléments sont des enfants à enregistrer avec leurs champs
+            return [_clean({**x, "_child": True}, depth) if isinstance(x, dict) else x for x in d]
+        return [_clean(x, depth) for x in d]
     return d
 
 
@@ -77,7 +84,8 @@ def _button(s: UserSession, model, rec_id, action, signal, extra=None, max_steps
                 continue
             for k in ("info", "flash", "notify", "alert"):
                 if it.get(k):
-                    messages.append(re.sub(r"<[^>]+>", " ", str(it[k])).strip())
+                    m = it[k].get("message", it[k]) if isinstance(it[k], dict) else it[k]
+                    messages.append(re.sub(r"<[^>]+>", " ", str(m)).strip())
             save = save or bool(it.get("save"))
             reload = reload or bool(it.get("reload"))
             pending = it.get("pending") or pending
@@ -206,15 +214,24 @@ def creer_devis(s: UserSession, client: str, articles: str, confirmer: bool = Fa
                         + [f"Total estimé : {_money(ht)} HT, environ {_money(ht * (1 + VAT))} TTC"])
     company = _company(s)
     shop = s.search(M["location"], [("name", "=", SHOP)], ["name"], 1)
-    ctx = {"company": {"id": company["id"]}, "clientPartner": {"id": cl["id"]}, "statusSelect": 1,
-           "creationDate": date.today().isoformat(), "saleOrderLineList": []}
+    # valeurs par défaut du formulaire (onnew) : vendeur, devise, paramètres d'impression… Sans
+    # printingSettings, la facture héritée n'a pas de mise en page et sa ventilation échoue
+    # (« Missing HeaderHeight, FooterHeight, AddressPositionSelect parameter(s) »).
+    ctx = {k: v for k, v in _values(s.action("action-sale-order-method-onnew", M["order"],
+                                             {"saleOrderTypeSelect": 1, "statusSelect": 0})).items()
+           if not k.startswith("$")}
+    ctx.update({"company": ctx.get("company") or {"id": company["id"]}, "clientPartner": {"id": cl["id"]},
+                "statusSelect": 1, "saleOrderTypeSelect": 1,
+                "creationDate": ctx.get("creationDate") or date.today().isoformat(), "saleOrderLineList": []})
     if shop:
         ctx["stockLocation"] = {"id": shop[0]["id"]}
     ctx.update(_values(s.action("action-sale-order-method-client-partner-onchange", M["order"],
                                 {**ctx, "_source": "clientPartner"})))
     order_lines = []
     for p, qty in lines:
-        lctx = {"product": {"id": p["id"]}, "qty": qty, "productName": p["name"], "_parent": ctx}
+        # sans _model dans _parent, Axelor ne retrouve pas la commande : ligne sans prix, ni unité, ni taxe
+        lctx = {"product": {"id": p["id"]}, "qty": qty, "productName": p["name"],
+                "_parent": {**ctx, "_model": M["order"]}}
         vals = _values(s.action("action-sale-order-line-method-get-product-information", M["order_line"],
                                 {**lctx, "_source": "product"}))
         order_lines.append({"product": {"id": p["id"]}, "qty": qty, "productName": p["name"], **vals})
@@ -286,9 +303,16 @@ def generer_facture(s: UserSession, numero: str, confirmer: bool = False):
         raise AxelorError("La commande doit d'abord être confirmée.")
     if not confirmer:
         return _preview(f"Générer la facture de {o.get('saleOrderSeq')}, {_money(o.get('inTaxTotal'))} TTC")
+    # Comme l'interface : le bouton ouvre l'assistant « Invoicing » (même modèle SaleOrder), dont le
+    # chargement (wizard-onload) prépare les lignes à facturer ; puis « Générer » avec operationSelect=1
+    # (facture complète). Sans l'onload, Axelor répond « Please enter amount to invoice ».
     _button(s, M["order"], o["id"], "action-supplychain-sale-order-group-generate-invoice", "generateInvoiceBtn")
-    _button(s, M["order"], o["id"], "action-group-sale-order-invoicing-wizard-generate", "createInvoiceBtn",
-            extra={"operationSelect": 1, "amountToInvoice": 0})
+    wiz = {**s.read(M["order"], o["id"]), "_viewName": "sale-order-invoicing-wizard-form", "_viewType": "form"}
+    for k, v in _values(s.action("action-group-sale-order-invoicing-wizard-onload", M["order"], wiz)).items():
+        wiz[k.lstrip("$")] = v
+    wiz.update({"operationSelect": 1, "amountToInvoice": str(wiz.get("amountToInvoice") or "0"),
+                "_signal": "createInvoiceBtn", "_source": "createInvoiceBtn"})
+    _values(s.action("action-group-sale-order-invoicing-wizard-generate", M["order"], wiz))
     inv = s.search(M["invoice"], [("saleOrder.id", "=", o["id"])], ["invoiceId", "statusSelect", "inTaxTotal"], 5,
                    sort=["-id"])
     if not inv:
@@ -323,19 +347,28 @@ def valider_facture(s: UserSession, numero: str, confirmer: bool = False):
         raise AxelorError(f"La facture {inv.get('invoiceId') or numero} est déjà validée.")
     if not confirmer:
         return _preview(f"Valider la facture de {inv.get('partner.fullName')}, {_money(inv.get('inTaxTotal'))} TTC")
+    full = s.read(M["invoice"], inv["id"])
+    if not full.get("printingSettings"):  # sinon la ventilation échoue (mise en page de la facture absente)
+        comp = s.search(M["company"], [("id", "=", (full.get("company") or {}).get("id"))], ["printingSettings"], 1)
+        if comp and comp[0].get("printingSettings"):
+            s.save(M["invoice"], {"id": full["id"], "version": full["version"],
+                                  "printingSettings": {"id": comp[0]["printingSettings"]["id"]}})
+    msgs = []
     if inv["statusSelect"] == 1:
-        _button(s, M["invoice"], inv["id"], "action-invoice-group-on-validate", "validateBtn")
-    _button(s, M["invoice"], inv["id"], "action-budget-invoice-group-ventilate-button", "ventilateBtn")
+        msgs += _button(s, M["invoice"], inv["id"], "action-invoice-group-on-validate", "validateBtn")
+    msgs += _button(s, M["invoice"], inv["id"], "action-budget-invoice-group-ventilate-button", "ventilateBtn")
     inv = s.read(M["invoice"], inv["id"])
-    return {"fait": inv.get("statusSelect") == 3, "facture": inv.get("invoiceId"),
-            "a_payer": _money(inv.get("amountRemaining"))}
+    if inv.get("statusSelect") != 3:
+        raise AxelorError("La facture n'a pas pu être comptabilisée"
+                          + (f" : {' ; '.join(msgs)}" if msgs else "."))
+    return {"fait": True, "facture": inv.get("invoiceId"), "a_payer": _money(inv.get("amountRemaining"))}
 
 
 # ------------------------------------------------------------------ 18
 def enregistrer_paiement(s: UserSession, facture: str, mode: str = "especes", montant: float = None,
                          confirmer: bool = False):
     """Encaisse une facture validée (FC…, ou numéro de commande). mode : especes, mtn, orange.
-    Montant par défaut : le reste à payer. Réservé à la caisse, au comptable et au gérant."""
+    Encaisse le reste à payer complet (pas encore de paiement partiel). Réservé à la caisse, au comptable et au gérant."""
     if s.role not in CASH_ROLES:
         raise AxelorError("L'encaissement est réservé à la caisse.")
     inv = _invoice(s, facture)
@@ -354,10 +387,28 @@ def enregistrer_paiement(s: UserSession, facture: str, mode: str = "especes", mo
     if not confirmer:
         return _preview(f"Encaisser {_money(amount)} en {pm[0]['name']} sur la facture {inv['invoiceId']} "
                         f"({inv.get('partner.fullName')})")
+    if round(amount) != round(rest):
+        raise AxelorError("Le paiement partiel n'est pas encore pris en charge par le chatbot : "
+                          "encaisse le reste à payer complet, ou passe par Axelor.")
+    # Comme l'interface : le formulaire de paiement s'ouvre avec la facture en contexte (_invoice) et
+    # action-invoice-payment-group-new prépare les échéances payées (invoiceTermPaymentList). Sans elles,
+    # Axelor enregistre le paiement et solde la facture SANS écriture de trésorerie.
     full = s.read(M["invoice"], inv["id"])
-    s.save(M["payment"], {"invoice": {"id": inv["id"]}, "amount": str(round(amount)),
-                          "paymentDate": date.today().isoformat(), "paymentMode": {"id": pm[0]["id"]},
-                          "currency": full.get("currency"), "typeSelect": 2, "statusSelect": 0})
+    ctx = {"_invoice": full, "_id": inv["id"], "statusSelect": 0, "amount": "0", "applyFinancialDiscount": False}
+    for k, v in _values(s.action("action-invoice-payment-group-new", M["payment"], ctx)).items():
+        ctx[k.lstrip("$")] = v
+    if not ctx.get("invoiceTermPaymentList"):
+        raise AxelorError("Axelor n'a pas préparé l'échéance à payer : paiement non enregistré.")
+    ctx.update({"paymentMode": {"id": pm[0]["id"]}, "paymentDate": date.today().isoformat(),
+                "_signal": "saveBtn", "_source": "saveBtn"})
+    _values(s.action("action-invoice-payment-method-check-and-save", M["payment"], ctx))
+    data = _clean({k: v for k, v in ctx.items() if k not in ("invoiceTerms",)})
+    for line in data.get("invoiceTermPaymentList") or []:
+        line.pop("invoicePayment", None)  # référence circulaire vers le paiement en cours de création
+    pay = s.save(M["payment"], data)
+    pay = s.read(M["payment"], pay["id"])
+    if not pay.get("move"):
+        raise AxelorError(f"Paiement #{pay['id']} enregistré sans écriture comptable : à vérifier dans Axelor.")
     inv = s.read(M["invoice"], inv["id"])
     return {"fait": True, "facture": inv.get("invoiceId"), "encaisse": _money(amount), "mode": pm[0]["name"],
             "reste_a_payer": _money(inv.get("amountRemaining"))}
