@@ -6,7 +6,7 @@ import json
 from .ecriture import OUTILS as ECRITURE
 from .installation import OUTILS as INSTALLATION
 from .lecture import OUTILS as LECTURE
-from .session import AxelorError
+from .session import AxelorError, SessionExpired
 
 TOUS = LECTURE + ECRITURE + INSTALLATION
 
@@ -48,6 +48,8 @@ def call(session, name, arguments, outils=TOUS):
         args = json.loads(arguments) if isinstance(arguments, str) else (arguments or {})
         args = {k: v for k, v in (args or {}).items() if v is not None}  # null → valeur par défaut de l'outil
         return json.dumps(fn(session, **args), ensure_ascii=False, default=str)
+    except SessionExpired:  # 2FA : pas de reconnexion seule, l'appelant renvoie à l'écran de connexion
+        raise
     except AxelorError as e:
         return json.dumps({"erreur": str(e)}, ensure_ascii=False)
     except (TypeError, ValueError) as e:

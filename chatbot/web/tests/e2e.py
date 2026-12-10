@@ -68,6 +68,7 @@ class UI:
         self.page = self.ctx.new_page()
         self.mobile = viewport["width"] < 768
         self.theme = theme
+        self.shot_code = None  # nom de capture pour l'écran du code (2FA), une fois
 
     def shot(self, name, full=False):
         os.makedirs(SHOTS, exist_ok=True)
@@ -93,6 +94,15 @@ class UI:
         p.get_by_label("Identifiant").fill(user)
         p.get_by_label("Mot de passe").fill(password(user) or "")
         p.get_by_role("button", name="Se connecter").click()
+        secret = ENV.get(re.sub(r"[^A-Z0-9]", "_", user.upper()) + "_TOTP_SECRET")
+        if secret:  # compte avec double authentification : écran « Code de vérification »
+            from dlec_tools.totp import totp
+
+            expect(p.get_by_role("heading", name="Code de vérification")).to_be_visible(timeout=60_000)
+            if self.shot_code:
+                self.shot(self.shot_code)
+            p.get_by_label("Code à 6 chiffres").fill(totp(secret))
+            p.get_by_role("button", name="Vérifier").click()
         expect(p.locator("#composer")).to_be_visible(timeout=60_000)
 
     def wait_turn(self):
@@ -173,9 +183,10 @@ def drive_sale(ui, first_message, stop_when, shot_prefix, max_turns=14):
 
 
 def axelor_session(user):
-    from dlec_tools.session import UserSession
+    from dlec_tools.session import open_session
+    from dlec_tools.totp import code_for
 
-    return UserSession(user, password(user), base_url=ENV.get("AXELOR_URL") or "http://localhost:8080")
+    return open_session(user, password(user), code_for(user, ENV), base_url=ENV.get("AXELOR_URL") or "http://localhost:8080")
 
 
 def payments_of(sale):
@@ -219,6 +230,7 @@ def sc_ecrans(browser):
 def sc_vente(browser):
     print("▶ vendeur2 · vente complète en conversation (1440, sombre)")
     ui = UI(browser, DESKTOP, "dark")
+    ui.shot_code = "02c-code-verification-1440-sombre"
     ui.login("vendeur2")
     ui.shot("10-vendeur-accueil-1440-sombre")
     sale = drive_sale(ui, "Nouvelle vente pour le client comptoir : 1 VEL-002",
@@ -238,6 +250,7 @@ def sc_vente(browser):
 def sc_refus(browser):
     print("▶ vendeur2 · vente B sur téléphone (390, clair), puis refus de droits en français")
     ui = UI(browser, MOBILE, "light")
+    ui.shot_code = "02d-code-verification-390-clair"
     ui.login("vendeur2")
     ui.shot("20-vendeur-accueil-390-clair")
     sale = drive_sale(ui, "Nouvelle vente pour le client comptoir : 1 VEL-002",

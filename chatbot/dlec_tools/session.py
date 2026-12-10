@@ -4,7 +4,10 @@ Axelor applique alors lui-même les droits du groupe : un vendeur ne peut pas va
 une facture, même en passant par le chatbot. Le rôle DLEC est déduit du groupe
 (dlec_gerant, dlec_vendeur…) et sert au filtrage des champs sensibles, que l'API ne masque pas.
 """
+import getpass
 import os
+import re
+import sys
 import time
 
 import requests
@@ -20,11 +23,46 @@ ROLES = {
 }
 
 
+def _json(r):
+    try:
+        return r.json()
+    except ValueError:
+        return {}
+
+
 class AxelorError(RuntimeError):
     """Erreur lisible, renvoyée telle quelle au LLM pour qu'il l'explique à l'utilisateur."""
 
 
+class MfaRequired(AxelorError):
+    """Mot de passe accepté, mais Axelor attend le code de vérification (2FA).
+
+    `session` est la UserSession à moitié ouverte : appeler session.verify_code(code)."""
+
+    def __init__(self, session, methods):
+        super().__init__("Code de vérification requis.")
+        self.session, self.methods = session, methods
+
+
+class BadMfaCode(AxelorError):
+    """Code TOTP ou code de secours refusé par Axelor (on peut réessayer)."""
+
+
+class SessionExpired(AxelorError):
+    """Session Axelor perdue alors que la 2FA est active : impossible de se reconnecter sans nouveau code."""
+
+
+TOTP_RE = re.compile(r"^\d{6}$")
+
+
 class UserSession:
+    """Session Axelor au nom de l'utilisateur.
+
+    Double authentification (AOP 8.2.3) : si le compte a la 2FA, POST /callback avec le mot de passe répond
+    {"route": {"path": "/mfa", "state": {"methods": [...]}}} et la session n'est pas encore authentifiée.
+    Le constructeur lève alors MfaRequired ; la seconde étape est POST /callback?client_name=MfaClient
+    avec {username, mfaCode, mfaMethod} (TOTP, ou RECOVERY pour un code de secours), dans la même session."""
+
     def __init__(self, username, password, base_url=None, timeout=30):
         self.base = (base_url or os.environ.get("AXELOR_URL", "http://localhost:8080")).rstrip("/")
         self.username, self._password = username, password
@@ -32,16 +70,48 @@ class UserSession:
         self.s = requests.Session()
         self.s.headers.update({"Accept": "application/json", "Content-Type": "application/json"})
         self.user, self.role, self.group = {}, None, None
+        self.mfa = False  # 2FA active : pas de reconnexion automatique possible
         self.login()
 
     # ---------- connexion ----------
     def login(self):
+        if self.mfa:  # le code a servi une fois ; en redemander un est l'affaire de l'utilisateur
+            raise SessionExpired("Session Axelor expirée : reconnectez-vous (code de vérification requis).")
         self.s.cookies.clear()
         r = self.s.post(f"{self.base}/callback", json={"username": self.username, "password": self._password},
                         timeout=self.timeout, allow_redirects=False)
         if r.status_code >= 400 or "JSESSIONID" not in self.s.cookies.get_dict():
             raise AxelorError(f"Connexion refusée pour {self.username} (HTTP {r.status_code})")
+        route = _json(r).get("route") if isinstance(_json(r), dict) else None
+        if isinstance(route, dict) and route.get("path") == "/mfa":
+            methods = (route.get("state") or {}).get("methods") or ["TOTP"]
+            raise MfaRequired(self, [m for m in methods if m in ("TOTP", "EMAIL")])
         self._load_identity()
+
+    def verify_code(self, code, method=None):
+        """Seconde étape : code à 6 chiffres de l'application (TOTP) ou code de secours (XXXX-XXXX)."""
+        code = re.sub(r"\s+", "", str(code or ""))
+        method = method or ("TOTP" if TOTP_RE.match(code) else "RECOVERY")
+        if method == "RECOVERY":  # codes de secours : XXXX-XXXX, saisis parfois en minuscules
+            code = code.upper()
+        if not code or len(code) > 64:
+            raise BadMfaCode("Code de vérification incorrect.")
+        r = self.s.post(f"{self.base}/callback", params={"client_name": "MfaClient"}, headers=self._csrf(),
+                        json={"username": self.username, "mfaCode": code, "mfaMethod": method},
+                        timeout=self.timeout, allow_redirects=False)
+        if r.status_code in (401, 403):
+            raise BadMfaCode("Code de vérification incorrect.")
+        if r.status_code >= 400:
+            raise AxelorError(f"Vérification du code impossible (HTTP {r.status_code})")
+        self.mfa = True
+        try:
+            self._load_identity()
+        except SessionExpired:  # Axelor n'a pas ouvert la session malgré la réponse
+            self.group = None
+        if not self.group:
+            self.mfa = False
+            raise BadMfaCode("Code de vérification incorrect.")
+        return self
 
     def _csrf(self):
         token = self.s.cookies.get("CSRF-TOKEN")
@@ -126,3 +196,19 @@ class UserSession:
         js = self._raw("POST", path, json={"data": data})
         rows = js.get("data") or []
         return rows[0] if rows else {}
+
+
+def open_session(username, password, code=None, **kw):
+    """UserSession avec la seconde étape 2FA si le compte l'a activée.
+
+    code : le code, ou une fonction qui le renvoie ; par défaut il est demandé au clavier (jamais lu dans .env)."""
+    try:
+        return UserSession(username, password, **kw)
+    except MfaRequired as e:
+        value = code() if callable(code) else code
+        if value is None:
+            if not sys.stdin.isatty():
+                raise AxelorError(f"Le compte {username} a la double authentification : lancez ce script "
+                                  "dans un terminal pour saisir le code.") from None
+            value = getpass.getpass("Code de vérification (application ou code de secours) : ")
+        return e.session.verify_code(value)

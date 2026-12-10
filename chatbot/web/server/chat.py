@@ -12,7 +12,7 @@ import openai
 
 from dlec_tools.agent import MAX_TOOL_ROUNDS, system_prompt
 from dlec_tools.registry import ConfirmationGuard, pour_role, schemas
-from dlec_tools.session import AxelorError
+from dlec_tools.session import AxelorError, SessionExpired
 
 from . import cards as C
 from .labels import STATUS, suggestions
@@ -151,6 +151,10 @@ def run_turn(conv, s, llm, model, message):
         if answer["suggestions"]:
             yield "suggestions", {"items": answer["suggestions"]}
         yield "done", {}
+    except SessionExpired:
+        log.info("session axelor expirée (2FA)")
+        answer["error"] = "Votre session Axelor a expiré. Reconnectez-vous avec votre code de vérification."
+        yield "error", {"message": answer["error"], "relogin": True}
     except AxelorError as e:
         log.warning("axelor: %s", type(e).__name__)
         answer["error"] = "Axelor ne répond pas ou votre session a expiré. Reconnectez-vous."

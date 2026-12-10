@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   MagnifyingGlass,
@@ -65,59 +65,109 @@ export function Welcome({ onStart, theme, onTheme }: { onStart: () => void; them
 }
 
 // ------------------------------------------------------------------ connexion
+const FIELD =
+  "min-h-[48px] rounded-xl border border-line-strong bg-field px-4 text-[15px] outline-none focus:border-accent";
+
 export function Login({ onLogged, theme, onTheme }: { onLogged: (p: Profile) => void; theme: string; onTheme: () => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"password" | "code">("password");
+  const [recovery, setRecovery] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setPending(true);
+    setError(null);
+    try {
+      if (step === "password") {
+        const r = await api.login(username, password);
+        setPassword("");
+        if ("step" in r) {
+          setStep("code");
+          setCode("");
+        } else onLogged(r);
+      } else {
+        onLogged(await api.loginCode(code));
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Le serveur ne répond pas.");
+      if (step === "password") setPassword("");
+      else {
+        setCode("");
+        if (err instanceof ApiError && err.restart) setStep("password");
+      }
+    } finally {
+      setPending(false);
+    }
+  };
+
   return (
     <main className="flex min-h-full items-center justify-center px-6 py-10">
       <ThemeButton theme={theme} onToggle={onTheme} className="absolute right-3 top-3" />
-      <form
-        className="flex w-full max-w-[380px] flex-col gap-4"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setPending(true);
-          setError(null);
-          try {
-            onLogged(await api.login(username, password));
-          } catch (err) {
-            setError(err instanceof ApiError ? err.message : "Le serveur ne répond pas.");
-            setPassword("");
-          } finally {
-            setPending(false);
-          }
-        }}
-      >
+      <form className="flex w-full max-w-[380px] flex-col gap-4" onSubmit={submit}>
         <div className="mb-2 flex flex-col items-center gap-4">
           <Orb size={72} />
-          <h1 className="text-center text-[24px] font-semibold">Assistant DLEC</h1>
-          <p className="text-center text-[14px] text-muted">Connectez-vous avec votre compte Axelor.</p>
+          <h1 className="text-center text-[24px] font-semibold">
+            {step === "password" ? "Assistant DLEC" : "Code de vérification"}
+          </h1>
+          <p className="text-center text-[14px] text-muted">
+            {step === "password"
+              ? "Connectez-vous avec votre compte Axelor."
+              : recovery
+                ? "Saisissez un de vos codes de secours. Chaque code ne sert qu'une fois."
+                : "Ouvrez votre application d'authentification et saisissez le code à 6 chiffres."}
+          </p>
         </div>
-        <label className="flex flex-col gap-1.5 text-[14px]">
-          Identifiant
-          <input
-            name="username"
-            autoComplete="username"
-            autoCapitalize="none"
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="min-h-[48px] rounded-xl border border-line-strong bg-field px-4 text-[15px] outline-none focus:border-accent"
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-[14px]">
-          Mot de passe
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="min-h-[48px] rounded-xl border border-line-strong bg-field px-4 text-[15px] outline-none focus:border-accent"
-          />
-        </label>
+        {step === "password" ? (
+          <>
+            <label className="flex flex-col gap-1.5 text-[14px]">
+              Identifiant
+              <input
+                name="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className={FIELD}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-[14px]">
+              Mot de passe
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={FIELD}
+              />
+            </label>
+          </>
+        ) : (
+          <label className="flex flex-col gap-1.5 text-[14px]">
+            {recovery ? "Code de secours" : "Code à 6 chiffres"}
+            <input
+              key={recovery ? "recovery" : "totp"}
+              name="code"
+              autoComplete="one-time-code"
+              autoCapitalize="characters"
+              autoFocus
+              required
+              inputMode={recovery ? "text" : "numeric"}
+              pattern={recovery ? undefined : "[0-9 ]{6,7}"}
+              maxLength={recovery ? 32 : 7}
+              placeholder={recovery ? "XXXX-XXXX" : "123 456"}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className={`${FIELD} tracking-[0.2em]`}
+            />
+          </label>
+        )}
         {error && (
           <p role="alert" className="text-[14px] text-danger">
             {error}
@@ -128,8 +178,34 @@ export function Login({ onLogged, theme, onTheme }: { onLogged: (p: Profile) => 
           disabled={pending}
           className="mt-2 min-h-[48px] rounded-xl bg-accent-btn text-[15px] font-semibold text-white disabled:opacity-60"
         >
-          {pending ? "Connexion…" : "Se connecter"}
+          {step === "password" ? (pending ? "Connexion…" : "Se connecter") : pending ? "Vérification…" : "Vérifier"}
         </button>
+        {step === "code" && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+            <button
+              type="button"
+              onClick={() => {
+                setRecovery((r) => !r);
+                setCode("");
+                setError(null);
+              }}
+              className="min-h-[44px] rounded-lg px-2 text-accent underline-offset-4 hover:underline"
+            >
+              {recovery ? "Utiliser l'application" : "Utiliser un code de secours"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStep("password");
+                setRecovery(false);
+                setError(null);
+              }}
+              className="min-h-[44px] rounded-lg px-2 text-muted underline-offset-4 hover:underline"
+            >
+              Retour
+            </button>
+          </div>
+        )}
       </form>
     </main>
   );

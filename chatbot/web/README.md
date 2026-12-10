@@ -34,6 +34,13 @@ General Sans (Indian Type Foundry, licence ITF Free Font) autorise l'usage comme
 ## Ce que fait le serveur
 
 - **Connexion :** `POST /api/login`. La `UserSession` Axelor reste sur le serveur, liée à un cookie `HttpOnly`, `SameSite=Strict` (et `Secure` derrière HTTPS). Le mot de passe n'est ni stocké, ni renvoyé, ni journalisé. La session expire après 8 h sans activité. `POST /api/logout`.
+- **Double authentification (2FA) :** si le compte a activé le code (application TOTP), le mot de passe juste ne suffit pas :
+  - `POST /api/login` répond `{"step": "code", "methods": ["TOTP"]}` et pose un cookie d'attente `dlec_mfa` (HttpOnly, 5 min, limité à `/api/login`) ;
+  - le front affiche l'écran « Code de vérification » ;
+  - `POST /api/login {"code": "…"}` transmet à Axelor le code à 6 chiffres, ou un code de secours (`XXXX-XXXX`, minuscules et espaces acceptés) ;
+  - 5 codes faux, ou 5 minutes d'attente, ramènent à l'écran du mot de passe ; les codes comptent dans les 10 tentatives de connexion par minute.
+
+  Le chatbot fait vérifier le code par Axelor, par le même chemin que l'interface d'Axelor (`/callback?client_name=MfaClient`, voir `dlec_tools/session.py`). Rien n'est contourné. Avec la 2FA, une session Axelor expirée ne se rouvre pas toute seule : la conversation affiche « Reconnectez-vous ».
 - **Conversation :** `POST /api/chat` renvoie un flux SSE :
   - `meta` : numéro et titre de la conversation ;
   - `status` : libellé de l'outil en cours (table dans `server/labels.py`) ;
@@ -76,6 +83,7 @@ bash chatbot/web/tests/run_e2e.sh vente refus      # seulement ceux-là
 
 Scénarios, dans l'ordre :
 - `ecrans` : accueil, connexion, mot de passe refusé ;
+- dans `vente` et `refus`, vendeur2 se connecte avec le code de vérification (2FA) : le test le calcule à partir de `VENDEUR2_TOTP_SECRET`, rangé dans `chatbot/.env` et jamais dans le dépôt ;
 - `vente` : vente A par vendeur2, à 1440 px ;
 - `refus` : vente B par vendeur2 à 390 px, puis refus de validation de la facture ;
 - `caisse_mtn` : encaissement MTN de la vente A, avec un double-clic sur « Encaisser » ;
@@ -84,5 +92,12 @@ Scénarios, dans l'ordre :
 - `admin` : état de l'installation.
 
 Chaque conversation est ensuite rouverte dans l'autre largeur et l'autre thème, sans rappeler le modèle. Les tests vérifient dans Axelor qu'il n'y a qu'un paiement par facture. Le modèle ne répond pas mot pour mot pareil d'une fois à l'autre : les tests suivent les cartes, pas le texte.
+
+Test HTTP de la connexion 2FA, sans navigateur : mauvais code, bon code, 5 essais, compte sans 2FA. Avec `--recovery`, il utilise un code de secours puis le retire de `.env`.
+
+```bash
+docker run --rm --network host -v "$PWD":/r -w /r python:3.12-slim \
+  sh -c 'pip -q install requests && python chatbot/web/tests/login_2fa.py'
+```
 
 Pendant les tests, évitez de lancer en même temps une validation lourde d'Axelor (le Codespace n'a que 8 Go).

@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer  # SDK MCP 2.x (FastMCP renommé)
 
 from dlec_tools.registry import TOUS, pour_role
-from dlec_tools.session import UserSession
+from dlec_tools.session import open_session
 
 load_dotenv()
 mcp = MCPServer("dlec-axelor")
@@ -24,7 +24,7 @@ _session = None
 def session():
     global _session
     if _session is None:
-        _session = UserSession(os.environ["DLEC_USER"], os.environ["DLEC_PASSWORD"])
+        _session = open_session(os.environ["DLEC_USER"], os.environ["DLEC_PASSWORD"])
     return _session
 
 

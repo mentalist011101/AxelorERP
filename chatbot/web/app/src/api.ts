@@ -1,10 +1,12 @@
 import type { Card, Profile, Recent } from "./types";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public restart = false) {
     super(message);
   }
 }
+
+export type CodeStep = { step: "code"; methods: string[] };
 
 async function json<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, {
@@ -13,14 +15,16 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
   });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, body.detail || "Le serveur ne répond pas.");
+  if (!r.ok) throw new ApiError(r.status, body.detail || "Le serveur ne répond pas.", Boolean(body.restart));
   return body as T;
 }
 
 export const api = {
   me: () => json<Profile>("/api/me"),
+  /** Profil si la connexion est faite, ou { step: "code" } si Axelor attend le code de vérification (2FA). */
   login: (username: string, password: string) =>
-    json<Profile>("/api/login", { method: "POST", body: JSON.stringify({ username, password }) }),
+    json<Profile | CodeStep>("/api/login", { method: "POST", body: JSON.stringify({ username, password }) }),
+  loginCode: (code: string) => json<Profile>("/api/login", { method: "POST", body: JSON.stringify({ code }) }),
   logout: () => json<{ ok: boolean }>("/api/logout", { method: "POST", body: "{}" }),
   recents: () => json<{ items: Recent[] }>("/api/conversations"),
   conversation: (id: string) => json<{ id: string; messages: unknown[] }>(`/api/conversations/${id}`),

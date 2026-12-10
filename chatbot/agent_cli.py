@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 
 from dlec_tools.agent import MAX_TOOL_ROUNDS, client, system_prompt
 from dlec_tools.registry import ConfirmationGuard, pour_role, schemas
-from dlec_tools.session import UserSession
+from dlec_tools.session import open_session
 
 
 def ask(llm, model, s, history, question, guard, verbose=True):
@@ -47,7 +47,7 @@ def main():
     args = ap.parse_args()
     user = os.environ.get("DLEC_USER") or input("Utilisateur Axelor : ")
     pwd = os.environ.get("DLEC_PASSWORD") or getpass.getpass("Mot de passe : ")
-    s = UserSession(user, pwd)
+    s = open_session(user, pwd)
     llm, model = client()
     print(f"Connecté : {s.user.get('name')} (rôle {s.role}) · modèle {model}")
     history = [{"role": "system", "content": system_prompt(s)}]

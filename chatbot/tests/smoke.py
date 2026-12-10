@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dotenv import load_dotenv  # noqa: E402
 
 from dlec_tools.registry import call  # noqa: E402
-from dlec_tools.session import UserSession  # noqa: E402
+from dlec_tools.session import open_session  # noqa: E402
+from dlec_tools.totp import code_for  # noqa: E402
 
 CASES = [
     ("rechercher_article", {"texte": "vélo"}),
@@ -28,7 +29,7 @@ CASES = [
 SENSITIVE = ("purchasePrice", "costPrice", "marge", "margin", "cout", "coût", "achat")
 
 load_dotenv()
-s = UserSession(os.environ["DLEC_USER"], os.environ["DLEC_PASSWORD"])
+s = open_session(os.environ["DLEC_USER"], os.environ["DLEC_PASSWORD"], code_for(os.environ["DLEC_USER"], os.environ))
 print(f"# {s.user} · groupe {s.group} · rôle {s.role}\n")
 failures = 0
 for name, args in CASES:

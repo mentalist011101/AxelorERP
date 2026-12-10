@@ -13,7 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dotenv import load_dotenv  # noqa: E402
 
 from dlec_tools.registry import call  # noqa: E402
-from dlec_tools.session import UserSession  # noqa: E402
+from dlec_tools.session import open_session  # noqa: E402
+from dlec_tools.totp import code_for  # noqa: E402
 
 load_dotenv()
 ARTICLE = os.environ.get("TEST_ARTICLE", "VEL-002:1")
@@ -29,8 +30,8 @@ def step(s, tool, **args):
     return out
 
 
-vendeur = UserSession(os.environ["VENDEUR_USER"], os.environ["VENDEUR_PASSWORD"])
-caisse = UserSession(os.environ["CAISSE_USER"], os.environ["CAISSE_PASSWORD"])
+vendeur = open_session(os.environ["VENDEUR_USER"], os.environ["VENDEUR_PASSWORD"], code_for(os.environ["VENDEUR_USER"], os.environ))
+caisse = open_session(os.environ["CAISSE_USER"], os.environ["CAISSE_PASSWORD"], code_for(os.environ["CAISSE_USER"], os.environ))
 print(f"# vendeur : {vendeur.role} · caisse : {caisse.role}")
 
 devis = step(vendeur, "creer_devis", client=CLIENT, articles=ARTICLE)

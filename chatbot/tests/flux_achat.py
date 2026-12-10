@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dotenv import dotenv_values, load_dotenv  # noqa: E402
 
 from dlec_tools import ecriture as E  # noqa: E402
-from dlec_tools.session import UserSession  # noqa: E402
+from dlec_tools.session import open_session  # noqa: E402
 
 load_dotenv()
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -33,7 +33,7 @@ PAY_MODE = os.environ.get("TEST_PAY_MODE", "DEC_ESP")
 
 user = os.environ.get("GERANT_USER", "gerant")
 pwd = os.environ.get("GERANT_PASSWORD") or dotenv_values(os.path.join(HERE, "axelor_scripts", ".env")).get("GERANT_PASSWORD")
-g = UserSession(user, pwd)
+g = open_session(user, pwd)
 print(f"# compte : {g.user['login']} ({g.role})")
 
 co = E._company(g)

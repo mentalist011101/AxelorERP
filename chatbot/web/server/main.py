@@ -32,7 +32,7 @@ from starlette.concurrency import run_in_threadpool  # noqa: E402
 from dlec_tools import agent  # noqa: E402
 from dlec_tools.ecriture import _company  # noqa: E402
 from dlec_tools.lecture import articles_en_rupture  # noqa: E402
-from dlec_tools.session import AxelorError, UserSession  # noqa: E402
+from dlec_tools.session import AxelorError, BadMfaCode, MfaRequired, UserSession  # noqa: E402
 
 from . import store  # noqa: E402
 from .chat import Conversation, run_turn  # noqa: E402
@@ -46,10 +46,13 @@ IDLE_S = 8 * 3600
 MAX_CHARS = 2000
 RATE_PER_MIN = 30
 LOGIN_PER_MIN = 10
+MFA_COOKIE = "dlec_mfa"  # mot de passe accepté, code de vérification attendu (2FA)
+MFA_TTL_S = 300
+MFA_TRIES = 5
 DIST = os.environ.get("CHAT_DIST") or os.path.join(os.path.dirname(HERE), "app", "dist")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-_sessions, _login_hits = {}, {}
+_sessions, _login_hits, _pending = {}, {}, {}
 _lock = threading.Lock()
 _llm = {}
 
@@ -129,28 +132,86 @@ async def login(request: Request):
         _login_hits[ip] = hits + [now]
     try:
         body = await request.json()
-        username, password = str(body.get("username", "")).strip(), str(body.get("password", ""))
-    except (ValueError, AttributeError):
+        if not isinstance(body, dict):
+            raise ValueError
+    except ValueError:
         return _deny(400, "Requête invalide.")
+    secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    if "code" in body:  # seconde étape (2FA) : code TOTP ou code de secours
+        return await _login_code(request, str(body.get("code") or ""), secure)
+    username, password = str(body.get("username", "")).strip(), str(body.get("password", ""))
     if not username or not password or len(username) > 100 or len(password) > 200:
         return _deny(400, "Identifiant et mot de passe requis.")
     try:
         axelor = await run_in_threadpool(UserSession, username, password)
+    except MfaRequired as e:  # mot de passe juste : Axelor attend le code
+        token = secrets.token_urlsafe(32)
+        with _lock:
+            for k in [k for k, v in _pending.items() if now - v["at"] > MFA_TTL_S]:
+                _pending.pop(k, None)
+            _pending.pop(request.cookies.get(MFA_COOKIE), None)
+            _pending[token] = {"session": e.session, "at": now, "tries": 0}
+        log.info("connexion : code de vérification demandé")
+        resp = JSONResponse({"step": "code", "methods": e.methods})
+        resp.set_cookie(MFA_COOKIE, token, httponly=True, samesite="strict", secure=secure, path="/api/login",
+                        max_age=MFA_TTL_S)
+        return resp
     except AxelorError:
         log.info("connexion refusée")
         return _deny(401, "Identifiant ou mot de passe incorrect.")
     except Exception as e:  # Axelor injoignable
         log.warning("connexion impossible : %s", type(e).__name__)
         return _deny(503, "Axelor ne répond pas. Réessayez dans un instant.")
+    return await _open(request, axelor, secure)
+
+
+async def _login_code(request, code, secure):
+    token = request.cookies.get(MFA_COOKIE)
+    with _lock:
+        pending = _pending.get(token) if token else None
+        if pending and time.time() - pending["at"] > MFA_TTL_S:
+            _pending.pop(token, None)
+            pending = None
+    if not pending:
+        return _restart("Le délai pour saisir le code est dépassé. Reconnectez-vous.")
+    if not code.strip() or len(code) > 64:
+        return _deny(400, "Saisissez le code de vérification.")
+    try:
+        axelor = await run_in_threadpool(pending["session"].verify_code, code)
+    except BadMfaCode:
+        with _lock:
+            pending["tries"] += 1
+            if pending["tries"] >= MFA_TRIES:
+                _pending.pop(token, None)
+        log.info("connexion : code refusé")
+        if pending["tries"] >= MFA_TRIES:
+            return _restart("Trop de codes incorrects. Reconnectez-vous.")
+        return _deny(401, "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.")
+    except Exception as e:  # Axelor injoignable pendant la vérification
+        log.warning("vérification du code impossible : %s", type(e).__name__)
+        return _deny(503, "Axelor ne répond pas. Réessayez dans un instant.")
+    with _lock:
+        _pending.pop(token, None)
+    resp = await _open(request, axelor, secure)
+    resp.delete_cookie(MFA_COOKIE, path="/api/login")
+    return resp
+
+
+def _restart(detail):
+    resp = JSONResponse({"detail": detail, "restart": True}, status_code=401)
+    resp.delete_cookie(MFA_COOKIE, path="/api/login")
+    return resp
+
+
+async def _open(request, axelor, secure):
     ws = await run_in_threadpool(WebSession, axelor)
     sid = secrets.token_urlsafe(32)
     with _lock:
         old = request.cookies.get(COOKIE)
         _sessions.pop(old, None)
         _sessions[sid] = ws
-    log.info("connexion ok, rôle %s", axelor.role)
+    log.info("connexion ok, rôle %s%s", axelor.role, " (2FA)" if axelor.mfa else "")
     resp = JSONResponse(_profile(ws))
-    secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
     resp.set_cookie(COOKIE, sid, httponly=True, samesite="strict", secure=secure, path="/")
     return resp
 
@@ -255,6 +316,9 @@ async def chat(request: Request):
             yield _sse("meta", {"conversation_id": conv.id, "title": store.title_of(conv.transcript[0]["text"])
                                 if conv.transcript else store.title_of(message)})
             for kind, data in run_turn(conv, ws.axelor, llm, model, message):
+                if kind == "error" and data.get("relogin"):  # 2FA : la session Axelor ne peut pas être rouverte seule
+                    with _lock:
+                        _sessions.pop(request.cookies.get(COOKIE), None)
                 yield _sse(kind, data)
         except Exception as e:  # jamais de trace vers le navigateur
             log.error("erreur pendant la réponse : %s", type(e).__name__)
