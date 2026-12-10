@@ -1,0 +1,125 @@
+"""Charge les données de référence de DLEC dans Axelor.
+
+Ordre : unités, catégories, emplacements, partenaires, articles et prestations.
+- Par défaut : dry-run (n'écrit rien, affiche ce qui serait créé ou mis à jour).
+- Avec --apply : écrit réellement. Faire une sauvegarde avant (bash scripts/backup.sh).
+- Chaque enregistrement est retrouvé par son NOM (espaces en trop et casse ignorés) :
+  s'il existe, les champs qui diffèrent sont mis à jour (codes, unité, prix...) ; sinon il est créé.
+  Les données saisies à la main sont donc alignées sur le JSON, sans doublon.
+
+Usage : python 01_seed_reference.py [--apply] [--only units,categories,locations,partners,products]
+"""
+import argparse
+import json
+import os
+from datetime import datetime
+
+from axelor_api import Axelor, AxelorError, norm, ref
+
+M = {
+    "company": "com.axelor.apps.base.db.Company",
+    "unit": "com.axelor.apps.base.db.Unit",
+    "category": "com.axelor.apps.base.db.ProductCategory",
+    "location": "com.axelor.apps.stock.db.StockLocation",
+    "partner": "com.axelor.apps.base.db.Partner",
+    "product": "com.axelor.apps.base.db.Product",
+}
+
+# Vérifiés par la reconnaissance du 23/11/2026 (Axelor Open Suite 9.0.20)
+SELECT = {
+    "location_internal": 1,     # 1=Interne
+    "partner_company": 1,       # 1=Société
+    "cost_type_pmp": 3,         # 3=PMP
+}
+
+
+def seed(ax, data, only):
+    company = ax.find_one(M["company"], "name", data["company"], fields=["id", "name"])
+    if not company:
+        raise SystemExit(f"Société « {data['company']} » introuvable.")
+
+    units, cats = {}, {}
+    if "units" in only or "products" in only:
+        for u in data["units"]:
+            units[norm(u["name"])] = ax.upsert_by_name(M["unit"], dict(u))
+
+    if "categories" in only or "products" in only:
+        for c in data["categories"]:
+            cats[c["code"]] = ax.upsert_by_name(M["category"], dict(c))
+
+    if "locations" in only:
+        for loc in data["locations"]:
+            ax.upsert_by_name(M["location"], {
+                "name": loc["name"],
+                "typeSelect": SELECT["location_internal"],
+                "company": ref(company),
+            })
+
+    if "partners" in only:
+        for p in data["partners"]:
+            ax.upsert_by_name(M["partner"], {
+                "name": p["name"],
+                "partnerTypeSelect": SELECT["partner_company"],
+                "isCustomer": p["role"] == "client",
+                "isSupplier": p["role"] == "fournisseur",
+                "isCarrier": p["role"] == "transporteur",
+            })
+
+    if "products" in only:
+        unit = units.get(norm(data["default_unit"]))
+        for pr in data["products"]:
+            ax.upsert_by_name(M["product"], {
+                "name": pr["name"],
+                "code": pr["code"],
+                "productTypeSelect": "storable",
+                "productCategory": ref(cats.get(pr["category"])),
+                "unit": ref(unit),
+                "sellable": True,
+                "purchasable": True,
+                "stockManaged": True,
+                "salePrice": pr["salePrice"],
+                "purchasePrice": pr["purchasePrice"],
+                "costTypeSelect": SELECT["cost_type_pmp"],
+            })
+        for sv in data.get("services", []):
+            ax.upsert_by_name(M["product"], {
+                "name": sv["name"],
+                "code": sv["code"],
+                "productTypeSelect": "service",
+                "unit": ref(unit),
+                "sellable": sv["sellable"],
+                "purchasable": sv["purchasable"],
+                "stockManaged": False,
+            })
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apply", action="store_true", help="écrire réellement (sinon dry-run)")
+    ap.add_argument("--data", default="data/reference_dlec.json")
+    ap.add_argument("--only", default="units,categories,locations,partners,products")
+    args = ap.parse_args()
+    only = set(args.only.split(","))
+
+    data = json.load(open(args.data, encoding="utf-8"))
+    ax = Axelor(dry_run=not args.apply)
+    error = None
+    try:
+        seed(ax, data, only)
+    except AxelorError as e:
+        error = str(e)
+
+    os.makedirs("reports", exist_ok=True)
+    mode = "APPLY" if args.apply else "DRY-RUN"
+    lines = [f"# Chargement des références — {mode} — {datetime.now():%Y-%m-%d %H:%M}", ""]
+    lines += [f"- {a} · {m.rsplit('.', 1)[-1]} · {k}" for a, m, k in ax.log]
+    if error:
+        lines += ["", "## ERREUR (arrêt)", "", "```", error, "```"]
+    path = f"reports/seed_{mode.lower()}_{datetime.now():%Y%m%d_%H%M%S}.md"
+    open(path, "w", encoding="utf-8").write("\n".join(lines))
+    print("\n".join(lines))
+    print(f"\nRapport : {path}")
+
+
+if __name__ == "__main__":
+    main()

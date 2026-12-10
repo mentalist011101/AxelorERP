@@ -1,0 +1,257 @@
+"""Lot 1 — met en place la société DLEC à partir de config/config_dlec.json.
+
+Sections (dans cet ordre) : payment_modes, groups, permissions, meta_permissions, roles, users, email_account.
+- menus : ouvre les menus racine listés dans config.menu_roles (et leurs sous-menus) à un rôle DLEC
+  par domaine, puis donne ce rôle aux groupes (les menus d'Axelor sont réservés au rôle Admin par défaut).
+- permissions : droits par objet (lecture, écriture, création...) rattachés aux groupes ; un objet peut être
+  un modèle (com.axelor.apps.base.db.Partner) ou un paquet entier (com.axelor.apps.sale.db.*).
+- users : un compte créé à la main est repris par son ancien nom (« previous_name ») ;
+  son identifiant, son groupe et sa société sont corrigés, son mot de passe est conservé.
+- email_account : compte SMTP par défaut (double authentification par e-mail), lu dans .env ;
+  à lancer explicitement avec --only email_account.
+- Dry-run par défaut ; --apply pour écrire (sauvegarde avant).
+- Relançable : chaque élément est retrouvé par son code ou son nom et mis à jour s'il diffère.
+- Les mots de passe ne sont posés qu'à la création (DEFAULT_USER_PASSWORD dans .env),
+  avec changement obligatoire à la première connexion ; ils ne sont jamais réécrits.
+- La configuration comptable n'est pas modifiée : le script vérifie seulement qu'elle existe.
+
+AVANT le premier --apply : comparer FIELDS et SELECT avec le rapport de 03_discover_setup.py.
+
+Usage : python 04_setup_company.py [--apply] [--only payment_modes,groups,meta_permissions,roles,users]
+"""
+import argparse
+import json
+import os
+from datetime import datetime
+
+from axelor_api import Axelor, AxelorError, ref
+
+M = {
+    "company": "com.axelor.apps.base.db.Company",
+    "account_config": "com.axelor.apps.account.db.AccountConfig",
+    "payment_mode": "com.axelor.apps.account.db.PaymentMode",
+    "group": "com.axelor.auth.db.Group",
+    "role": "com.axelor.auth.db.Role",
+    "meta_permission": "com.axelor.meta.db.MetaPermission",
+    "permission": "com.axelor.auth.db.Permission",
+    "menu": "com.axelor.meta.db.MetaMenu",
+    "user": "com.axelor.auth.db.User",
+    "email_account": "com.axelor.message.db.EmailAccount",
+}
+
+# Noms supposés : à vérifier avec 03_discover_setup.py
+FIELDS = {
+    "pm_in_out": "inOutSelect",
+    "mp_rules": "rules",
+    "rule_field": "field",
+    "rule_read": "canRead",
+    "rule_write": "canWrite",
+    "rule_export": "canExport",
+    "role_meta_permissions": "metaPermissions",
+    "group_roles": "roles",
+    "group_permissions": "permissions",
+    "user_group": "group",
+    "user_active_company": "activeCompany",
+    "user_force_pwd": "forcePasswordChange",
+}
+SELECT = {
+    "pm_in": 1,   # mode de paiement en encaissement : à confirmer
+}
+ALL = ["payment_modes", "groups", "permissions", "meta_permissions", "roles", "menus", "users"]  # + "email_account" sur demande
+
+
+def attach(ax, grp, field, item, label):
+    """Ajoute item à la liste field du groupe, sans retirer ce qui s'y trouve déjà."""
+    if not grp or not grp.get("id") or not item.get("id"):
+        ax.log.append(("A RATTACHER (dry-run)", M["group"], label))
+        return
+    rows, _ = ax.search(M["group"], [{"fieldName": "id", "operator": "=", "value": grp["id"]}],
+                        fields=["id", "version", field], limit=1)
+    current = rows[0].get(field) or []
+    if any(x.get("id") == item["id"] for x in current):
+        ax.log.append(("DÉJÀ RATTACHÉ", M["group"], label))
+        return
+    ax.update(M["group"], rows[0]["id"], rows[0]["version"],
+              {field: [{"id": x["id"]} for x in current] + [{"id": item["id"]}]})
+    ax.log.append(("RATTACHÉ" if not ax.dry_run else "A RATTACHER (dry-run)", M["group"], label))
+
+
+def setup(ax, cfg, only):
+    company = ax.find_one(M["company"], "name", cfg["company"], fields=["id", "name"])
+    if not company:
+        raise SystemExit(f"Société « {cfg['company']} » introuvable.")
+    acc, _ = ax.search(M["account_config"], [{"fieldName": "company.id", "operator": "=", "value": company["id"]}],
+                       limit=1)
+    ax.log.append(("VÉRIFIÉ" if acc else "MANQUANTE (à faire dans l'interface)",
+                   M["account_config"], cfg["company"]))
+
+    if "payment_modes" in only:
+        for pm in cfg["payment_modes"]:
+            ax.upsert_by_name(M["payment_mode"], {**pm, FIELDS["pm_in_out"]: SELECT["pm_in"]})
+
+    groups = {}
+    if {"groups", "permissions", "roles", "menus", "users"} & only:
+        for g in cfg["groups"]:
+            groups[g["code"]] = ax.upsert_by_name(M["group"], dict(g), name_field="code")
+
+    if "permissions" in only:
+        for p in cfg.get("permissions", []):
+            perm = ax.upsert_by_name(M["permission"], {k: v for k, v in p.items() if k != "groups"})
+            for code in p["groups"]:
+                attach(ax, groups.get(code), FIELDS["group_permissions"], perm, f"{code} ← {p['name']}")
+
+    perms = {}
+    if {"meta_permissions", "roles"} & only:
+        for mp in cfg["meta_permissions"]:
+            rules = [{FIELDS["rule_field"]: f, FIELDS["rule_read"]: False,
+                      FIELDS["rule_write"]: False, FIELDS["rule_export"]: False} for f in mp["fields"]]
+            perms[mp["name"]] = ax.upsert_by_name(
+                M["meta_permission"],
+                {"name": mp["name"], "object": mp["object"], FIELDS["mp_rules"]: rules},
+                create_only=(FIELDS["mp_rules"],))
+
+    if "roles" in only:
+        for r in cfg["roles"]:
+            role = ax.upsert_by_name(M["role"], {
+                "name": r["name"],
+                FIELDS["role_meta_permissions"]: [ref(perms[n]) for n in r["meta_permissions"] if ref(perms.get(n))],
+            })
+            # rattacher le rôle aux groupes concernés, sans retirer leurs autres rôles
+            for code in r["groups"]:
+                grp = groups.get(code)
+                if not grp or not grp.get("id") or not role.get("id"):
+                    ax.log.append(("A RATTACHER (dry-run)", M["group"], f"{code} ← {r['name']}"))
+                    continue
+                rows, _ = ax.search(M["group"], [{"fieldName": "id", "operator": "=", "value": grp["id"]}],
+                                    fields=["id", "version", FIELDS["group_roles"]], limit=1)
+                current = rows[0].get(FIELDS["group_roles"]) or []
+                if any(x.get("id") == role["id"] for x in current):
+                    ax.log.append(("DÉJÀ RATTACHÉ", M["group"], f"{code} ← {r['name']}"))
+                    continue
+                ax.update(M["group"], rows[0]["id"], rows[0]["version"],
+                          {FIELDS["group_roles"]: [{"id": x["id"]} for x in current] + [ref(role)]})
+                ax.log.append(("RATTACHÉ" if not ax.dry_run else "A RATTACHER (dry-run)",
+                               M["group"], f"{code} ← {r['name']}"))
+
+    if "menus" in only:
+        # Les menus d'Axelor sont réservés au rôle Admin : on ajoute un rôle DLEC par domaine
+        # au menu racine et à tous ses sous-menus, puis on donne ce rôle aux groupes concernés.
+        menus, _ = ax.search(M["menu"], fields=["id", "version", "name", "parent", "roles"], limit=5000)
+        children = {}
+        for m in menus:
+            if m.get("parent"):
+                children.setdefault(m["parent"]["id"], []).append(m)
+        by_name = {m["name"]: m for m in menus}
+        for mr in cfg.get("menu_roles", []):
+            role = ax.upsert_by_name(M["role"], {"name": mr["name"]})
+            for code in mr["groups"]:
+                attach(ax, groups.get(code), FIELDS["group_roles"], role, f"{code} ← {mr['name']}")
+            todo, seen = [by_name[n] for n in mr["menus"] if n in by_name], set()
+            missing = [n for n in mr["menus"] if n not in by_name]
+            if missing:
+                raise AxelorError(f"Menus introuvables : {missing}")
+            added = present = 0
+            while todo:
+                m = todo.pop()
+                if m["id"] in seen:
+                    continue
+                seen.add(m["id"])
+                todo.extend(children.get(m["id"], []))
+                current = m.get("roles") or []
+                if role.get("id") and any(r.get("id") == role["id"] for r in current):
+                    present += 1
+                    continue
+                added += 1
+                if role.get("id"):
+                    ax.update(M["menu"], m["id"], m["version"],
+                              {"roles": [{"id": r["id"]} for r in current] + [{"id": role["id"]}]})
+            label = "A OUVRIR (dry-run)" if ax.dry_run else "OUVERT"
+            ax.log.append((f"{label} : {added} menu(s), déjà ouverts : {present}", M["menu"],
+                           f"{mr['name']} ({', '.join(mr['menus'])})"))
+
+    if "users" in only:
+        pwd = os.environ.get("DEFAULT_USER_PASSWORD")
+        if not pwd:
+            raise SystemExit("DEFAULT_USER_PASSWORD manquant dans .env (mot de passe provisoire des nouveaux comptes).")
+        for u in cfg["users"]:
+            data = {
+                "code": u["code"],
+                "name": u["name"],
+                FIELDS["user_group"]: ref(groups.get(u["group"])),
+                FIELDS["user_active_company"]: ref(company),
+                "blocked": bool(u.get("blocked", False)),  # Axelor bloque par défaut un compte créé par l'API
+            }
+            if u.get("email"):
+                data["email"] = u["email"]
+            data = {k: v for k, v in data.items() if v is not None}
+            # 1) compte déjà au bon identifiant ; 2) sinon compte créé à la main, retrouvé par son ancien nom
+            existing = ax.find_one(M["user"], "code", u["code"], fields=["id", "version", "code", "name"])
+            if not existing and u.get("previous_name"):
+                existing = ax.find_one(M["user"], "name", u["previous_name"], fields=["id", "version", "code", "name"])
+                if existing:
+                    ax.log.append((f"REPRIS (ancien identifiant {existing.get('code')})", M["user"], u["code"]))
+            if existing:
+                # mise à jour sans toucher au mot de passe
+                rows, _ = ax.search(M["user"], [{"fieldName": "id", "operator": "=", "value": existing["id"]}],
+                                    fields=["id", "version"] + list(data), limit=1)
+                old = rows[0]
+                from axelor_api import _same
+                diff = {k: v for k, v in data.items() if not _same(old.get(k), v)}
+                if diff:
+                    ax.update(M["user"], old["id"], old["version"], diff)
+                    label = "A METTRE À JOUR (dry-run)" if ax.dry_run else "MIS À JOUR"
+                    ax.log.append((f"{label} [{', '.join(diff)}]", M["user"], u["code"]))
+                else:
+                    ax.log.append(("INCHANGÉ", M["user"], u["code"]))
+            else:
+                ax.create(M["user"], {**data, "password": pwd, FIELDS["user_force_pwd"]: True})
+                ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["user"], u["code"]))
+
+    if "email_account" in only:
+        ea = cfg.get("email_account")
+        host, user = os.environ.get("SMTP_HOST"), os.environ.get("SMTP_USER")
+        if not ea:
+            pass
+        elif not (host and user and os.environ.get("SMTP_PASSWORD")):
+            ax.log.append(("IGNORÉ : SMTP_HOST/SMTP_USER/SMTP_PASSWORD absents de .env", M["email_account"], ea["name"]))
+        else:
+            ax.upsert_by_name(M["email_account"], {
+                **ea,
+                "host": host,
+                "port": int(os.environ.get("SMTP_PORT", "587")),
+                "login": user,
+                "password": os.environ["SMTP_PASSWORD"],
+                "fromAddress": os.environ.get("SMTP_FROM", user),
+            }, create_only=("password",))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--config", default="config/config_dlec.json")
+    ap.add_argument("--only", default=",".join(ALL))
+    args = ap.parse_args()
+
+    cfg = json.load(open(args.config, encoding="utf-8"))
+    ax = Axelor(dry_run=not args.apply)
+    error = None
+    try:
+        setup(ax, cfg, set(args.only.split(",")))
+    except AxelorError as e:
+        error = str(e)
+
+    os.makedirs("reports", exist_ok=True)
+    mode = "APPLY" if args.apply else "DRY-RUN"
+    stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
+    lines = [f"# Mise en place de la société — {mode} — {stamp}", ""]
+    lines += [f"- {a} · {m.rsplit('.', 1)[-1]} · {k}" for a, m, k in ax.log]
+    if error:
+        lines += ["", "## ERREUR (arrêt)", "", "```", error, "```"]
+    path = f"reports/setup_{mode.lower()}_{stamp}.md"
+    open(path, "w", encoding="utf-8").write("\n".join(lines))
+    print("\n".join(lines))
+    print(f"\nRapport : {path}")
+
+
+if __name__ == "__main__":
+    main()

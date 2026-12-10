@@ -1,0 +1,200 @@
+@import 'tailwindcss';
+
+/*
+ * Configuration Tailwind (v4) : tous les jetons de design de la variante « Latérite »
+ * (docs/inspiration.md, section 2.1) sont déclarés ici et deviennent des classes
+ * (bg-accent, text-ink-muted, rounded-card, shadow-raised, font-display…).
+ * La palette par défaut de Tailwind est retirée : seules ces couleurs existent.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-bg: #f7f4ef;
+  --color-surface: #ffffff;
+  --color-surface-muted: #efebe4;
+  --color-disc: #e6dfd4;
+  --color-ink: #1c1917;
+  --color-ink-muted: #57534e;
+  --color-on-dark-muted: #a8a29e;
+  --color-line: #e4ded5;
+  --color-line-strong: #8c857b;
+  --color-accent: #b3401f;
+  --color-accent-strong: #93341a;
+  --color-accent-tint: #f6e4dc;
+  --color-accent-on-dark: #e8835f;
+  --color-success: #1d7044;
+  --color-success-tint: #e7f3ec;
+  --color-warning: #8a5a00;
+  --color-warning-tint: #fdf1d3;
+
+  /* Fonds des tuiles de familles (accueil) : teintes chaudes et neutres, décoratives,
+     jamais porteuses d'information. Texte --ink dessus : 12:1 au moins. */
+  --color-tile-clay: #f2dfd3;
+  --color-tile-sand: #ece4d6;
+  --color-tile-stone: #e5e1da;
+  --color-tile-ochre: #f1e5cc;
+  --color-tile-sage: #e1e5da;
+  --color-tile-rose: #f0e2dc;
+
+  /* Cartons de livraison du héros (décoratifs, jamais porteurs d'information). */
+  --color-kraft: #d9b48a;
+  --color-kraft-light: #e8cba7;
+
+  /* Deux familles au maximum : Bricolage Grotesque (titres) et la police du système. */
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Échelle typographique, rapport 1,25 sur une base de 16 px. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.5625rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 1.9375rem;
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 2.4375rem;
+  --text-4xl--line-height: 1.05;
+
+  /* Formes : cartes 16 px, champs 12 px, tiroir 20 px ; boutons et puces en pilule. */
+  --radius-field: 12px;
+  --radius-card: 16px;
+  --radius-drawer: 20px;
+
+  --shadow-raised: 0 1px 2px rgb(28 25 23 / 0.06), 0 6px 16px rgb(28 25 23 / 0.08);
+  --shadow-overlay: 0 16px 48px rgb(28 25 23 / 0.18);
+
+  /* Teinte plus soutenue de chaque fond de famille : motifs des visuels sans dessin précis. */
+  --color-tile-clay-deep: #e2c0ac;
+  --color-tile-sand-deep: #d6c7ad;
+  --color-tile-stone-deep: #cdc5b8;
+  /* Ocre désaturé, aligné sur le sable des autres familles (critique 5, m54). */
+  --color-tile-ochre-deep: #d9c9aa;
+  --color-tile-sage-deep: #c3ccb4;
+  --color-tile-rose-deep: #dfc2b6;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --container-content: 80rem;
+}
+
+/* Titres fluides (H1 et H2), en Bricolage Grotesque. */
+@utility text-display {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw + 0.5rem, 3.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+@utility text-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw + 0.5rem, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * Dessins au trait (critique 3, m42) : le trait garde la même épaisseur à l'écran quelle que
+ * soit la taille du dessin (héros, tuiles, cartes, fiche). Un parent peut l'affiner avec
+ * --line-art-width (vignettes du panier). vector-effect ne s'hérite pas : il est posé sur
+ * chaque élément du dessin.
+ */
+@utility line-art {
+  & * {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+/* Marges latérales : 16 px sur mobile, 24 px sur tablette, 32 px sur ordinateur. */
+@utility page-x {
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Écart entre sections : 64 px sur mobile, 96 px sur ordinateur. */
+@utility section-y {
+  padding-block: 4rem;
+  @media (width >= 64rem) {
+    padding-block: 6rem;
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Focus visible partout, dans l'accent ; version claire sur fond sombre. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-accent-on-dark);
+  }
+
+  /* Le champ de recherche a son propre bouton d'effacement. */
+  input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  /* Place réservée en bas du pied de page pour la barre d'achat collante (mobile). */
+  @media (width < 64rem) {
+    body.has-sticky-bar #pied-de-page {
+      padding-bottom: 5rem;
+    }
+  }
+
+  /* Pas de mot orphelin : titres équilibrés, paragraphes sans dernier mot isolé (critique 1, m1). */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

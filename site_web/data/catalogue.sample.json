@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-12-07T19:00:00",
+  "source": "sample",
+  "currency": "XAF",
+  "categories": [
+    {
+      "code": "VEL",
+      "name": "Vélos et pièces"
+    },
+    {
+      "code": "GEM",
+      "name": "Gros électroménager"
+    },
+    {
+      "code": "ELE",
+      "name": "Électronique"
+    },
+    {
+      "code": "VAI",
+      "name": "Vaisselle"
+    },
+    {
+      "code": "MEU",
+      "name": "Meubles et décoration"
+    },
+    {
+      "code": "BEB",
+      "name": "Bébé et enfants"
+    }
+  ],
+  "products": [
+    {
+      "code": "VEL-001",
+      "name": "Vélo adulte",
+      "category": "VEL",
+      "price": 85000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "VEL-002",
+      "name": "Chaîne de vélo",
+      "category": "VEL",
+      "price": 3500,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "GEM-001",
+      "name": "Réfrigérateur 200 L",
+      "category": "GEM",
+      "price": 185000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "GEM-002",
+      "name": "Réfrigérateur 300 L",
+      "category": "GEM",
+      "price": 240000,
+      "availability": "sur_commande",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "GEM-003",
+      "name": "Cuisinière 4 feux",
+      "category": "GEM",
+      "price": 120000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "ELE-001",
+      "name": "Téléviseur 43 pouces",
+      "category": "ELE",
+      "price": 160000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "ELE-002",
+      "name": "Enceinte Bluetooth",
+      "category": "ELE",
+      "price": 15000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "VAI-001",
+      "name": "Marmite 10 L",
+      "category": "VAI",
+      "price": 8000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "VAI-002",
+      "name": "Lot de 6 assiettes",
+      "category": "VAI",
+      "price": 6000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "MEU-001",
+      "name": "Chaise",
+      "category": "MEU",
+      "price": 12000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    },
+    {
+      "code": "BEB-001",
+      "name": "Poussette",
+      "category": "BEB",
+      "price": 45000,
+      "availability": "en_stock",
+      "image": null,
+      "description": null
+    }
+  ]
+}
