@@ -35,11 +35,13 @@ def steps(profil="dlec"):
     cfg = ["--config", f"config/config_{profil}.json"]
     return [
         ("societe", "Société, modes de paiement, groupes, droits, menus, utilisateurs", ["04_setup_company.py", *cfg]),
+        # le plan comptable avant les partenaires : sur une société neuve, Axelor refuse de créer un
+        # client tant que la configuration comptable n'a pas de compte client (411)
+        ("plan", "Plan comptable SYSCOHADA (taxes, journaux, comptes par défaut)",
+         ["06_accounting.py", "--only", "chart", *cfg]),
         ("referentiel", "Unités, catégories, emplacements, partenaires, articles, motifs d'annulation",
          ["01_seed_reference.py", "--data", f"data/reference_{profil}.json"]),
         ("modules", "Configurations Ventes, Achats, Stock, Supply chain", ["05_module_configs.py", *cfg]),
-        ("plan", "Plan comptable SYSCOHADA (taxes, journaux, comptes par défaut)",
-         ["06_accounting.py", "--only", "chart", *cfg]),
         ("familles", "Familles comptables et affectation aux articles", ["06_accounting.py", "--only", "families", *cfg]),
         ("stock", "Stock initial (inventaires en brouillon)",
          ["02_stock_initial.py", "--data", f"data/stock_initial_{profil}.json"]),
