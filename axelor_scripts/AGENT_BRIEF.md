@@ -344,3 +344,26 @@ Points clés :
 - jamais de clé ni de mot de passe dans le navigateur.
 
 Si la section 14 (base vide) n'est pas finie, termine-la d'abord. Le front se teste sur la base reconstruite.
+
+### 16. Refonte visuelle du front et derniers points (10/12)
+
+Luciano trouve l'interface actuelle grossière. La nouvelle direction est validée : **`chatbot/docs/DESIGN.md`**, et la maquette de référence **`chatbot/docs/maquette/MainV3.dc.html`** (conversation, panneau de contexte, nouvelle zone de saisie). Mode autonome (section 11).
+
+1. **Refonte complète** selon DESIGN.md, en thème sombre et en thème clair :
+   - police Geist ;
+   - graisses limitées à 400 et 500 ;
+   - tableaux à fil ;
+   - nouvelle saisie (commandes `/`, sélecteur de contexte, bouton d'envoi de 28 px) ;
+   - panneau de contexte ;
+   - ascenseurs personnalisés.
+
+   La logique du serveur ne change pas, sauf ce qu'il faut pour le panneau de contexte (avec les mêmes outils filtrés par rôle).
+2. **Consigne système du modèle :**
+   - citer les documents par leur numéro officiel (DV, BL, FC), jamais par un identifiant interne (« #5 ») ;
+   - ne jamais proposer ni conseiller une action que le rôle connecté ne peut pas faire (vendeur : pas de validation de facture ni d'encaissement, il oriente vers la caisse) ;
+   - les suites possibles sont générées par des règles qui tiennent compte du rôle.
+3. **Données de test :** annule DV260005 et DV260006 avec le motif « Erreur de saisie ». Termine la vente DV260002 : validation puis encaissement de la facture par la caisse.
+4. **Modèle pour la démo :** prévois `LLM_PROVIDER=anthropic`, avec Gemini en secours. Luciano mettra lui-même la clé dans `.env`. En attendant, teste avec Gemini et Groq.
+5. **Captures avant et après,** à 1440 et 390 px, dans les deux thèmes, dans `chatbot/web/docs/captures/v3/`. Puis la liste de contrôle de la section 4 de DESIGN.md.
+
+Un seul rapport final.
