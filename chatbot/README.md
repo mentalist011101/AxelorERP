@@ -59,3 +59,12 @@ python agent_cli.py                                           # conversation
 ```
 
 Sans Python dans le Codespace, la même chose passe par le conteneur jetable, comme pour `axelor_scripts`.
+
+## Double authentification (2FA)
+
+Les comptes Axelor peuvent avoir le code de vérification (application TOTP). Le chatbot le fait vérifier par Axelor, par le même chemin que l'interface d'Axelor (voir `dlec_tools/session.py`) : rien n'est contourné.
+
+- **Front web :** écran « Code de vérification » après le mot de passe ; un code de secours marche aussi (voir `web/README.md`).
+- **`agent_cli.py` et les scripts de `tests/` :** `open_session()` demande le code au clavier. Pour les tests automatiques seulement, le code est calculé à partir de `<COMPTE>_TOTP_SECRET` dans `.env` (jamais dans le dépôt).
+- **Limite : `mcp_server.py` ne marche pas avec un compte qui a la 2FA.** Le client MCP lance le serveur sans terminal : il ne peut pas lui donner de code. Au démarrage, le serveur s'arrête alors (code de sortie 1) avec ce message sur la sortie d'erreur : « dlec-axelor : Le compte … a la double authentification : lancez ce script dans un terminal pour saisir le code. » Mettre dans `DLEC_USER` un compte sans 2FA, avec les droits voulus, pour utiliser le serveur MCP.
+- Avec la 2FA, une session Axelor expirée ne se rouvre pas toute seule : il faut se reconnecter avec un nouveau code.

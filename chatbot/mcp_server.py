@@ -9,12 +9,13 @@ Axelor applique les droits de cet utilisateur ; les outils filtrent en plus les 
 import functools
 import inspect
 import os
+import sys
 
 from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer  # SDK MCP 2.x (FastMCP renommé)
 
 from dlec_tools.registry import TOUS, pour_role
-from dlec_tools.session import open_session
+from dlec_tools.session import MfaUnavailable, open_session
 
 load_dotenv()
 mcp = MCPServer("dlec-axelor")
@@ -41,6 +42,9 @@ def expose(fn):
 # Outils publiés selon le rôle de l'utilisateur (connexion au démarrage) ; sans Axelor joignable : tous.
 try:
     OUTILS = pour_role(session().role)
+except MfaUnavailable as e:  # 2FA : pas de terminal pour le code, on s'arrête (stdout est réservé au protocole)
+    print(f"dlec-axelor : {e}", file=sys.stderr)
+    sys.exit(1)
 except Exception:  # noqa: BLE001
     OUTILS = TOUS
 for f in OUTILS:

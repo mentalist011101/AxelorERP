@@ -52,6 +52,10 @@ class SessionExpired(AxelorError):
     """Session Axelor perdue alors que la 2FA est active : impossible de se reconnecter sans nouveau code."""
 
 
+class MfaUnavailable(AxelorError):
+    """Le compte a la 2FA mais aucun code ne peut être saisi (pas de terminal : serveur MCP, tâche planifiée)."""
+
+
 TOTP_RE = re.compile(r"^\d{6}$")
 
 
@@ -208,7 +212,7 @@ def open_session(username, password, code=None, **kw):
         value = code() if callable(code) else code
         if value is None:
             if not sys.stdin.isatty():
-                raise AxelorError(f"Le compte {username} a la double authentification : lancez ce script "
+                raise MfaUnavailable(f"Le compte {username} a la double authentification : lancez ce script "
                                   "dans un terminal pour saisir le code.") from None
             value = getpass.getpass("Code de vérification (application ou code de secours) : ")
         return e.session.verify_code(value)
