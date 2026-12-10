@@ -116,6 +116,11 @@ def _company(s):
     return s._company
 
 
+def _own(s, field="company.id"):
+    """Critère « de ma société » : les numéros (DV, BL, FC) ne sont uniques que dans une société."""
+    return (field, "=", _company(s)["id"])
+
+
 def _shop(s, company):
     """Emplacement de la boutique de la société : son emplacement d'enlèvement par défaut
     (StockConfig.pickupDefaultStockLocation), d'où partent les ventes au comptoir."""
@@ -128,7 +133,7 @@ def _shop(s, company):
 
 
 def _client(s, client):
-    rows = s.search(M["partner"], [("isCustomer", "=", True), ("fullName", "like", client)],
+    rows = s.search(M["partner"], [("isCustomer", "=", True), ("fullName", "like", client), _own(s, "companySet.id")],
                     ["fullName", "partnerSeq"], 10)
     exact = [r for r in rows if r.get("fullName", "").lower().endswith(client.lower())]
     rows = exact if len(exact) == 1 else rows
@@ -144,6 +149,7 @@ def _order(s, numero):
     """Commande par numéro (DV260003) ou, pour un brouillon sans numéro, par « #id »."""
     numero = str(numero).strip().upper()
     crit = [("id", "=", int(numero[1:]))] if numero.startswith("#") else [("saleOrderSeq", "=", numero)]
+    crit.append(_own(s))
     rows = s.search(M["order"], crit, ["saleOrderSeq", "statusSelect", "clientPartner.fullName", "inTaxTotal",
                                        "deliveryState", "invoicingState"], 1)
     if not rows:
@@ -290,7 +296,7 @@ def confirmer_commande(s: UserSession, numero: str, confirmer: bool = False):
         msgs += _button(s, M["order"], o["id"], "action-group-sale-order-finalize-quotation", "finalizeBtn")
     msgs += _button(s, M["order"], o["id"], "action-sale-group-confirmed", "confirmBtn")
     o = s.read(M["order"], o["id"])
-    moves = s.search(M["move"], [("origin", "=", o.get("saleOrderSeq"))], ["stockMoveSeq", "statusSelect"], 5)
+    moves = s.search(M["move"], [("origin", "=", o.get("saleOrderSeq")), _own(s)], ["stockMoveSeq", "statusSelect"], 5)
     return {"fait": True, "commande": o.get("saleOrderSeq"), "statut": o.get("statusSelect"),
             "livraison": [m.get("stockMoveSeq") for m in moves], "messages": msgs}
 
@@ -309,8 +315,9 @@ def reserver_articles(s: UserSession, numero: str, confirmer: bool = False):
 def realiser_livraison(s: UserSession, numero: str, confirmer: bool = False):
     """Valide la sortie de stock d'une livraison (BL…) ou de la livraison d'une commande (DV…)."""
     numero = numero.strip().upper()
-    rows = s.search(M["move"], [("stockMoveSeq", "=", numero)], ["stockMoveSeq", "statusSelect", "origin"], 1) or \
-        s.search(M["move"], [("origin", "=", numero), ("statusSelect", "=", 2)], ["stockMoveSeq", "statusSelect", "origin"], 1)
+    rows = s.search(M["move"], [("stockMoveSeq", "=", numero), _own(s)], ["stockMoveSeq", "statusSelect", "origin"], 1) or \
+        s.search(M["move"], [("origin", "=", numero), ("statusSelect", "=", 2), _own(s)],
+                 ["stockMoveSeq", "statusSelect", "origin"], 1)
     if not rows:
         raise AxelorError(f"Aucune livraison à réaliser pour {numero}.")
     mv = rows[0]
@@ -357,11 +364,11 @@ def _invoice(s, numero):
     fields = ["invoiceId", "statusSelect", "inTaxTotal", "amountRemaining", "partner.fullName",
               "saleOrder.saleOrderSeq"]
     if numero.startswith("#"):
-        rows = s.search(M["invoice"], [("id", "=", int(numero[1:]))], fields, 1)
+        rows = s.search(M["invoice"], [("id", "=", int(numero[1:])), _own(s)], fields, 1)
     else:
-        rows = s.search(M["invoice"], [("invoiceId", "=", numero)], fields, 1) or \
-            s.search(M["invoice"], [("saleOrder.saleOrderSeq", "=", numero), ("statusSelect", "!=", 4)], fields, 1,
-                     sort=["-id"])
+        rows = s.search(M["invoice"], [("invoiceId", "=", numero), _own(s)], fields, 1) or \
+            s.search(M["invoice"], [("saleOrder.saleOrderSeq", "=", numero), ("statusSelect", "!=", 4), _own(s)],
+                     fields, 1, sort=["-id"])
     if not rows:
         raise AxelorError(f"Facture {numero} introuvable.")
     return rows[0]
