@@ -207,7 +207,8 @@ def families(ax, cfg, company):
                            M["acc_mgmt"], label))
 
     rules = acc["product_family_by_prefix"]
-    products, _ = ax.search(M["product"], fields=["id", "version", "code", "name", "productFamily"], limit=2000)
+    products, _ = ax.search(M["product"], [{"fieldName": "dtype", "operator": "=", "value": "Product"}],  # pas les ProductCompany
+                            fields=["id", "version", "code", "name", "productFamily"], limit=2000)
     for p in products:
         code = p.get("code") or ""
         fam_code = next((v for k, v in rules.items() if k != "*" and code.startswith(k)), rules["*"])
