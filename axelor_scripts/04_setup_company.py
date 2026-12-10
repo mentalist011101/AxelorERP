@@ -156,6 +156,21 @@ def setup(ax, cfg, only):
         if cfg.get("company_address"):
             ax.ensure_address(M["partner"], {**partner, "name": cfg["company_partner"]}, cfg["company_address"])
             ax.ensure_address(M["company"], company, cfg["company_address"], partner=False)
+    if "company" in only and cfg.get("printing_settings"):
+        # Sans paramètres d'impression sur la société, la facture n'a pas de mise en page et sa
+        # ventilation échoue (« Missing HeaderHeight, FooterHeight, AddressPositionSelect parameter(s) »).
+        ps = ax.upsert_by_name("com.axelor.apps.base.db.PrintingSettings",
+                               {k: v for k, v in cfg["printing_settings"].items() if not k.startswith("_")})
+        full = ax.find_one(M["company"], "name", cfg["company"], fields=["id", "version", "printingSettings"]) or {}
+        if ps.get("id") and (full.get("printingSettings") or {}).get("id") == ps["id"]:
+            ax.log.append(("INCHANGÉ", M["company"], "paramètres d'impression"))
+        elif full.get("printingSettings") and not ax.dry_run:
+            ax.log.append(("CONSERVÉ (déjà renseigné)", M["company"], "paramètres d'impression"))
+        else:
+            if full.get("id"):
+                ax.update(M["company"], company["id"], full.get("version", 0), {"printingSettings": ref(ps) or {"id": None}})
+            ax.log.append(("A RATTACHER (dry-run)" if ax.dry_run else "RATTACHÉ", M["company"],
+                           f"paramètres d'impression {cfg['printing_settings']['name']}"))
     acc, _ = ax.search(M["account_config"], [{"fieldName": "company.id", "operator": "=", "value": company["id"]}],
                        limit=1)
     ax.log.append(("VÉRIFIÉ" if acc else "MANQUANTE (à faire dans l'interface)",

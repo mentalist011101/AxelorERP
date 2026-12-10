@@ -7,6 +7,15 @@
   "company": "DLEC TEST",
   "company_code": "DLEC",
   "company_partner": "DLEC COMPANY SARL",
+  "printing_settings": {
+    "_note": "Mise en page des PDF (factures, devis). Valeurs de l'ancienne fiche « Impression Test » saisie à la main le 23/11 (tout à 0, police 8).",
+    "name": "Impression DLEC",
+    "addressPositionSelect": 0,
+    "logoPositionSelect": 0,
+    "pdfHeaderHeight": 0,
+    "pdfFooterHeight": 0,
+    "tableFontSize": 8
+  },
   "company_address": {
     "street": "",
     "city": "Yaoundé",
