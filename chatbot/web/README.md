@@ -1,0 +1,88 @@
+# Front du chatbot DLEC
+
+Une application web de chat, sur ordinateur et sur téléphone, branchée sur les outils de `chatbot/dlec_tools/`. La maquette validée est dans `chatbot/docs/maquette/` ; le brief dans `chatbot/docs/INSTRUCTIONS_FRONT.md`.
+
+```
+chatbot/web/
+  server/   FastAPI : connexion, conversation, boucle agent, flux SSE, cartes
+  app/      Vite + React + TypeScript + Tailwind
+  tests/    Playwright (Python), à 1440 et 390 px, dans les deux thèmes
+  docs/captures/   captures produites par les tests
+```
+
+## Lancer
+
+Prérequis : Axelor démarré, et `chatbot/.env` rempli (`AXELOR_URL`, `LLM_PROVIDER`, `LLM_API_KEY`, voir `chatbot/.env.example`). Le front ne lit pas d'autre variable.
+
+```bash
+bash chatbot/web/run.sh --detach     # build du front + serveur en arrière-plan, sur http://localhost:8090
+bash chatbot/web/run.sh              # pareil, au premier plan (Ctrl+C pour arrêter)
+bash chatbot/web/run.sh --no-build   # relancer le serveur sans reconstruire le front
+docker logs -f dlec-chat             # journaux (noms d'outils, durées, erreurs : rien d'autre)
+```
+
+Sans node ni python sur la machine, comme dans le Codespace, `run.sh` passe par des conteneurs jetables (`node:20-slim` pour le build, `python:3.12-slim` pour le serveur).
+
+**Port 8090 : privé.** Dans l'onglet Ports du Codespace, sa visibilité doit rester « Private ».
+
+On se connecte avec son compte Axelor (vendeur2, caisse, gerant, admin…) : le chatbot agit avec les droits de ce compte, jamais avec la clé admin.
+
+### Police
+
+General Sans (Indian Type Foundry, licence ITF Free Font) autorise l'usage commercial et l'auto-hébergement, mais **pas la redistribution, y compris dans un dépôt public**. Les fichiers ne sont donc pas commités : `app/scripts/fetch-fonts.sh` (appelé par `run.sh`) télécharge les graisses 400 et 600 depuis Fontshare dans `app/public/fonts/`, que git ignore. Sans réseau, la police du système prend le relais.
+
+## Ce que fait le serveur
+
+- **Connexion :** `POST /api/login`. La `UserSession` Axelor reste sur le serveur, liée à un cookie `HttpOnly`, `SameSite=Strict` (et `Secure` derrière HTTPS). Le mot de passe n'est ni stocké, ni renvoyé, ni journalisé. La session expire après 8 h sans activité. `POST /api/logout`.
+- **Conversation :** `POST /api/chat` renvoie un flux SSE :
+  - `meta` : numéro et titre de la conversation ;
+  - `status` : libellé de l'outil en cours (table dans `server/labels.py`) ;
+  - `card` : résultat d'outil mis en carte par le serveur (`server/cards.py`) ;
+  - `text` et `text_reset` : la réponse du modèle, en morceaux ;
+  - `suggestions` : 2 ou 3 questions de suite, choisies selon le dernier outil et le rôle, sans appel au modèle ;
+  - `done` ou `error`.
+- **Confirmation :** une `ConfirmationGuard` par conversation. « Confirmer » envoie `Oui, je confirme.`, « Annuler » envoie `Non, annule.`. Un aperçu n'est exécuté qu'une fois : un second « oui » renvoie un nouvel aperçu. Une conversation n'accepte qu'une réponse à la fois (HTTP 409 sinon).
+- **Historique :** les conversations sont en mémoire du serveur. La liste des « Récents » (titre, date, utilisateur) est dans `web/data/recents.sqlite3`, ignoré par git. Après un redémarrage, les titres restent, mais pas le contenu.
+- **Modèle :** le fournisseur vient de `.env` (`LLM_PROVIDER`), comme pour `agent_cli.py` : Groq pour développer, Anthropic le jour de la démo. Sur limite de débit (HTTP 429), le serveur attend et réessaie, et l'interface affiche l'attente.
+
+### Les cartes
+
+| Outil | Carte |
+| --- | --- |
+| `ventes_du_jour`, `marge_periode` | chiffres |
+| `stock_article` | stock par emplacement, alerte « stock faible » ou « rupture » |
+| `articles_en_rupture`, `factures_impayees`, `rechercher_article`, `rechercher_client`, `mouvements_stock`, `meilleures_ventes` | liste (8 lignes, puis « Voir tout ») |
+| tout aperçu `a_confirmer` | confirmation : Confirmer, Modifier, Annuler |
+| outils d'écriture d'une vente, `detail_commande` | suivi de la vente en 5 étapes, relu dans Axelor, avec le bouton de l'action suivante |
+| `etat_installation`, `simuler_installation`, `appliquer_etape` | progression de l'installation (7 étapes) |
+| `{"erreur": …}` | message d'erreur sobre : titre, texte d'Axelor reformulé, conseil |
+
+Le bouton d'une carte envoie une phrase, par exemple « Réalise la livraison BL260003 ». Il n'appelle jamais un outil directement.
+
+## Sécurité
+
+- Aucune clé (LLM, API Axelor) n'arrive au navigateur : le serveur ne sert que le build et `/api`.
+- Même origine seulement : pas de CORS, et l'en-tête `Origin` est vérifié sur les requêtes qui modifient. La politique CSP limite scripts et connexions au site lui-même.
+- 30 messages par minute et par session ; 10 tentatives de connexion par minute et par adresse ; 2 000 caractères au plus par message.
+- Journaux : noms d'outils, durées, erreurs (type seulement). Ni mot de passe, ni jeton, ni contenu de facture.
+
+## Tests
+
+```bash
+bash chatbot/web/run.sh --detach
+bash chatbot/web/tests/run_e2e.sh                  # tous les scénarios
+bash chatbot/web/tests/run_e2e.sh vente refus      # seulement ceux-là
+```
+
+Scénarios, dans l'ordre :
+- `ecrans` : accueil, connexion, mot de passe refusé ;
+- `vente` : vente A par vendeur2, à 1440 px ;
+- `refus` : vente B par vendeur2 à 390 px, puis refus de validation de la facture ;
+- `caisse_mtn` : encaissement MTN de la vente A, avec un double-clic sur « Encaisser » ;
+- `caisse_especes` : encaissement en espèces de la vente B ;
+- `gerant` : ventes du jour et bénéfice ;
+- `admin` : état de l'installation.
+
+Chaque conversation est ensuite rouverte dans l'autre largeur et l'autre thème, sans rappeler le modèle. Les tests vérifient dans Axelor qu'il n'y a qu'un paiement par facture. Le modèle ne répond pas mot pour mot pareil d'une fois à l'autre : les tests suivent les cartes, pas le texte.
+
+Pendant les tests, évitez de lancer en même temps une validation lourde d'Axelor (le Codespace n'a que 8 Go).

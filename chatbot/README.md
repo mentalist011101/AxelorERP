@@ -15,6 +15,8 @@ utilisateur ──► agent (LLM au choix) ──► outils dlec_tools ──►
   - `lecture.py` : les 10 outils de lecture.
   - `registry.py` : produit le schéma des outils pour le LLM et les exécute.
 - **`mcp_server.py`** : les mêmes outils exposés en MCP, pour Claude Desktop ou tout autre client MCP.
+- **`web/`** : le front (application de chat sur ordinateur et téléphone, serveur FastAPI). Voir `web/README.md`.
+- **`dlec_tools/agent.py`** : prompt système et choix du fournisseur LLM, partagés par le front et `agent_cli.py`.
 - **`agent_cli.py`** : l'agent en ligne de commande, avec n'importe quel LLM compatible OpenAI. On s'en sert pour développer sans dépenser de crédits Claude.
 - **`tests/smoke.py`** : appelle chaque outil sans LLM, et vérifie l'absence de fuite.
 

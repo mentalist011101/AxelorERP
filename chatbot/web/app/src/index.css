@@ -1,0 +1,152 @@
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/GeneralSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/GeneralSans-Semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Thème sombre (défaut ordinateur) et clair (défaut téléphone) : couleurs de la maquette, contraste AA. */
+:root,
+[data-theme="dark"] {
+  --bg: 22 22 22;
+  --panel: 30 30 30;
+  --field: 35 35 35;
+  --bubble: 42 42 42;
+  --line: 46 46 46;
+  --line-strong: 58 58 58;
+  --ink: 236 236 236;
+  --ink-2: 196 196 196;
+  --muted: 154 154 154;
+  --accent: 124 108 255;
+  --accent-btn: 108 92 231;
+  --done: 63 207 142;
+  --done-bar: 63 207 142;
+  --wait: 245 165 90;
+  --wait-bar: 245 165 90;
+  --danger: 255 123 114;
+  --track: 51 51 51;
+  --shadow: none;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: 244 244 248;
+  --panel: 255 255 255;
+  --field: 255 255 255;
+  --bubble: 255 255 255;
+  --line: 228 227 236;
+  --line-strong: 214 212 226;
+  --ink: 21 21 26;
+  --ink-2: 63 63 74;
+  --muted: 94 94 107;
+  --accent: 108 92 231;
+  --accent-btn: 108 92 231;
+  --done: 18 128 90;
+  --done-bar: 47 181 122;
+  --wait: 180 82 11;
+  --wait-bar: 240 138 60;
+  --danger: 192 54 44;
+  --track: 238 237 244;
+  --shadow: 0 6px 20px rgba(30, 20, 80, 0.07);
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: "General Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* L'orbe : seul dégradé de l'interface. « Réfléchit » = respiration lente et regard qui bouge. */
+.orb {
+  background: radial-gradient(circle at 30% 28%, #ffd1e8 0%, #f27bc7 26%, #b65cf0 50%, #6c5ce7 72%, #ff9e57 100%);
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.orb-eye {
+  background: #fff;
+  border-radius: 50% 50% 40% 40%;
+}
+.orb-thinking {
+  animation: orb-breathe 1.6s ease-in-out infinite;
+}
+.orb-thinking .orb-eyes {
+  animation: orb-look 2.4s ease-in-out infinite;
+}
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+@keyframes orb-look {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(12%);
+  }
+  70% {
+    transform: translateX(-12%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-thinking,
+  .orb-thinking .orb-eyes {
+    animation: none;
+  }
+}
