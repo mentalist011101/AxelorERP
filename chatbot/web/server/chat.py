@@ -66,6 +66,27 @@ def _refusal(name, e):
     return min(60, max(3, wait))
 
 
+# Gemini 2.5 refuse un appel d'outil rejoué sans « thought_signature » (400). On garde la sienne ; pour un
+# appel fait par un autre fournisseur (Groq avant la bascule), la valeur neutre documentée par Google.
+NEUTRAL_SIGNATURE = {"google": {"thought_signature": "skip_thought_signature_validator"}}
+
+
+def _for_provider(name, messages):
+    """Historique adapté au fournisseur : signature pour Gemini, champ retiré pour les autres (Groq le refuse)."""
+    out = []
+    for m in messages:
+        if m.get("tool_calls"):
+            calls = []
+            for c in m["tool_calls"]:
+                c = {k: v for k, v in c.items() if k != "extra_content"}
+                if name == "gemini":
+                    c["extra_content"] = m.get("_extra", {}).get(c["id"]) or NEUTRAL_SIGNATURE
+                calls.append(c)
+            m = {**m, "tool_calls": calls}
+        out.append({k: v for k, v in m.items() if k != "_extra"})
+    return out
+
+
 def _open(llms, messages, tools):
     """Ouvre un appel en flux chez le premier fournisseur disponible ; bascule sur le suivant en cas de quota
     (429), de surcharge (5xx) ou de réseau. Renvoie (flux, nom, None) ou (None, None, secondes à attendre)."""
@@ -74,8 +95,8 @@ def _open(llms, messages, tools):
     waits = []
     for name, llm, model in order:
         try:
-            stream = llm.chat.completions.create(model=model, messages=messages, tools=tools, temperature=0.1,
-                                                 max_tokens=1200, stream=True)
+            stream = llm.chat.completions.create(model=model, messages=_for_provider(name, messages), tools=tools,
+                                                 temperature=0.1, max_tokens=1200, stream=True)
             if name != llms[0][0]:
                 log.info("llm : réponse de %s (secours)", name)
             return stream, name, None
@@ -135,21 +156,30 @@ def run_turn(conv, s, llms, message, context=None):
                     answer["text"] += delta.content
                     yield "text", {"delta": delta.content}
                 for tc in delta.tool_calls or []:
-                    c = calls.setdefault(tc.index, {"id": "", "name": "", "arguments": ""})
+                    key = tc.index  # Gemini n'envoie pas d'index : chaque appel arrive entier, avec son id
+                    if key is None:
+                        key = tc.id or (next(reversed(calls)) if calls else 0)
+                    c = calls.setdefault(key, {"id": "", "name": "", "arguments": "", "extra": None})
                     c["id"] = tc.id or c["id"]
                     if tc.function:
                         c["name"] += tc.function.name or ""
                         c["arguments"] += tc.function.arguments or ""
+                    extra = (tc.model_extra or {}).get("extra_content")
+                    if extra:
+                        c["extra"] = extra
             if not calls:
                 conv.history.append({"role": "assistant", "content": content})
                 break
             if content:  # texte écrit avant un appel d'outil : le modèle le réécrit après, on ne le garde pas
                 answer["text"] = before
                 yield "text_reset", {"text": before}
-            ordered = [calls[i] for i in sorted(calls)]
+            ordered = list(calls.values())
+            for c in ordered:
+                c["id"] = c["id"] or f"call_{uuid.uuid4().hex[:8]}"
             conv.history.append({"role": "assistant", "content": content or None, "tool_calls": [
-                {"id": c["id"] or f"call_{uuid.uuid4().hex[:8]}", "type": "function",
-                 "function": {"name": c["name"], "arguments": c["arguments"] or "{}"}} for c in ordered]})
+                {"id": c["id"], "type": "function",
+                 "function": {"name": c["name"], "arguments": c["arguments"] or "{}"}} for c in ordered],
+                "_extra": {c["id"]: c["extra"] for c in ordered if c["extra"]}})
             for c, tc in zip(ordered, conv.history[-1]["tool_calls"]):
                 name = c["name"]
                 label = STATUS.get(name, "Consultation d'Axelor")
