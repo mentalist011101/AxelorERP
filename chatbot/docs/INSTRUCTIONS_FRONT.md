@@ -41,6 +41,12 @@ chatbot/web/
   - Le mot de passe n'est **jamais** stocké, ni renvoyé, ni journalisé, ni gardé dans le navigateur.
   - `POST /api/logout`.
   - Une session expire après 8 h d'inactivité.
+- **Double authentification (obligatoire pour DLEC) :** `UserSession.login()` n'envoie aujourd'hui que l'identifiant et le mot de passe à `/callback`. Si l'utilisateur a activé le code TOTP, la connexion du chatbot échouera.
+  - Étudie dans le code d'AOP 8.2.3 (`axelor-open-platform`, `MFAService` et le flux de `/callback`) comment Axelor demande et vérifie le code.
+  - Ajoute à `UserSession` et à `POST /api/login` une seconde étape `{code}` : code TOTP, ou code de secours.
+  - Dans le front, prévois un écran « Code de vérification » après le mot de passe.
+  - Teste avec un compte qui a la 2FA active (active-la sur `vendeur2` par l'API ou dans l'interface, en gardant le secret uniquement dans `.env` pour Playwright).
+  - Si Axelor ne permet pas de vérifier le code par l'API, **arrête-toi et rapporte** : ne contourne jamais la 2FA.
 - **Conversation :** `POST /api/chat {conversation_id, message}` renvoie un flux **SSE** d'évènements :
   - `status` : libellé lisible d'un appel d'outil en cours (table de libellés en français, par exemple `ventes_du_jour` → « Lecture des ventes et encaissements du jour ») ;
   - `card` : un résultat d'outil transformé en carte (format ci-dessous) ;
