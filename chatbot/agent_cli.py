@@ -20,7 +20,7 @@ from datetime import date
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from dlec_tools.registry import call, schemas
+from dlec_tools.registry import ConfirmationGuard, schemas
 from dlec_tools.session import UserSession
 
 PROVIDERS = {
@@ -43,7 +43,8 @@ def system_prompt(s):
         "Ne révèle jamais de prix d'achat, de coût ou de marge si un outil ne te les a pas donnés. "
         "Pour toute action qui modifie quelque chose (client, devis, commande, livraison, facture, paiement) : "
         "appelle d'abord l'outil SANS confirmer, montre le résumé, attends un « oui » explicite de l'utilisateur, "
-        "puis seulement rappelle l'outil avec confirmer=true. Ne confirme jamais de toi-même. "
+        "puis seulement rappelle l'outil avec confirmer=true. Ne confirme jamais de toi-même : "
+        "un seul aperçu par réponse, puis tu t'arrêtes ; « oui » ne vaut que pour l'aperçu que tu viens de montrer. "
         "Enchaînement d'une vente : creer_devis → confirmer_commande → realiser_livraison → generer_facture ; "
         "puis la caisse : valider_facture → enregistrer_paiement."
     )
@@ -55,7 +56,8 @@ def client():
     return OpenAI(base_url=base, api_key=os.environ["LLM_API_KEY"]), os.environ.get("LLM_MODEL") or model
 
 
-def ask(llm, model, s, history, question, verbose=True):
+def ask(llm, model, s, history, question, guard, verbose=True):
+    guard.new_turn()  # un nouveau message de l'utilisateur : les aperçus déjà montrés peuvent être confirmés
     history.append({"role": "user", "content": question})
     for _ in range(MAX_TOOL_ROUNDS):
         r = llm.chat.completions.create(model=model, messages=history, tools=schemas(), temperature=0.1)
@@ -66,7 +68,7 @@ def ask(llm, model, s, history, question, verbose=True):
         for tc in msg.tool_calls:
             if verbose:
                 print(f"  ↳ {tc.function.name}({tc.function.arguments})")
-            history.append({"role": "tool", "tool_call_id": tc.id, "content": call(s, tc.function.name,
+            history.append({"role": "tool", "tool_call_id": tc.id, "content": guard.call(s, tc.function.name,
                                                                                 tc.function.arguments)})
     return "Je n'ai pas réussi à répondre en un nombre raisonnable d'étapes."
 
@@ -82,8 +84,9 @@ def main():
     llm, model = client()
     print(f"Connecté : {s.user.get('name')} (rôle {s.role}) · modèle {model}")
     history = [{"role": "system", "content": system_prompt(s)}]
+    guard = ConfirmationGuard()
     if args.question:
-        print(ask(llm, model, s, history, args.question))
+        print(ask(llm, model, s, history, args.question, guard))
         return
     while True:
         try:
@@ -92,7 +95,7 @@ def main():
             break
         if q in ("", "q", "quit", "exit"):
             break
-        print(f"DLEC > {ask(llm, model, s, history, q)}")
+        print(f"DLEC > {ask(llm, model, s, history, q, guard)}")
 
 
 if __name__ == "__main__":

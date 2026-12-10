@@ -152,3 +152,14 @@ Les quatre boutons suivent le même schéma : `action-group-stock-inventory-<x>-
 
 Contexte utile : `id`, `statusSelect`, `stockLocation`, `typeSelect`, `company`, `_signal`.
 Dans ce relevé, l'inventaire n'avait aucune ligne : le bouton « Fill inventory » n'a pas été utilisé, donc la validation n'a créé aucun mouvement de stock. Pour un inventaire réel, les lignes (`inventoryLineList` avec `product`, `currentQty`, `realQty`) se remplissent entre le démarrage et la fin.
+
+## Ajouts constatés en écrivant les outils (10/12)
+
+Le relevé ne montre pas tout. Certains appels se font à l'ouverture d'un formulaire, et les omettre casse la suite :
+
+- **Nouveau devis** : `action-sale-order-method-onnew` donne les valeurs par défaut (vendeur, devise, `printingSettings`…). Sans `printingSettings`, la facture qui en découle ne peut pas être ventilée (« Missing HeaderHeight, FooterHeight, AddressPositionSelect parameter(s) »), et l'erreur n'arrive que dans un message `info`.
+- **Ligne de devis** : le contexte `_parent` doit contenir `_model`, sinon `get-product-information` ne renvoie ni prix, ni unité, ni taxe.
+- **Assistant de facturation** : `action-group-sale-order-invoicing-wizard-onload` doit être appelé avant `…-wizard-generate`, sinon Axelor répond « Please enter amount to invoice ».
+- **Paiement** : le formulaire s'ouvre avec la facture dans `_invoice`, et `action-invoice-payment-group-new` prépare `invoiceTermPaymentList`. Un InvoicePayment créé sans cette liste solde la facture **sans écriture de trésorerie**.
+- **Enregistrement** : chaque objet lié doit être envoyé sous la forme `{id}`. Un objet complet, avec sa `version`, est traité comme une mise à jour de cet objet, et Axelor la refuse au rôle (« not authorized »).
+- **Client** : le vendeur et la caisse n'ont pas le droit de créer une Address. Le client est donc créé sans adresse, et sa facture est bloquée (« Invoicing address missing »).

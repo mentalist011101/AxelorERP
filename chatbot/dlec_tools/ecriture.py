@@ -37,7 +37,8 @@ CASH_ROLES = {"caisse", "compta", "gerant", "admin"}
 # ------------------------------------------------------------------ mécanique commune
 def _preview(resume, details=None):
     return {"a_confirmer": True, "resume": resume, "details": details or [],
-            "instruction": "Montre ce résumé à l'utilisateur et demande-lui de confirmer. "
+            "instruction": "APERÇU SEULEMENT : rien n'est encore fait, ne dis pas que c'est fait. "
+                           "Montre ce résumé à l'utilisateur et demande-lui de confirmer. "
                            "Rappelle ensuite cet outil avec les mêmes paramètres et confirmer=true."}
 
 
@@ -175,9 +176,15 @@ def creer_client(s: UserSession, nom: str, telephone: str = None, societe: bool 
     if telephone:
         data["mobilePhone"] = telephone
     partner = s.save(M["partner"], data)
-    _address(s, partner)  # sans adresse de facturation, la facture ne peut pas être validée
+    out = {"fait": True}
+    try:
+        _address(s, partner)  # sans adresse de facturation, la facture ne peut pas être validée
+    except AxelorError:
+        # le client existe déjà : ne pas annoncer un échec, mais dire ce qui manque
+        out["attention"] = ("Client créé sans adresse : ton rôle ne peut pas créer d'adresse. "
+                            "Sa facture ne pourra pas être validée tant qu'un administrateur ne lui a pas ajouté d'adresse.")
     p = s.read(M["partner"], partner["id"])
-    return {"fait": True, "client": p.get("fullName"), "code": p.get("partnerSeq")}
+    return {**out, "client": p.get("fullName"), "code": p.get("partnerSeq")}
 
 
 def _address(s, partner):

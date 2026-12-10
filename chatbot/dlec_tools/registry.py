@@ -45,3 +45,51 @@ def call(session, name, arguments, outils=TOUS):
         return json.dumps({"erreur": str(e)}, ensure_ascii=False)
     except (TypeError, ValueError) as e:
         return json.dumps({"erreur": f"paramètres invalides : {e}"}, ensure_ascii=False)
+
+
+class ConfirmationGuard:
+    """Empêche le LLM de confirmer une écriture de lui-même.
+
+    Un appel avec confirmer=true n'est exécuté que si l'aperçu du même outil, avec les mêmes paramètres,
+    a été renvoyé lors d'un tour PRÉCÉDENT, c'est-à-dire avant le dernier message de l'utilisateur.
+    Sinon, l'outil renvoie une erreur qui demande de montrer l'aperçu et d'attendre la réponse.
+    (Constaté avec gpt-oss-120b : aperçu puis exécution d'une livraison dans le même tour.)
+    Usage : guard.new_turn() à chaque message de l'utilisateur, puis guard.call(...) au lieu de call(...).
+    """
+
+    def __init__(self):
+        self.turn = 0
+        self.previews = {}  # clé (outil, paramètres sans confirmer) → tour où l'aperçu a été montré
+
+    def new_turn(self):
+        self.turn += 1
+
+    @staticmethod
+    def _key(name, args):
+        clean = {k: v for k, v in args.items() if k != "confirmer" and v is not None}
+        return name, json.dumps(clean, sort_keys=True, ensure_ascii=False)
+
+    def call(self, session, name, arguments, outils=TOUS):
+        try:
+            args = json.loads(arguments) if isinstance(arguments, str) else dict(arguments or {})
+        except ValueError:
+            return call(session, name, arguments, outils)
+        key = self._key(name, args or {})
+        if args.get("confirmer"):
+            shown = self.previews.get(key)
+            if shown is None or shown >= self.turn:
+                # on renvoie l'aperçu à la place : le modèle n'a plus qu'à le montrer et à s'arrêter
+                preview = self.call(session, name, {k: v for k, v in args.items() if k != "confirmer"}, outils)
+                try:
+                    preview = json.loads(preview)
+                except ValueError:
+                    preview = {}
+                return json.dumps({"non_execute": "L'utilisateur n'a pas encore confirmé cette action. Montre-lui ce "
+                                                  "résumé, termine ta réponse et attends son « oui ».", **preview},
+                                  ensure_ascii=False)
+            self.previews.pop(key, None)
+            return call(session, name, args, outils)
+        out = call(session, name, args, outils)
+        if '"a_confirmer": true' in out:
+            self.previews[key] = self.turn
+        return out
