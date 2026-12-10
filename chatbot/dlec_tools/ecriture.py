@@ -27,6 +27,8 @@ M = {
 }
 COMPANY = os.environ.get("DLEC_COMPANY", "DLEC TEST")
 SHOP = os.environ.get("DLEC_SHOP_LOCATION", "Boutique")
+# condition de paiement des nouveaux clients (comme partner_defaults.payment_condition des scripts)
+PAYMENT_CONDITION = os.environ.get("DLEC_PAYMENT_CONDITION", "IMM")
 VAT = 0.1925
 PAYMENT_MODES = {"especes": "ESPECES", "espèces": "ESPECES", "cash": "ESPECES",
                  "mtn": "MTN MOMO", "momo": "MTN MOMO", "mtn momo": "MTN MOMO",
@@ -173,6 +175,9 @@ def creer_client(s: UserSession, nom: str, telephone: str = None, societe: bool 
         data["currency"] = {"id": xaf[0]["id"]}
     if cash:
         data["inPaymentMode"] = {"id": cash[0]["id"]}
+    cond = _payment_condition(s)
+    if cond:  # sans condition de paiement, la facture du client ne peut pas être validée
+        data["paymentCondition"] = cond
     if telephone:
         data["mobilePhone"] = telephone
     partner = s.save(M["partner"], data)
@@ -185,6 +190,11 @@ def creer_client(s: UserSession, nom: str, telephone: str = None, societe: bool 
                             "Sa facture ne pourra pas être validée tant qu'un administrateur ne lui a pas ajouté d'adresse.")
     p = s.read(M["partner"], partner["id"])
     return {**out, "client": p.get("fullName"), "code": p.get("partnerSeq")}
+
+
+def _payment_condition(s):
+    rows = s.search("com.axelor.apps.account.db.PaymentCondition", [("code", "=", PAYMENT_CONDITION)], ["code"], 1)
+    return {"id": rows[0]["id"]} if rows else None
 
 
 def _address(s, partner):
@@ -360,6 +370,18 @@ def valider_facture(s: UserSession, numero: str, confirmer: bool = False):
         if comp and comp[0].get("printingSettings"):
             s.save(M["invoice"], {"id": full["id"], "version": full["version"],
                                   "printingSettings": {"id": comp[0]["printingSettings"]["id"]}})
+            full = s.read(M["invoice"], inv["id"])
+    if not full.get("paymentCondition"):  # client créé sans condition : « Payment condition missing »
+        p = s.search(M["partner"], [("id", "=", (full.get("partner") or {}).get("id"))], ["paymentCondition"], 1)
+        cond = (p[0].get("paymentCondition") if p else None) or _payment_condition(s)
+        if cond:
+            s.save(M["invoice"], {"id": full["id"], "version": full["version"], "paymentCondition": {"id": cond["id"]}})
+            full = s.read(M["invoice"], inv["id"])
+    if not full.get("invoiceTermList"):  # échéances absentes (condition ajoutée après coup) : écriture déséquilibrée
+        vals = _values(s.action("action-invoice-method-generate-invoice-terms", M["invoice"], dict(full)))
+        if vals.get("invoiceTermList"):
+            s.save(M["invoice"], _clean({"id": full["id"], "version": full["version"],
+                                         "invoiceTermList": vals["invoiceTermList"]}))
     msgs = []
     if inv["statusSelect"] == 1:
         msgs += _button(s, M["invoice"], inv["id"], "action-invoice-group-on-validate", "validateBtn")
