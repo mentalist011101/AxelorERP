@@ -1,5 +1,6 @@
 """Ce que partagent l'agent en ligne de commande (agent_cli.py) et le front web (web/server) :
-le prompt système et le choix du fournisseur LLM (.env : LLM_PROVIDER, LLM_API_KEY, LLM_MODEL, LLM_BASE_URL)."""
+le prompt système et le choix du fournisseur LLM (.env : LLM_PROVIDER, LLM_API_KEY, LLM_MODEL, LLM_BASE_URL ;
+secours facultatif : LLM_FALLBACK_PROVIDER, <NOM>_API_KEY, LLM_FALLBACK_MODEL)."""
 import os
 from datetime import date
 
@@ -44,10 +45,28 @@ def system_prompt(s, web=False):
     )
 
 
-def client():
+def client(max_retries=2):
     """Client OpenAI-compatible du fournisseur choisi, et le modèle à utiliser."""
     from openai import OpenAI
 
     provider = os.environ.get("LLM_PROVIDER", "groq")
     base, model = PROVIDERS.get(provider, (os.environ.get("LLM_BASE_URL"), None))
-    return OpenAI(base_url=base, api_key=os.environ["LLM_API_KEY"]), os.environ.get("LLM_MODEL") or model
+    return (OpenAI(base_url=base, api_key=os.environ["LLM_API_KEY"], max_retries=max_retries),
+            os.environ.get("LLM_MODEL") or model)
+
+
+def clients():
+    """Fournisseurs à essayer dans l'ordre, en [(nom, client, modèle)] : LLM_PROVIDER, puis le secours
+    LLM_FALLBACK_PROVIDER (clé dans <NOM>_API_KEY, modèle dans LLM_FALLBACK_MODEL ou celui par défaut).
+    Pas de nouvel essai dans le SDK : c'est l'appelant qui bascule sur l'autre fournisseur."""
+    from openai import OpenAI
+
+    main, model = client(max_retries=0)
+    out = [(os.environ.get("LLM_PROVIDER", "groq"), main, model)]
+    fb = (os.environ.get("LLM_FALLBACK_PROVIDER") or "").strip()
+    key = os.environ.get(f"{fb.upper()}_API_KEY", "").strip()
+    if fb and fb in PROVIDERS and key and fb != out[0][0]:
+        base, fb_model = PROVIDERS[fb]
+        out.append((fb, OpenAI(base_url=base, api_key=key, max_retries=0),
+                    os.environ.get("LLM_FALLBACK_MODEL") or fb_model))
+    return out

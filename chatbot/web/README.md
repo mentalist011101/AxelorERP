@@ -50,7 +50,7 @@ General Sans (Indian Type Foundry, licence ITF Free Font) autorise l'usage comme
   - `done` ou `error`.
 - **Confirmation :** une `ConfirmationGuard` par conversation. « Confirmer » envoie `Oui, je confirme.`, « Annuler » envoie `Non, annule.`. Un aperçu n'est exécuté qu'une fois : un second « oui » renvoie un nouvel aperçu. Une conversation n'accepte qu'une réponse à la fois (HTTP 409 sinon).
 - **Historique :** les conversations sont en mémoire du serveur. La liste des « Récents » (titre, date, utilisateur) est dans `web/data/recents.sqlite3`, ignoré par git. Après un redémarrage, les titres restent, mais pas le contenu.
-- **Modèle :** le fournisseur vient de `.env` (`LLM_PROVIDER`), comme pour `agent_cli.py` : Groq pour développer, Anthropic le jour de la démo. Sur limite de débit (HTTP 429), le serveur attend et réessaie, et l'interface affiche l'attente.
+- **Modèle :** le fournisseur vient de `.env` (`LLM_PROVIDER`), comme pour `agent_cli.py` : Groq pour développer, Anthropic le jour de la démo. Un fournisseur de secours est possible (`LLM_FALLBACK_PROVIDER`, par exemple `gemini` avec `GEMINI_API_KEY`) : si le principal refuse (quota HTTP 429, surcharge 5xx, réseau), la requête part aussitôt chez le secours, et le fournisseur qui a refusé est mis de côté une minute. Si les deux refusent, le serveur attend et réessaie, et l'interface affiche l'attente. Le journal note chaque refus (chiffres du quota seulement) et chaque réponse du secours.
 
 ### Les cartes
 

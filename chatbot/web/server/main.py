@@ -70,10 +70,12 @@ class WebSession:
             self.company = None
 
 
-def _llm_client():
-    if "c" not in _llm:
-        _llm["c"], _llm["model"] = agent.client()
-    return _llm["c"], _llm["model"]
+def _llm_clients():
+    """Fournisseurs LLM dans l'ordre (principal, puis secours éventuel), créés une fois."""
+    if "list" not in _llm:
+        _llm["list"] = agent.clients()
+        log.info("fournisseurs LLM : %s", ", ".join(f"{n} ({m})" for n, _, m in _llm["list"]))
+    return _llm["list"]
 
 
 def _session(request):
@@ -306,7 +308,7 @@ async def chat(request: Request):
         return _deny(409, "Une réponse est déjà en cours dans cette conversation.")
     try:
         await run_in_threadpool(store.touch, conv.id, ws.username, message)
-        llm, model = _llm_client()
+        llms = _llm_clients()
     except Exception:
         conv.lock.release()
         raise
@@ -315,7 +317,7 @@ async def chat(request: Request):
         try:
             yield _sse("meta", {"conversation_id": conv.id, "title": store.title_of(conv.transcript[0]["text"])
                                 if conv.transcript else store.title_of(message)})
-            for kind, data in run_turn(conv, ws.axelor, llm, model, message):
+            for kind, data in run_turn(conv, ws.axelor, llms, message):
                 if kind == "error" and data.get("relogin"):  # 2FA : la session Axelor ne peut pas être rouverte seule
                     with _lock:
                         _sessions.pop(request.cookies.get(COOKIE), None)

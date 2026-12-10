@@ -4,6 +4,7 @@ Mêmes règles que agent_cli : outils selon le rôle, ConfirmationGuard par conv
 pour un aperçu montré avant le dernier message de l'utilisateur)."""
 import json
 import logging
+import re
 import threading
 import time
 import uuid
@@ -44,23 +45,48 @@ def _window(history):
 
 
 class LLMBusy(Exception):
-    """Limite de débit du fournisseur toujours atteinte après plusieurs attentes."""
+    """Tous les fournisseurs refusent encore (quota ou surcharge) après plusieurs attentes."""
 
 
-def _open(llm, model, messages, tools):
-    """Ouvre un appel en flux. Sur limite de débit (429), renvoie (None, secondes à attendre)."""
+_cooldown = {}  # fournisseur → instant jusqu'auquel on ne le sollicite plus (après un refus)
+COOLDOWN_S = 60
+
+
+def _refusal(name, e):
+    """Journalise un refus (chiffres seulement : le message du fournisseur contient l'identifiant du compte)
+    et renvoie l'attente conseillée, en secondes."""
+    nums = dict(re.findall(r"\b(Limit|Used|Requested)\s*:?\s*(\d+)", str(e)))
+    status = getattr(e, "status_code", None) or type(e).__name__
+    log.warning("llm %s refuse (%s) %s", name, status, " ".join(f"{k}={v}" for k, v in nums.items()))
     try:
-        return llm.chat.completions.create(model=model, messages=messages, tools=tools, temperature=0.1,
-                                           max_tokens=1200, stream=True), None
-    except openai.RateLimitError as e:
+        wait = int(float(e.response.headers.get("retry-after", 20)))
+    except (TypeError, ValueError, AttributeError):
+        wait = 20
+    return min(60, max(3, wait))
+
+
+def _open(llms, messages, tools):
+    """Ouvre un appel en flux chez le premier fournisseur disponible ; bascule sur le suivant en cas de quota
+    (429), de surcharge (5xx) ou de réseau. Renvoie (flux, nom, None) ou (None, None, secondes à attendre)."""
+    now = time.time()
+    order = [p for p in llms if _cooldown.get(p[0], 0) <= now] or list(llms)
+    waits = []
+    for name, llm, model in order:
         try:
-            wait = int(float(e.response.headers.get("retry-after", 20)))
-        except (TypeError, ValueError, AttributeError):
-            wait = 20
-        return None, min(60, max(3, wait))
+            stream = llm.chat.completions.create(model=model, messages=messages, tools=tools, temperature=0.1,
+                                                 max_tokens=1200, stream=True)
+            if name != llms[0][0]:
+                log.info("llm : réponse de %s (secours)", name)
+            return stream, name, None
+        except openai.RateLimitError as e:
+            waits.append(_refusal(name, e))
+        except (openai.InternalServerError, openai.APIConnectionError, openai.APITimeoutError) as e:
+            waits.append(_refusal(name, e))
+        _cooldown[name] = time.time() + COOLDOWN_S
+    return None, None, min(waits) if waits else 20
 
 
-def run_turn(conv, s, llm, model, message):
+def run_turn(conv, s, llms, message):
     """Générateur d'évènements (type, données) pour un message de l'utilisateur."""
     conv.guard.new_turn()
     conv.history.append({"role": "user", "content": message})
@@ -75,7 +101,7 @@ def run_turn(conv, s, llm, model, message):
             messages = [{"role": "system", "content": system_prompt(s, web=True)}] + _window(conv.history)
             stream = None
             for attempt in range(RATE_LIMIT_TRIES):
-                stream, wait = _open(llm, model, messages, tools)
+                stream, provider, wait = _open(llms, messages, tools)
                 if stream is not None or attempt == RATE_LIMIT_TRIES - 1:
                     break
                 label = f"Le service de langage est très sollicité : nouvelle tentative dans {wait} s"
@@ -137,6 +163,10 @@ def run_turn(conv, s, llm, model, message):
                         continue
                     if card["type"] in ("confirmation", "suivi"):
                         pending.clear()
+                    if card["type"] == "confirmation" and any(
+                            c["type"] == "confirmation" and c.get("title") == card.get("title")
+                            and c.get("lines") == card.get("lines") for c in answer["cards"]):
+                        continue  # le modèle a redemandé le même aperçu dans le même tour : une seule carte
                     answer["cards"].append(card)
                     yield "card", card
                 conv.history.append({"role": "tool", "tool_call_id": tc["id"], "content": raw[:TOOL_RESULT_MAX]})
@@ -161,5 +191,20 @@ def run_turn(conv, s, llm, model, message):
         yield "error", {"message": answer["error"]}
     except (openai.APIError, LLMBusy) as e:
         log.warning("llm: %s", type(e).__name__)
-        answer["error"] = "Le service de langage ne répond pas pour le moment. Réessayez dans une minute."
-        yield "error", {"message": answer["error"]}
+        shown = pending + [c for c in answer["cards"] if c["type"] != "erreur"]
+        if shown:  # Axelor a déjà répondu (cartes affichées) : seul le commentaire manque, pas d'erreur
+            for card in pending:
+                answer["cards"].append(card)
+                yield "card", card
+            note = ("Commentaire indisponible : le service de langage est saturé. "
+                    "La carte ci-dessus vient directement d'Axelor.")
+            sep = "\n\n" if answer["text"] else ""
+            answer["text"] += sep + note
+            yield "text", {"delta": sep + note}
+            answer["suggestions"] = suggestions(s.role, used, answer["cards"])
+            if answer["suggestions"]:
+                yield "suggestions", {"items": answer["suggestions"]}
+            yield "done", {}
+        else:
+            answer["error"] = "Le service de langage ne répond pas pour le moment. Réessayez dans une minute."
+            yield "error", {"message": answer["error"]}
