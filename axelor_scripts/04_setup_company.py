@@ -13,6 +13,8 @@ Sections (dans cet ordre) : company (création si absente), payment_modes, group
 - Relançable : chaque élément est retrouvé par son code ou son nom et mis à jour s'il diffère.
 - Les mots de passe ne sont posés qu'à la création (DEFAULT_USER_PASSWORD dans .env),
   avec changement obligatoire à la première connexion ; ils ne sont jamais réécrits.
+  Exception : un compte dont le mot de passe est dans .env sous <CODE>_PASSWORD (VENDEUR2_PASSWORD,
+  CAISSE_DEMO_PASSWORD…) le reçoit tel quel, sans changement obligatoire (comptes de test).
 - La configuration comptable n'est pas modifiée : le script vérifie seulement qu'elle existe.
 
 AVANT le premier --apply : comparer FIELDS et SELECT avec le rapport de 03_discover_setup.py.
@@ -22,6 +24,7 @@ Usage : python 04_setup_company.py [--apply] [--only payment_modes,groups,meta_p
 import argparse
 import json
 import os
+import re
 from datetime import datetime
 
 from axelor_api import Axelor, AxelorError, ref
@@ -286,8 +289,12 @@ def setup(ax, cfg, only):
                 else:
                     ax.log.append(("INCHANGÉ", M["user"], u["code"]))
             else:
-                ax.create(M["user"], {**data, "password": pwd, FIELDS["user_force_pwd"]: True})
-                ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["user"], u["code"]))
+                # compte de test dont le mot de passe est déjà dans .env (VENDEUR2_PASSWORD pour vendeur2,
+                # VENDEUR2_DEMO_PASSWORD pour vendeur2.demo) : posé tel quel, sans changement obligatoire
+                known = os.environ.get(re.sub(r"[^A-Z0-9]", "_", u["code"].upper()) + "_PASSWORD")
+                ax.create(M["user"], {**data, "password": known or pwd, FIELDS["user_force_pwd"]: not known})
+                ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["user"],
+                               u["code"] + (" (mot de passe de .env)" if known else "")))
 
     if "email_account" in only:
         ea = cfg.get("email_account")
