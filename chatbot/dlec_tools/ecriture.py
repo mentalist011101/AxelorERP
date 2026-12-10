@@ -25,8 +25,6 @@ M = {
     "address": "com.axelor.apps.base.db.Address",
     "partner_address": "com.axelor.apps.base.db.PartnerAddress",
 }
-COMPANY = os.environ.get("DLEC_COMPANY", "DLEC TEST")
-SHOP = os.environ.get("DLEC_SHOP_LOCATION", "Boutique")
 # condition de paiement des nouveaux clients (comme partner_defaults.payment_condition des scripts)
 PAYMENT_CONDITION = os.environ.get("DLEC_PAYMENT_CONDITION", "IMM")
 VAT = 0.1925
@@ -106,10 +104,27 @@ def _button(s: UserSession, model, rec_id, action, signal, extra=None, max_steps
 
 
 def _company(s):
-    rows = s.search(M["company"], [("name", "=", COMPANY)], ["name"], 1) or s.search(M["company"], [], ["name"], 1)
-    if not rows:
-        raise AxelorError("Société introuvable.")
-    return rows[0]
+    """Société active de l'utilisateur connecté (fiche utilisateur) : tout ce qu'il crée y est rattaché."""
+    if getattr(s, "_company", None):
+        return s._company
+    rows = s.search("com.axelor.auth.db.User", [("code", "=", s.user.get("login") or s.username)],
+                    ["activeCompany"], 1)
+    company = (rows[0].get("activeCompany") if rows else None) or {}
+    if not company.get("id"):
+        raise AxelorError("Aucune société active sur ton compte : demande à l'administrateur de la définir.")
+    s._company = {"id": company["id"], "name": company.get("name")}
+    return s._company
+
+
+def _shop(s, company):
+    """Emplacement de la boutique de la société : son emplacement d'enlèvement par défaut
+    (StockConfig.pickupDefaultStockLocation), d'où partent les ventes au comptoir."""
+    rows = s.search("com.axelor.apps.stock.db.StockConfig", [("company.id", "=", company["id"])],
+                    ["pickupDefaultStockLocation"], 1)
+    loc = (rows[0].get("pickupDefaultStockLocation") if rows else None) or {}
+    if not loc.get("id"):
+        raise AxelorError(f"Pas d'emplacement boutique configuré pour {company['name']} (configuration Stock).")
+    return loc
 
 
 def _client(s, client):
@@ -230,18 +245,17 @@ def creer_devis(s: UserSession, client: str, articles: str, confirmer: bool = Fa
                         [f"{_num(q)} × {p['code']} {p['name']} à {_money(p.get('salePrice'))} HT" for p, q in lines]
                         + [f"Total estimé : {_money(ht)} HT, environ {_money(ht * (1 + VAT))} TTC"])
     company = _company(s)
-    shop = s.search(M["location"], [("name", "=", SHOP)], ["name"], 1)
+    shop = _shop(s, company)
     # valeurs par défaut du formulaire (onnew) : vendeur, devise, paramètres d'impression… Sans
     # printingSettings, la facture héritée n'a pas de mise en page et sa ventilation échoue
     # (« Missing HeaderHeight, FooterHeight, AddressPositionSelect parameter(s) »).
     ctx = {k: v for k, v in _values(s.action("action-sale-order-method-onnew", M["order"],
                                              {"saleOrderTypeSelect": 1, "statusSelect": 0})).items()
            if not k.startswith("$")}
-    ctx.update({"company": ctx.get("company") or {"id": company["id"]}, "clientPartner": {"id": cl["id"]},
+    ctx.update({"company": {"id": company["id"]}, "clientPartner": {"id": cl["id"]},
                 "statusSelect": 1, "saleOrderTypeSelect": 1,
                 "creationDate": ctx.get("creationDate") or date.today().isoformat(), "saleOrderLineList": []})
-    if shop:
-        ctx["stockLocation"] = {"id": shop[0]["id"]}
+    ctx["stockLocation"] = {"id": shop["id"]}
     ctx.update(_values(s.action("action-sale-order-method-client-partner-onchange", M["order"],
                                 {**ctx, "_source": "clientPartner"})))
     order_lines = []
