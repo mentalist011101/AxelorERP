@@ -30,7 +30,7 @@ MOVE_REALIZED, ORDER_CONFIRMED, ORDER_DONE = 3, 3, 4
 INVOICE_SALE, INVOICE_VENTILATED, PAYMENT_VALIDATED = 3, 3, 1
 VIRTUAL = 3
 
-ROLES_MARGE = {"gerant", "admin"}
+from .agent import MARGIN_ROLES as ROLES_MARGE  # noqa: E402  (même liste que la consigne du modèle)
 LOW_STOCK = 5
 
 

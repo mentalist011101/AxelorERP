@@ -55,6 +55,12 @@ def _amount(text):
         return 0.0
 
 
+def _art(article):
+    """Référence d'un article pour le panneau de contexte : « VEL-001 – Vélo » → {article, VEL-001}."""
+    code = str(article or "").split(" – ")[0].strip()
+    return {"kind": "article", "code": code} if code else None
+
+
 def _bare(text):
     """Montant sans l'unité (l'unité est dans l'en-tête de la carte)."""
     return str(text or "").replace(" FCFA", "").strip()
@@ -138,8 +144,8 @@ def _marge(res, s, conv):
 
 
 def _meilleures(res, s, conv):
-    rows = [{"primary": r["article"], "secondary": f"{r['quantite']} vendu(s)", "value": r["ca_ht"]}
-            for r in res.get("classement", [])]
+    rows = [{"primary": r["article"], "secondary": f"{r['quantite']} vendu(s)", "value": r["ca_ht"],
+             "ref": _art(r["article"])} for r in res.get("classement", [])]
     return [{"id": _id(), "type": "liste", "title": "Meilleures ventes (CA HT)",
              "subtitle": _periode(res.get("periode")), "rows": rows, "empty": "Aucune vente sur la période."}]
 
@@ -153,16 +159,16 @@ def _stock(res, s, conv):
         rows.append({"location": loc, "qty": v.get("actuel"), "ratio": max(0.0, min(1.0, q / top)),
                      "alert": "rupture" if q <= 0 else ("stock faible" if q <= LOW_STOCK else None)})
     return [{"id": _id(), "type": "stock", "title": res.get("article"), "total": res.get("total"),
-             "unit": res.get("unite"), "rows": rows, "alert": res.get("alerte")}]
+             "unit": res.get("unite"), "rows": rows, "alert": res.get("alerte"), "ref": _art(res.get("article"))}]
 
 
 def _ruptures(res, s, conv):
     rows = [{"primary": f"{r['code']} · {r['nom']}", "value": "rupture", "tone": "alert",
-             "action": {"label": "Voir le stock", "message": f"Quel est le stock de {r['code']} ?"}}
-            for r in res.get("ruptures", [])]
+             "action": {"label": "Voir le stock", "message": f"Quel est le stock de {r['code']} ?"},
+             "ref": _art(r["code"])} for r in res.get("ruptures", [])]
     rows += [{"primary": f"{r['code']} · {r['nom']}", "value": f"{r['stock']} en stock", "tone": "wait",
-              "action": {"label": "Voir le stock", "message": f"Quel est le stock de {r['code']} ?"}}
-             for r in res.get("stock_faible", [])]
+              "action": {"label": "Voir le stock", "message": f"Quel est le stock de {r['code']} ?"},
+              "ref": _art(r["code"])} for r in res.get("stock_faible", [])]
     return [{"id": _id(), "type": "liste", "title": "Articles à surveiller",
              "subtitle": f"Seuil : {res.get('seuil')}", "rows": rows, "empty": "Aucun article en rupture ni en stock faible."}]
 
@@ -175,7 +181,8 @@ def _impayees(res, s, conv):
         rows.append({"primary": f"{f['facture']} · {f['client']}",
                      "secondary": (f"en retard de {late} j" if late else f"échéance {f.get('echeance') or '–'}"),
                      "value": f["reste_a_payer"], "tone": "alert" if late else "wait",
-                     "action": {"label": "Encaisser", "message": f"Encaisse la facture {f['facture']}"} if cash else None})
+                     "action": {"label": "Encaisser", "message": f"Encaisse la facture {f['facture']}"} if cash else None,
+                     "ref": {"kind": "commande", "code": f["commande"]} if f.get("commande") else None})
     return [{"id": _id(), "type": "liste", "title": "Factures à encaisser", "rows": rows,
              "footer": f"Total dû : {res.get('total_du')}", "empty": "Aucune facture à encaisser."}]
 
@@ -184,8 +191,8 @@ def _articles(res, s, conv):
     rows = [{"primary": f"{a['code']} · {a['nom']}", "secondary": a.get("categorie"),
              "value": a.get("prix_vente"),
              "extra": None if a.get("stock_total") is None else f"stock {a['stock_total']}",
-             "action": {"label": "Voir le stock", "message": f"Quel est le stock de {a['code']} ?"}}
-            for a in res.get("articles", [])]
+             "action": {"label": "Voir le stock", "message": f"Quel est le stock de {a['code']} ?"},
+             "ref": _art(a["code"])} for a in res.get("articles", [])]
     return [{"id": _id(), "type": "liste", "title": "Articles", "rows": rows, "empty": "Aucun article trouvé."}]
 
 
@@ -269,8 +276,10 @@ def _order_from_result(tool, res, s):
         return rows[0]["id"] if rows else None
 
     if tool == "creer_devis":
-        m = re.match(r"#(\d+)", str(res.get("devis", "")))
+        m = re.match(r"#(\d+)", str(res.get("ref_outil", "")))
         return int(m.group(1)) if m else None
+    if tool == "generer_facture":
+        return by("saleOrderSeq", res.get("commande"))
     if tool in ("confirmer_commande", "reserver_articles"):
         return by("saleOrderSeq", res.get("commande"))
     if tool == "detail_commande":
@@ -300,7 +309,9 @@ def sale_tracking(tool, res, s, conv):
                         ["invoiceId", "statusSelect", "amountRemaining", "inTaxTotal"], 5, sort=["-id"])
     except AxelorError:
         return None
-    ref = seq or f"#{oid}"
+    client = o.get("clientPartner.fullName") or ""
+    # Jamais d'identifiant interne à l'écran : un brouillon est « le devis brouillon de <client> ».
+    ref = seq or f"le devis brouillon de {client}".strip()
     inv = invs[0] if invs else None
     done = [True,
             (o.get("statusSelect") or 0) >= 3,
@@ -315,7 +326,8 @@ def sale_tracking(tool, res, s, conv):
     info, actions = None, []
     if current == 1:
         info = "Devis enregistré en brouillon : la commande attend votre confirmation."
-        actions = [{"label": "Confirmer la commande", "message": f"Confirme la commande {ref}", "primary": True}]
+        actions = [{"label": "Confirmer la commande", "message": f"Confirme {ref}" if not seq
+                    else f"Confirme la commande {ref}", "primary": True}]
     elif current == 2:
         bl = next((m["stockMoveSeq"] for m in moves if m.get("statusSelect") == 2), None)
         info = (f"Bon de livraison {bl} prêt : la sortie de la Boutique attend votre accord." if bl
@@ -341,6 +353,9 @@ def sale_tracking(tool, res, s, conv):
                        {"label": "MTN MoMo", "message": f"Encaisse la facture {inv.get('invoiceId')} par MTN MoMo"}]
     else:
         info = f"Vente terminée : facture {inv.get('invoiceId')} payée."
-    conv.last_sale = ref
-    return {"id": _id(), "type": "suivi", "title": f"Vente {ref} · {o.get('clientPartner.fullName') or ''}".strip(" ·"),
-            "amount": _money(o.get("inTaxTotal")), "steps": steps, "info": info, "actions": actions}
+    if conv is not None:
+        conv.last_sale = seq or f"#{oid}"
+    title = f"Vente {seq} · {client}" if seq else f"Devis brouillon · {client}"
+    return {"id": _id(), "type": "suivi", "title": title.strip(" ·"),
+            "amount": _money(o.get("inTaxTotal")), "steps": steps, "info": info, "actions": actions,
+            "ref": {"kind": "commande", "code": seq} if seq else None}

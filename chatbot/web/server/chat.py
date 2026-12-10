@@ -1,4 +1,5 @@
-"""Boucle agent en flux : un message de l'utilisateur → évènements status, card, text, suggestions, done/error.
+"""Boucle agent en flux : un message de l'utilisateur → évènements status, step, card, text, note, suggestions,
+done/error.
 
 Mêmes règles que agent_cli : outils selon le rôle, ConfirmationGuard par conversation (un « oui » ne vaut que
 pour un aperçu montré avant le dernier message de l'utilisateur)."""
@@ -86,16 +87,22 @@ def _open(llms, messages, tools):
     return None, None, min(waits) if waits else 20
 
 
-def run_turn(conv, s, llms, message):
-    """Générateur d'évènements (type, données) pour un message de l'utilisateur."""
+CONTEXTS = {"boutique": "Boutique", "reserve": "Réserve", "societe": "toute la société"}
+
+
+def run_turn(conv, s, llms, message, context=None):
+    """Générateur d'évènements (type, données) pour un message de l'utilisateur. context : emplacement choisi
+    dans la zone de saisie (boutique, reserve, societe), transmis au modèle seulement."""
     conv.guard.new_turn()
-    conv.history.append({"role": "user", "content": message})
+    where = CONTEXTS.get(context or "")
+    conv.history.append({"role": "user", "content": f"[Contexte : {where}] {message}" if where else message})
     conv.transcript.append({"role": "user", "text": message})
-    answer = {"role": "assistant", "text": "", "cards": [], "status": [], "suggestions": [], "ts": time.time()}
+    answer = {"role": "assistant", "text": "", "cards": [], "status": [], "steps": [], "suggestions": [],
+              "note": None, "ts": time.time()}
     conv.transcript.append(answer)
     outils = pour_role(s.role)
     tools = schemas(outils)
-    used, pending = [], []
+    results, pending = [], []  # (outil, arguments, résultat) pour les suites
     try:
         for _ in range(MAX_TOOL_ROUNDS):
             messages = [{"role": "system", "content": system_prompt(s, web=True)}] + _window(conv.history)
@@ -151,12 +158,19 @@ def run_turn(conv, s, llms, message):
                 t0 = time.time()
                 raw = conv.guard.call(s, name, tc["function"]["arguments"], outils)
                 ok = '"erreur"' not in raw[:20]
-                log.info("outil %s %.1fs %s", name, time.time() - t0, "ok" if ok else "erreur")
-                used.append(name)
+                ms = int((time.time() - t0) * 1000)
+                log.info("outil %s %.1fs %s", name, ms / 1000, "ok" if ok else "erreur")
+                step = {"label": label, "tool": name, "ms": ms, "ok": ok}
+                answer["steps"].append(step)
+                yield "step", step
                 try:
                     args = json.loads(tc["function"]["arguments"] or "{}")
                 except ValueError:
                     args = {}
+                try:
+                    results.append((name, args, json.loads(raw)))
+                except ValueError:
+                    results.append((name, args, None))
                 for card in C.build(name, args, raw, s, conv):
                     if name in LOOKUP_TOOLS and card["type"] == "liste":
                         pending.append(card)  # montrée seulement si elle n'aboutit pas à une action
@@ -177,7 +191,7 @@ def run_turn(conv, s, llms, message):
         for card in pending:
             answer["cards"].append(card)
             yield "card", card
-        answer["suggestions"] = suggestions(s.role, used, answer["cards"])
+        answer["suggestions"] = suggestions(s.role, results, answer["cards"])
         if answer["suggestions"]:
             yield "suggestions", {"items": answer["suggestions"]}
         yield "done", {}
@@ -196,12 +210,11 @@ def run_turn(conv, s, llms, message):
             for card in pending:
                 answer["cards"].append(card)
                 yield "card", card
-            note = ("Commentaire indisponible : le service de langage est saturé. "
-                    "La carte ci-dessus vient directement d'Axelor.")
-            sep = "\n\n" if answer["text"] else ""
-            answer["text"] += sep + note
-            yield "text", {"delta": sep + note}
-            answer["suggestions"] = suggestions(s.role, used, answer["cards"])
+            # une seule ligne discrète sous la carte (DESIGN.md), pas un message
+            answer["note"] = ("Commentaire indisponible : le service de langage est saturé. "
+                              "La carte ci-dessus vient directement d'Axelor.")
+            yield "note", {"text": answer["note"]}
+            answer["suggestions"] = suggestions(s.role, results, answer["cards"])
             if answer["suggestions"]:
                 yield "suggestions", {"items": answer["suggestions"]}
             yield "done", {}

@@ -46,57 +46,159 @@ CONFIRM_LABEL = {
     "valider_inventaires": "Valider les inventaires",
 }
 
-# Raccourcis de la barre latérale et tuiles de l'accueil mobile : (libellé, icône, message envoyé, accent)
-# Un message qui finit par une espace est seulement placé dans la zone de saisie, pour être complété.
-SHORTCUTS = {
-    "vendeur": [("Stock", "package", "Quels articles sont en rupture ou en stock faible ?", "violet"),
-                ("Nouvelle vente", "shopping-cart", "Nouvelle vente pour ", "vert"),
-                ("Ventes du jour", "chart-bar", "Combien on a vendu aujourd'hui ?", "orange")],
-    "caisse": [("Factures à encaisser", "receipt", "Quelles factures restent à encaisser ?", "orange"),
-               ("Encaisser", "money", "Encaisser la facture ", "vert")],
-    "gerant": [("Ventes", "chart-bar", "Combien on a vendu aujourd'hui ?", "vert"),
-               ("Stock", "package", "Quels articles sont en rupture ou en stock faible ?", "violet"),
-               ("Bénéfice", "trend-up", "Quel bénéfice ce mois-ci ?", "orange")],
-    "admin": [("État de l'installation", "list-checks", "Où en est l'installation ?", "violet"),
-              ("Installer une société", "buildings", "Je veux installer une nouvelle société", "vert")],
+# Section « Espace » de la barre latérale : (clé du compteur, libellé, icône, message envoyé).
+# Le compteur vient de /api/home (articles à surveiller, factures à encaisser).
+SPACE = {
+    "stock": ("stock", "Stock", "package", "Quels articles sont en rupture ou en stock faible ?"),
+    "ventes": (None, "Ventes", "chart-bar", "Combien on a vendu aujourd'hui ?"),
+    "factures": ("factures", "Factures", "receipt", "Quelles factures restent à encaisser ?"),
+    "benefice": (None, "Bénéfice", "trend-up", "Quel bénéfice ce mois-ci ?"),
+    "installation": (None, "Installation", "list-checks", "Où en est l'installation ?"),
 }
-SHORTCUTS["compta"] = SHORTCUTS["caisse"]
-SHORTCUTS["magasinier"] = SHORTCUTS["livreur"] = [SHORTCUTS["vendeur"][0]]
+SPACES = {
+    "vendeur": ["stock", "ventes"],
+    "caisse": ["factures", "ventes"],
+    "compta": ["factures", "ventes"],
+    "gerant": ["ventes", "stock", "factures", "benefice"],
+    "magasinier": ["stock"],
+    "livreur": ["stock"],
+    "admin": ["installation"],
+}
 
 ROLE_LABEL = {"vendeur": "Vendeur", "caisse": "Caisse", "gerant": "Gérant", "admin": "Administrateur",
               "compta": "Comptable", "magasinier": "Magasinier", "livreur": "Livreur", "inconnu": "Utilisateur"}
 
-# Suggestions ↳ après une réponse, selon le dernier outil appelé (puis le rôle)
-SUGGEST = {
-    "ventes_du_jour": ["Quelles factures restent à encaisser ?", "Qu'est-ce qui se vend le mieux ce mois-ci ?",
-                       "Quels articles sont en rupture ou en stock faible ?"],
-    "marge_periode": ["Combien on a vendu aujourd'hui ?", "Qu'est-ce qui se vend le mieux ce mois-ci ?"],
-    "meilleures_ventes": ["Quel est le stock de VEL-001 ?", "Combien on a vendu aujourd'hui ?"],
-    "stock_article": ["Quels articles sont en rupture ou en stock faible ?",
-                      "Qu'est-ce qui est sorti du stock aujourd'hui ?"],
-    "articles_en_rupture": ["Qu'est-ce qui est sorti du stock aujourd'hui ?", "Combien on a vendu aujourd'hui ?"],
-    "factures_impayees": ["Combien on a encaissé aujourd'hui ?"],
-    "etat_installation": ["Simule l'installation complète", "Valide les inventaires de départ"],
-}
+# ------------------------------------------------------------------ suites possibles
+# Générées par règles, jamais par le modèle : chaque suite est une action concrète permise au rôle connecté.
+# {"label": texte du bouton, "message": envoyé tel quel, ou placé dans la saisie si "prefill" est vrai}.
+from dlec_tools.agent import CASH_ROLES, MARGIN_ROLES  # noqa: E402
+
+SELL_ROLES = {"vendeur", "gerant"}                        # créent devis et commandes
+STOCK_ROLES = {"vendeur", "gerant", "magasinier", "livreur", "admin"}
+
+
+def _ask(label, message):
+    return {"label": label, "message": message}
+
+
+def _fill(label, message):
+    return {"label": label, "message": message, "prefill": True}
+
+
+def _code(article):
+    """« VEL-001 – Vélo enfant » → « VEL-001 »."""
+    return str(article or "").split(" – ")[0].strip()
+
+
+LOW = _ask("Articles en stock faible", "Quels articles sont en rupture ou en stock faible ?")
+TODAY = _ask("Ventes du jour", "Combien on a vendu aujourd'hui ?")
+BEST = _ask("Meilleures ventes du mois", "Qu'est-ce qui se vend le mieux ce mois-ci ?")
+UNPAID = _ask("Factures à encaisser", "Quelles factures restent à encaisser ?")
+CASHED = _ask("Encaissements du jour", "Combien on a encaissé aujourd'hui ?")
+PROFIT = _ask("Bénéfice du mois", "Quel bénéfice ce mois-ci ?")
+OUT_TODAY = _ask("Sorties du jour", "Qu'est-ce qui est sorti du stock aujourd'hui ?")
+
 DEFAULT_SUGGEST = {
-    "vendeur": ["Combien on a vendu aujourd'hui ?", "Quels articles sont en rupture ou en stock faible ?"],
-    "caisse": ["Quelles factures restent à encaisser ?", "Combien on a encaissé aujourd'hui ?"],
-    "gerant": ["Quel bénéfice ce mois-ci ?", "Quelles factures restent à encaisser ?"],
-    "admin": ["Où en est l'installation ?"],
+    "vendeur": [_fill("Nouvelle vente", "Nouvelle vente pour "), TODAY, LOW],
+    "caisse": [UNPAID, CASHED],
+    "compta": [UNPAID, CASHED],
+    "gerant": [TODAY, PROFIT, UNPAID],
+    "magasinier": [LOW, OUT_TODAY],
+    "livreur": [LOW, OUT_TODAY],
+    "admin": [_ask("État de l'installation", "Où en est l'installation ?")],
 }
 
 
-def suggestions(role, tools_used, cards):
-    """2 ou 3 questions de suite, sans appel au modèle. Après une vente, la suite vient de la carte de suivi."""
+def _rules(role, tool, args, res):
+    """Suites pour le dernier outil de lecture appelé, d'après son résultat."""
+    sell, cash, stock = role in SELL_ROLES, role in CASH_ROLES, role in STOCK_ROLES
+    out = []
+    if tool == "stock_article" and res.get("article"):
+        code = _code(res["article"])
+        if sell and res.get("alerte") != "rupture":
+            out.append(_fill(f"Vendre {code}", f"Nouvelle vente : 1 {code} pour le client "))
+        out.append(_ask(f"Mouvements de {code}", f"Quels sont les mouvements de stock de {code} ce mois-ci ?"))
+        out.append(LOW)
+    elif tool == "rechercher_article" and (res.get("articles") or []):
+        code = res["articles"][0].get("code")
+        out.append(_ask(f"Stock de {code}", f"Quel est le stock de {code} ?"))
+        if sell:
+            out.append(_fill(f"Vendre {code}", f"Nouvelle vente : 1 {code} pour le client "))
+    elif tool == "rechercher_client" and (res.get("clients") or []):
+        name = res["clients"][0].get("nom")
+        if sell:
+            out.append(_fill(f"Nouvelle vente pour {name}", f"Nouvelle vente pour {name} : "))
+        if cash:
+            out.append(_ask(f"Factures de {name}", f"Quelles factures de {name} restent à encaisser ?"))
+    elif tool == "articles_en_rupture":
+        out += [OUT_TODAY] if stock else []
+        out += [BEST] if role in ("gerant", "vendeur") else []
+    elif tool == "mouvements_stock":
+        out += [LOW]
+        if args.get("produit"):
+            out.insert(0, _ask(f"Stock de {args['produit']}", f"Quel est le stock de {args['produit']} ?"))
+    elif tool == "ventes_du_jour":
+        out += [UNPAID] if cash else []
+        out += [BEST]
+        out += [PROFIT] if role in MARGIN_ROLES else ([LOW] if stock else [])
+    elif tool == "meilleures_ventes":
+        top = (res.get("classement") or [{}])[0].get("article")
+        if top and stock:
+            out.append(_ask(f"Stock de {_code(top)}", f"Quel est le stock de {_code(top)} ?"))
+        out += [PROFIT] if role in MARGIN_ROLES else [TODAY]
+    elif tool == "marge_periode":
+        out += [BEST, TODAY]
+    elif tool == "factures_impayees":
+        first = (res.get("factures") or [{}])[0].get("facture")
+        if cash and first:
+            out += [_ask(f"Encaisser {first} en espèces", f"Encaisse la facture {first} en espèces"),
+                    _ask(f"Encaisser {first} par MTN MoMo", f"Encaisse la facture {first} par MTN MoMo")]
+        out += [CASHED] if cash else [TODAY]
+    elif tool == "etat_installation":
+        out += [_ask("Simuler l'installation", "Simule l'installation complète"),
+                _ask("Valider les inventaires", "Valide les inventaires de départ")]
+    return out
+
+
+def suggestions(role, results, cards):
+    """2 ou 3 suites concrètes, sans appel au modèle. results = [(outil, arguments, résultat)] du tour.
+    Après un aperçu ou une vente, la suite est portée par la carte elle-même (ses boutons)."""
     if any(c["type"] in ("confirmation", "suivi") for c in cards):
-        return []  # la carte porte déjà l'action suivante
-    last = next((t for t in reversed(tools_used) if t in SUGGEST), None)
-    out = list(SUGGEST.get(last) or DEFAULT_SUGGEST.get(role) or [])
-    if role not in ("gerant", "admin"):
-        out = [q for q in out if "bénéfice" not in q.lower()]
-    if role in ("caisse", "compta"):
-        out = [q for q in out if "sorti du stock" not in q]
-    return out[:3]
+        return []
+    out = []
+    for tool, args, res in reversed(results):
+        if isinstance(res, dict) and "erreur" not in res:
+            out = _rules(role, tool, args or {}, res)
+            if out:
+                break
+    if not out:
+        out = list(DEFAULT_SUGGEST.get(role, []))
+    seen, uniq = set(), []
+    for s in out:
+        if s["message"] not in seen:
+            seen.add(s["message"])
+            uniq.append(s)
+    return uniq[:3]
+
+
+# ------------------------------------------------------------------ commandes « / » de la zone de saisie
+# Seulement celles que le rôle peut faire. (commande, libellé, texte placé dans la saisie)
+COMMANDS = {
+    "vente": ("Nouvelle vente", "Nouvelle vente pour ", SELL_ROLES),
+    "stock": ("Stock d'un article", "Quel est le stock de ", STOCK_ROLES | {"caisse", "compta"}),
+    "rupture": ("Articles en stock faible", "Quels articles sont en rupture ou en stock faible ?", STOCK_ROLES),
+    "commande": ("Suivre une commande", "Où en est la commande DV", SELL_ROLES | CASH_ROLES),
+    "encaisser": ("Encaisser une facture", "Encaisse la facture ", CASH_ROLES),
+    "factures": ("Factures à encaisser", "Quelles factures restent à encaisser ?", CASH_ROLES),
+    "ventes": ("Ventes du jour", "Combien on a vendu aujourd'hui ?", SELL_ROLES | CASH_ROLES),
+    "benefice": ("Bénéfice du mois", "Quel bénéfice ce mois-ci ?", MARGIN_ROLES),
+    "installation": ("État de l'installation", "Où en est l'installation ?", {"admin"}),
+}
+
+
+def commands(role):
+    return [{"cmd": f"/{k}", "label": label, "text": text}
+            for k, (label, text, roles) in COMMANDS.items() if role in roles]
 
 
 def humanize_error(message, tool=None):

@@ -13,6 +13,7 @@ from datetime import date
 
 from .lecture import M as ML, _find_product, _money, _num
 from .session import AxelorError, UserSession
+from .agent import CASH_ROLES  # même liste que la consigne du modèle
 
 M = {
     **ML,
@@ -31,7 +32,6 @@ VAT = 0.1925
 PAYMENT_MODES = {"especes": "ESPECES", "espèces": "ESPECES", "cash": "ESPECES",
                  "mtn": "MTN MOMO", "momo": "MTN MOMO", "mtn momo": "MTN MOMO",
                  "orange": "ORANGE MONEY", "orange money": "ORANGE MONEY", "om": "ORANGE MONEY"}
-CASH_ROLES = {"caisse", "compta", "gerant", "admin"}
 
 
 # ------------------------------------------------------------------ mécanique commune
@@ -277,7 +277,10 @@ def creer_devis(s: UserSession, client: str, articles: str, confirmer: bool = Fa
                                 {**ctx, "_source": "saleOrderLineList"})))
     order = s.save(M["order"], _clean(ctx))
     o = s.read(M["order"], order["id"])
-    return {"fait": True, "devis": f"#{o['id']} (le numéro DV est attribué à la confirmation)",
+    # Un brouillon n'a pas encore de numéro DV : « ref_outil » ne sert qu'à rappeler un outil, jamais à
+    # l'afficher (on parle du « devis brouillon de <client> »).
+    return {"fait": True, "devis": f"brouillon de {cl['fullName']} (le numéro DV est attribué à la confirmation)",
+            "ref_outil": f"#{o['id']}",
             "client": cl["fullName"], "total_ht": _money(o.get("exTaxTotal")), "tva": _money(o.get("taxTotal")),
             "total_ttc": _money(o.get("inTaxTotal")), "suite": f"confirmer_commande numero=#{o['id']}"}
 
@@ -355,8 +358,10 @@ def generer_facture(s: UserSession, numero: str, confirmer: bool = False):
                    sort=["-id"])
     if not inv:
         raise AxelorError("La facture n'a pas été créée.")
-    return {"fait": True, "facture": f"#{inv[0]['id']} (brouillon)", "montant": _money(inv[0].get("inTaxTotal")),
-            "suite": "La caisse la valide avec valider_facture."}
+    seq = o.get("saleOrderSeq")
+    return {"fait": True, "facture": f"brouillon de la commande {seq} (le numéro FC est attribué à la validation)",
+            "commande": seq, "montant": _money(inv[0].get("inTaxTotal")),
+            "suite": f"La caisse la valide avec valider_facture numero={seq}."}
 
 
 def _invoice(s, numero):

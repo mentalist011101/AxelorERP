@@ -35,7 +35,7 @@ caisse = open_session(os.environ["CAISSE_USER"], os.environ["CAISSE_PASSWORD"], 
 print(f"# vendeur : {vendeur.role} · caisse : {caisse.role}")
 
 devis = step(vendeur, "creer_devis", client=CLIENT, articles=ARTICLE)
-num = devis["devis"].split()[0]
+num = devis["ref_outil"]
 cmd = step(vendeur, "confirmer_commande", numero=num)
 dv = cmd["commande"]
 step(vendeur, "realiser_livraison", numero=dv)

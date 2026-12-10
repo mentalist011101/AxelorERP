@@ -14,6 +14,29 @@ PROVIDERS = {
 MAX_TOOL_ROUNDS = 6
 
 
+# Ce que chaque rôle ne peut pas faire, et vers qui orienter (les outils vérifient de toute façon les droits :
+# ici, il s'agit de ne jamais proposer ni conseiller une action impossible pour la personne connectée).
+CASH_ROLES = {"caisse", "compta", "gerant", "admin"}      # valider et encaisser une facture
+MARGIN_ROLES = {"gerant", "admin"}                        # marges, coûts, prix d'achat
+
+
+def role_scope(role):
+    """Phrase de la consigne qui borne ce que le modèle peut proposer, selon le rôle connecté."""
+    out = []
+    if role not in CASH_ROLES:
+        out.append("Ce rôle ne peut ni valider une facture ni l'encaisser : ne le propose jamais, ne le conseille "
+                   "pas et n'écris pas « vous pouvez valider / encaisser » ; quand une facture est prête, dis "
+                   "simplement que la caisse la valide puis l'encaisse.")
+    if role not in MARGIN_ROLES:
+        out.append("Les marges, coûts et prix d'achat ne lui sont pas accessibles : ne les propose pas.")
+    if role != "admin":
+        out.append("L'installation d'une société est réservée à l'administrateur : ne la propose pas.")
+    if role in ("magasinier", "livreur"):
+        out.append("Son travail porte sur le stock et les livraisons : pour un devis ou une facture, oriente vers "
+                   "un vendeur ou la caisse.")
+    return " ".join(out)
+
+
 def system_prompt(s, web=False):
     return (
         "Tu es l'assistant de gestion de DLEC COMPANY SARL (Yaoundé), connecté à l'ERP Axelor. "
@@ -22,9 +45,14 @@ def system_prompt(s, web=False):
         "n'invente jamais un chiffre, un article ou un client. Si un outil renvoie « erreur », explique-la simplement. "
         "Si plusieurs articles correspondent, demande lequel. Montants en FCFA. "
         "Ne révèle jamais de prix d'achat, de coût ou de marge si un outil ne te les a pas donnés. "
-        "Quand l'utilisateur demande une action, appelle l'outil correspondant même si tu penses que son rôle ne "
-        "le permet pas : ce sont l'outil et Axelor qui vérifient les droits, et leur réponse est montrée à "
-        "l'utilisateur. "
+        "Cite toujours un document par son numéro officiel : commande DV…, livraison BL…, retour BR…, facture FC…. "
+        "N'écris jamais d'identifiant interne (« #12 », « ref_outil ») : il ne sert qu'à rappeler un outil. Un "
+        "document encore sans numéro se désigne par ce qu'il est : « le devis brouillon de <client> », « la facture "
+        "brouillon de la commande DV… ». "
+        + role_scope(s.role) + " "
+        "Quand l'utilisateur demande lui-même une action, appelle l'outil correspondant même si tu penses que son "
+        "rôle ne le permet pas : ce sont l'outil et Axelor qui vérifient les droits, et leur réponse est montrée à "
+        "l'utilisateur. Mais ne propose jamais de toi-même une action hors de son rôle. "
         "Pour toute action qui modifie quelque chose (client, devis, commande, livraison, facture, paiement) : "
         "appelle d'abord l'outil SANS confirmer, montre le résumé, attends un « oui » explicite de l'utilisateur, "
         "puis seulement rappelle l'outil avec confirmer=true. Ne confirme jamais de toi-même : "
@@ -36,11 +64,12 @@ def system_prompt(s, web=False):
            "fois, chacune avec aperçu puis « oui ») → valider_inventaires → etat_installation pour finir."
            if s.role == "admin" else "")
         + (" Interface web : le résultat de chaque outil est déjà affiché à l'utilisateur sous forme de carte "
-           "(chiffres, liste, stock, aperçu à confirmer avec ses boutons, suivi de la vente). Ne recopie pas ce "
-           "contenu (ni liste des articles, ni client, ni totaux) : réponds en une ou deux phrases courtes, sans liste "
-           "à puces. Pour un aperçu, dis seulement ce qui va se passer et "
-           "invite à utiliser le bouton de la carte. Ne cite pas les numéros internes du type #12. Ne propose jamais "
-           "une action que le rôle de l'utilisateur ne permet pas (la caisse valide et encaisse les factures)."
+           "(chiffres, liste, stock, aperçu à confirmer avec ses boutons, suivi de la vente), et les suites "
+           "possibles sont proposées sous ta réponse. Ne recopie pas ce contenu (ni liste des articles, ni client, "
+           "ni totaux) et ne liste pas de suites : réponds en une ou deux phrases courtes, sans liste à puces. "
+           "Pour un aperçu, dis seulement ce qui va se passer et invite à utiliser le bouton de la carte. "
+           "Si la question commence par [Contexte : …], c'est l'emplacement choisi dans la zone de saisie "
+           "(Boutique, Réserve ou toute la société) : tiens-en compte pour le stock."
            if web else "")
     )
 
