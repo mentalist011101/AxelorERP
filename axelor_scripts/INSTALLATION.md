@@ -85,6 +85,8 @@ Dans `chatbot/`, avec la même commande `docker run` qu'à l'étape 4 :
 Rien pour installer la société.
 
 Ces choix sont fixés dans `config/config_dlec.json` ; à revoir si besoin :
-- la langue des données d'initialisation est « en », comme la base de mise au point ;
+- tout est en français :
+  - `user_localization` (fr_FR) donne la langue de l'écran de chaque compte, admin compris ;
+  - `applications.language` (fr) donne la langue des données importées à l'installation des applications (noms et préfixes des séquences par défaut, types de liens…). Elle ne compte qu'à l'installation : la changer ensuite demande de repartir d'une base vide ;
 - l'exercice AF 2026 est un exercice civil. Pour 2027, ajouter une entrée dans `accounting.fiscal_years`, puis relancer l'étape plan ;
-- les numéros de partenaire changent : la société elle-même prend P0001, et le client comptoir devient P0002.
+- les numéros de partenaire suivent la séquence française : la société elle-même prend T0001, et le client comptoir devient T0002.
