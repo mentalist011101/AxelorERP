@@ -1253,6 +1253,30 @@
       ]
     },
     {
+      "name": "dlec-adresses",
+      "object": "com.axelor.apps.base.db.Address",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_vendeur"
+      ]
+    },
+    {
+      "name": "dlec-adresses-partenaires",
+      "object": "com.axelor.apps.base.db.PartnerAddress",
+      "canRead": true,
+      "canWrite": true,
+      "canCreate": true,
+      "canRemove": false,
+      "canExport": false,
+      "groups": [
+        "dlec_vendeur"
+      ]
+    },
+    {
       "name": "dlec-stock",
       "object": "com.axelor.apps.stock.db.*",
       "canRead": true,
