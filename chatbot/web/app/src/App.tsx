@@ -1,44 +1,71 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CaretLeft, SidebarSimple } from "@phosphor-icons/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { List, NotePencil, SidebarSimple } from "@phosphor-icons/react";
 import { api, ApiError, chat } from "./api";
-import { Composer, type ComposerHandle } from "./components/Composer";
+import { Composer, type ComposerHandle, type ContextKey } from "./components/Composer";
+import { ContextPanel } from "./components/ContextPanel";
 import { AssistantMessage, UserMessage } from "./components/Message";
 import { Orb } from "./components/Orb";
-import { ACCENT, ShortcutIcon } from "./components/Icon";
-import { Login, MobileHome, Sidebar, ThemeButton, Welcome } from "./components/Screens";
+import { Empty, Login, Sidebar, Welcome } from "./components/Screens";
 import { initialTheme, setTheme, type Theme } from "./theme";
-import type { BotMsg, Msg, Profile, Recent, Shortcut } from "./types";
+import type { Action, BotMsg, Home, Msg, Profile, Recent, Ref, Space } from "./types";
 
-const DISCLAIMER = "L'assistant DLEC peut se tromper : les chiffres viennent d'Axelor, vérifiez avant une décision importante.";
+const DISCLAIMER = "Les chiffres viennent d'Axelor. Vérifiez avant une décision importante.";
+const SLOW_MS = 8000; // au-delà, le point de connexion Axelor passe à l'orange
 
-function useMobile() {
-  const q = "(max-width: 767px)";
-  const [mobile, setMobile] = useState(() => window.matchMedia(q).matches);
+function useMedia(q: string) {
+  const [on, setOn] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {
     const m = window.matchMedia(q);
-    const on = () => setMobile(m.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return mobile;
+    const f = () => setOn(m.matches);
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, [q]);
+  return on;
+}
+
+/** Rubrique du fil d'Ariane, d'après le premier outil appelé dans la conversation. */
+const AREA: [RegExp, string][] = [
+  [/stock|rupture|mouvement|article/, "Stock"],
+  [/facture|paiement|impaye/, "Factures"],
+  [/vente|devis|commande|livraison|marge|client/, "Ventes"],
+  [/installation|societe|etape|inventaire/, "Installation"],
+];
+
+/** Dernier objet cité (article ou commande) : c'est lui que le panneau de contexte montre. */
+function lastRef(messages: Msg[]): NonNullable<Ref> | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.role !== "assistant") continue;
+    for (let j = m.cards.length - 1; j >= 0; j--) {
+      const c = m.cards[j];
+      if ((c.type === "stock" || c.type === "suivi") && c.ref) return c.ref;
+    }
+  }
+  return null;
 }
 
 export default function App() {
-  const mobile = useMobile();
+  const mobile = useMedia("(max-width: 767px)");
+  const wide = useMedia("(min-width: 1200px)");
   const [theme, setThemeState] = useState<Theme>(initialTheme);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [checking, setChecking] = useState(true);
   const [started, setStarted] = useState(false); // téléphone : « Commencer » cliqué
-  const [inChat, setInChat] = useState(false); // téléphone : conversation ouverte
-  const [collapsed, setCollapsed] = useState(false);
+  const [drawer, setDrawer] = useState(false);
   const [recents, setRecents] = useState<Recent[]>([]);
+  const [home, setHome] = useState<Home | null>(null);
   const [convId, setConvId] = useState<string | null>(null);
   const [title, setTitle] = useState("Nouvelle conversation");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [live, setLive] = useState("");
+  const [context, setContext] = useState<ContextKey>("societe");
+  const [panel, setPanel] = useState<NonNullable<Ref> | null>(null);
+  const [panelClosed, setPanelClosed] = useState(false); // fermé à la main : plus d'ouverture automatique
   const busyRef = useRef(false);
+  const abort = useRef<AbortController | null>(null);
   const composer = useRef<ComposerHandle>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -49,27 +76,36 @@ export default function App() {
   };
 
   const loadRecents = useCallback(() => {
-    api
-      .recents()
-      .then((r) => setRecents(r.items))
-      .catch(() => undefined);
+    api.recents().then((r) => setRecents(r.items)).catch(() => undefined);
+  }, []);
+  const loadHome = useCallback(() => {
+    api.home().then(setHome).catch(() => setHome(null));
   }, []);
 
+  const welcome = useCallback(
+    (p: Profile) => {
+      setProfile(p);
+      setContext(p.user.role === "vendeur" ? "boutique" : "societe");
+      loadRecents();
+      loadHome();
+    },
+    [loadRecents, loadHome],
+  );
+
   useEffect(() => {
-    api
-      .me()
-      .then((p) => {
-        setProfile(p);
-        loadRecents();
-      })
-      .catch(() => setProfile(null))
-      .finally(() => setChecking(false));
-  }, [loadRecents]);
+    api.me().then(welcome).catch(() => setProfile(null)).finally(() => setChecking(false));
+  }, [welcome]);
 
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages]);
+
+  // le panneau s'ouvre de lui-même sur grand écran quand la conversation porte sur un objet
+  const cited = useMemo(() => lastRef(messages), [messages]);
+  useEffect(() => {
+    if (cited && wide && !mobile && !panelClosed) setPanel(cited);
+  }, [cited, wide, mobile, panelClosed]);
 
   const updateBot = (fn: (m: BotMsg) => BotMsg) =>
     setMessages((ms) => {
@@ -84,71 +120,96 @@ export default function App() {
     busyRef.current = true;
     setBusy(true);
     setNotice(null);
-    setInChat(true);
+    setDrawer(false);
+    const t0 = Date.now();
     setMessages((ms) => [
       ...ms,
       { role: "user", text },
-      { role: "assistant", text: "", cards: [], status: [], suggestions: [], done: false, ts: Date.now() },
+      { role: "assistant", text: "", cards: [], status: [], steps: [], suggestions: [], done: false, ts: Date.now() },
     ]);
+    const ctrl = new AbortController();
+    abort.current = ctrl;
     try {
-      await chat(convId, text, (e) => {
-        if (e.type === "meta") {
-          setConvId(e.conversation_id);
-          setTitle(e.title);
-        } else if (e.type === "status") updateBot((m) => ({ ...m, status: [...m.status, e.label] }));
-        else if (e.type === "card") updateBot((m) => ({ ...m, cards: [...m.cards, e.card] }));
-        else if (e.type === "text") updateBot((m) => ({ ...m, text: m.text + e.delta }));
-        else if (e.type === "text_reset") updateBot((m) => ({ ...m, text: e.text }));
-        else if (e.type === "suggestions") updateBot((m) => ({ ...m, suggestions: e.items }));
-        else if (e.type === "error") updateBot((m) => ({ ...m, error: e.message }));
-      });
+      await chat(
+        convId,
+        text,
+        context,
+        (e) => {
+          if (e.type === "meta") {
+            setConvId(e.conversation_id);
+            setTitle(e.title);
+          } else if (e.type === "status") updateBot((m) => ({ ...m, status: [...m.status, e.label], pending: e.label }));
+          else if (e.type === "step") updateBot((m) => ({ ...m, steps: [...m.steps, e], pending: null }));
+          else if (e.type === "card") updateBot((m) => ({ ...m, cards: [...m.cards, e.card] }));
+          else if (e.type === "text") updateBot((m) => ({ ...m, text: m.text + e.delta }));
+          else if (e.type === "text_reset") updateBot((m) => ({ ...m, text: e.text }));
+          else if (e.type === "note") updateBot((m) => ({ ...m, note: e.text }));
+          else if (e.type === "suggestions") updateBot((m) => ({ ...m, suggestions: e.items }));
+          else if (e.type === "error") {
+            updateBot((m) => ({ ...m, error: e.message }));
+            if (e.relogin) setTimeout(() => setProfile(null), 2500);
+          }
+        },
+        ctrl.signal,
+      );
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        updateBot((m) => ({ ...m, note: m.note || "Réponse arrêtée." }));
+      } else if (err instanceof ApiError && err.status === 401) {
         setProfile(null);
         return;
-      }
-      updateBot((m) => ({ ...m, error: err instanceof Error ? err.message : "Le serveur ne répond pas." }));
+      } else updateBot((m) => ({ ...m, error: err instanceof Error ? err.message : "Le serveur ne répond pas." }));
     } finally {
       updateBot((m) => {
         setLive(m.error || m.text);
         return { ...m, done: true };
       });
+      abort.current = null;
       busyRef.current = false;
       setBusy(false);
+      setSlow(Date.now() - t0 > SLOW_MS);
       loadRecents();
     }
   };
 
-  const shortcut = (s: Shortcut) => {
-    if (s.message.endsWith(" ")) {
-      setInChat(true);
-      requestAnimationFrame(() => composer.current?.fill(s.message));
-    } else send(s.message);
+  const act = (a: Action) => (a.prefill ? composer.current?.fill(a.message) : send(a.message));
+  const space = (s: Space) => {
+    setDrawer(false);
+    send(s.message);
   };
 
-  const newConversation = () => {
+  const newConversation = useCallback(() => {
     if (busyRef.current) return;
     setConvId(null);
     setMessages([]);
     setTitle("Nouvelle conversation");
     setNotice(null);
-  };
+    setPanel(null);
+    setPanelClosed(false);
+    setDrawer(false);
+    loadHome();
+  }, [loadHome]);
 
   const openRecent = async (id: string) => {
     if (busyRef.current) return;
+    setDrawer(false);
     try {
       const c = await api.conversation(id);
-      const ms = (c.messages as Msg[]).map((m) => (m.role === "assistant" ? { ...m, done: true, ts: (m.ts || 0) * 1000 } : m));
+      const ms = (c.messages as Msg[]).map((m) =>
+        m.role === "assistant"
+          ? { ...m, steps: m.steps || [], suggestions: (m.suggestions || []).filter((s) => typeof s === "object"), done: true, ts: (m.ts || 0) * 1000 }
+          : m,
+      );
       setConvId(id);
       setMessages(ms);
       setTitle(recents.find((r) => r.id === id)?.title || "Conversation");
       setNotice(null);
-      setInChat(true);
+      setPanel(null);
+      setPanelClosed(false);
     } catch (err) {
       setConvId(null);
       setMessages([]);
       setNotice(err instanceof Error ? err.message : "Conversation indisponible.");
-      setInChat(true);
     }
   };
 
@@ -156,174 +217,190 @@ export default function App() {
     await api.logout().catch(() => undefined);
     setProfile(null);
     setStarted(false);
-    setInChat(false);
     newConversation();
   };
 
   if (checking) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Orb size={56} thinking label="Chargement" />
+        <Orb size={40} thinking label="Chargement" />
       </div>
     );
   }
 
   if (!profile) {
-    if (mobile && !started) return <Welcome onStart={() => setStarted(true)} theme={theme} onTheme={toggleTheme} />;
-    return (
-      <Login
-        theme={theme}
-        onTheme={toggleTheme}
-        onLogged={(p) => {
-          setProfile(p);
-          loadRecents();
-        }}
-      />
-    );
-  }
-
-  const variant = mobile ? "mobile" : "desktop";
-  const box = (
-    <Composer
-      ref={composer}
-      onSend={send}
-      busy={busy}
-      variant={variant}
-      placeholder={mobile ? "Message" : profile.user.role === "admin" ? "« Où en est l'installation ? »…" : "Demandez à votre boutique…"}
-    />
-  );
-
-  if (mobile && !inChat) {
-    return (
-      <MobileHome
-        profile={profile}
-        recents={recents}
-        onShortcut={shortcut}
-        onAsk={send}
-        onOpen={openRecent}
-        onLogout={logout}
-        theme={theme}
-        onTheme={toggleTheme}
-        composer={box}
-      />
-    );
+    if (mobile && !started) return <Welcome onStart={() => setStarted(true)} />;
+    return <Login onLogged={welcome} />;
   }
 
   const lastBot = messages.length - 1;
-  const thread = (
-    <div className="flex flex-col gap-[18px]">
-      {messages.map((m, i) =>
-        m.role === "user" ? (
-          <UserMessage key={i} text={m.text} variant={variant} />
-        ) : (
-          <AssistantMessage
-            key={i}
-            msg={m}
-            busy={busy}
-            variant={variant}
-            ctx={{
-              live: i === lastBot && m.done && !busy,
-              onSend: send,
-              onEdit: (t) => composer.current?.fill(t),
-              followUp: (() => {
-                const next = messages[i + 1];
-                if (!next || next.role !== "user") return null;
-                if (next.text === "Oui, je confirme.") return "confirmed";
-                if (next.text === "Non, annule.") return "cancelled";
-                return null;
-              })(),
-            }}
-          />
-        ),
-      )}
-    </div>
-  );
+  const ctx = {
+    live: !busy,
+    onSend: send,
+    onEdit: (t: string) => composer.current?.fill(t),
+    onOpen: (r: NonNullable<Ref>) => {
+      setPanel(r);
+      setPanelClosed(false);
+    },
+  };
+  const area = (() => {
+    for (const m of messages) if (m.role === "assistant" && m.steps[0]?.tool) {
+      const hit = AREA.find(([re]) => re.test(m.steps[0].tool || ""));
+      if (hit) return hit[1];
+    }
+    return "Conversations";
+  })();
 
-  const empty = (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 py-10 text-center">
-      <Orb size={72} />
-      <div>
-        <h1 className="text-[24px] font-semibold">Bonjour, {profile.user.name}</h1>
-        <p className="mt-1 text-[15px] text-muted">Comment puis-je vous aider ?</p>
-      </div>
-      <div className="flex flex-wrap justify-center gap-2.5">
-        {profile.shortcuts.map((s) => (
-          <button
-            key={s.label}
-            type="button"
-            onClick={() => shortcut(s)}
-            className="flex min-h-[44px] items-center gap-2 rounded-xl border border-line bg-panel px-3.5 text-[14px] shadow-soft"
-          >
-            <ShortcutIcon name={s.icon} size={18} className={ACCENT[s.accent]?.ink} />
-            {s.label}
-          </button>
-        ))}
-      </div>
-    </div>
+  const sidebar = (
+    <Sidebar
+      profile={profile}
+      recents={recents}
+      activeId={convId}
+      counters={home?.counters || {}}
+      slow={slow}
+      onNew={newConversation}
+      onSpace={space}
+      onOpen={openRecent}
+      onLogout={logout}
+      theme={theme}
+      onTheme={toggleTheme}
+      onClose={mobile ? () => setDrawer(false) : undefined}
+    />
   );
+  const iconBtn = "flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-ink-3 hover:bg-raised hover:text-ink-2";
+  const panelTarget = panel || cited;
 
   return (
     <div className="flex h-full" data-busy={busy ? "true" : "false"}>
-      {!mobile && !collapsed && (
-        <Sidebar
-          profile={profile}
-          recents={recents}
-          activeId={convId}
-          onNew={newConversation}
-          onShortcut={shortcut}
-          onOpen={openRecent}
-          onCollapse={() => setCollapsed(true)}
-          onLogout={logout}
-          theme={theme}
-          onTheme={toggleTheme}
-        />
+      {!mobile && sidebar}
+      {mobile && drawer && (
+        <div className="fixed inset-0 z-40 flex">
+          <div className="absolute inset-0 bg-scrim" onClick={() => setDrawer(false)} aria-hidden />
+          <div className="relative h-full">{sidebar}</div>
+        </div>
       )}
       <main className="flex min-w-0 flex-1 flex-col">
-        {mobile ? (
-          <header className="flex items-center justify-between px-4 pb-2 pt-3">
-            <button
-              type="button"
-              onClick={() => setInChat(false)}
-              aria-label="Retour à l'accueil"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-panel shadow-soft"
-            >
-              <CaretLeft size={20} />
+        <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-3 md:px-5">
+          {mobile && (
+            <button type="button" onClick={() => setDrawer(true)} aria-label="Ouvrir le menu" className={iconBtn}>
+              <List size={16} />
             </button>
-            <h1 className="mx-2 truncate text-[17px] font-semibold">{title}</h1>
-            <ThemeButton theme={theme} onToggle={toggleTheme} className="bg-panel shadow-soft" />
-          </header>
-        ) : (
-          collapsed && (
-            <div className="px-3 pt-3">
+          )}
+          <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2.5">
+            {!mobile && (
+              <>
+                <span className="shrink-0 text-muted">{messages.length ? area : "Assistant"}</span>
+                <span className="text-sep" aria-hidden>
+                  /
+                </span>
+              </>
+            )}
+            <span className="truncate font-medium">{title}</span>
+          </nav>
+          <span className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-[6px] border border-line-btn px-2 py-[3px] text-[12px] text-ink-3 sm:flex">
+            <span className={`h-1.5 w-1.5 rounded-full ${slow ? "bg-warn-bar" : "bg-ok"}`} aria-hidden />
+            Axelor · données en direct
+          </span>
+          <div className={`flex items-center gap-1 ${mobile ? "ml-auto" : ""}`}>
+            {panelTarget && (
               <button
                 type="button"
-                onClick={() => setCollapsed(false)}
-                aria-label="Ouvrir le menu"
-                className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-bubble"
+                onClick={() => {
+                  if (panel) {
+                    setPanel(null);
+                    setPanelClosed(true);
+                  } else {
+                    setPanel(panelTarget);
+                    setPanelClosed(false);
+                  }
+                }}
+                aria-label={panel ? "Masquer le panneau de contexte" : "Afficher le panneau de contexte"}
+                aria-pressed={Boolean(panel)}
+                className={iconBtn}
               >
-                <SidebarSimple size={18} />
+                <SidebarSimple size={15} mirrored />
               </button>
-            </div>
-          )
-        )}
-        <div ref={scroller} className="flex flex-1 flex-col overflow-y-auto">
-          <div className={`mx-auto flex w-full max-w-[720px] flex-1 flex-col ${mobile ? "px-4 pt-2" : "px-6 pt-9"} pb-4`}>
+            )}
+            {mobile && messages.length > 0 && (
+              <button type="button" onClick={newConversation} aria-label="Nouvelle conversation" className={iconBtn}>
+                <NotePencil size={15} />
+              </button>
+            )}
+          </div>
+        </header>
+        <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className={`mx-auto flex w-full max-w-[672px] flex-1 flex-col px-4 pb-4 ${mobile ? "pt-5" : "pt-8"}`}>
             {notice && (
-              <p role="status" className="mb-4 rounded-xl border border-line bg-panel px-4 py-3 text-[14px] text-ink-2">
+              <p role="status" className="mb-4 text-[13px] text-ink-3">
                 {notice}
               </p>
             )}
-            {messages.length === 0 ? empty : thread}
+            {messages.length === 0 ? (
+              <Empty profile={profile} home={home} mobile={mobile} onAction={act} recents={recents} onOpen={openRecent} />
+            ) : (
+              <div className="flex flex-col gap-3">
+                {messages.map((m, i) =>
+                  m.role === "user" ? (
+                    <div key={i} className={`flex flex-col ${i > 0 ? "mt-5" : ""}`}>
+                      <UserMessage text={m.text} />
+                    </div>
+                  ) : (
+                    <AssistantMessage
+                      key={i}
+                      msg={m}
+                      running={busy && i === lastBot && !m.done}
+                      ctx={{
+                        ...ctx,
+                        live: i === lastBot && m.done && !busy,
+                        followUp: (() => {
+                          const next = messages[i + 1];
+                          if (!next || next.role !== "user") return null;
+                          if (next.text === "Oui, je confirme.") return "confirmed";
+                          if (next.text === "Non, annule.") return "cancelled";
+                          return null;
+                        })(),
+                      }}
+                    />
+                  ),
+                )}
+              </div>
+            )}
           </div>
         </div>
-        <footer className={`mx-auto flex w-full max-w-[720px] flex-col items-center gap-2 ${mobile ? "px-4 pb-4" : "px-6 pb-3.5"} pt-3`}>
-          {box}
-          {!mobile && <div className="text-center text-[12px] text-muted">{DISCLAIMER}</div>}
+        <footer className="mx-auto flex w-full max-w-[672px] shrink-0 flex-col items-center gap-2 px-4 pb-3 pt-2 md:pb-4">
+          <Composer
+            ref={composer}
+            onSend={send}
+            onStop={() => abort.current?.abort()}
+            busy={busy}
+            commands={profile.commands}
+            context={context}
+            onContext={setContext}
+            mobile={mobile}
+          />
+          <div className="text-center text-[11.5px] text-muted">{DISCLAIMER}</div>
         </footer>
         <div className="sr-only" aria-live="polite">
           {live}
         </div>
       </main>
+      {panel && (
+        <ContextPanel
+          key={`${panel.kind}-${panel.code}`}
+          target={panel}
+          axelorUrl={profile.axelor_url}
+          live={!busy}
+          onAct={(a) => {
+            if (mobile) setPanel(null);
+            act(a);
+          }}
+          onClose={() => {
+            setPanel(null);
+            setPanelClosed(true);
+          }}
+          sheet={mobile || !wide}
+        />
+      )}
     </div>
   );
 }

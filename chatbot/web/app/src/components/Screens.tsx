@@ -1,74 +1,38 @@
-import { useEffect, useState, type FormEvent } from "react";
-import {
-  ArrowRight,
-  MagnifyingGlass,
-  Moon,
-  NotePencil,
-  SidebarSimple,
-  SignOut,
-  Sun,
-} from "@phosphor-icons/react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, DotsThree, MagnifyingGlass, Moon, NotePencil, SignOut, Sun, X } from "@phosphor-icons/react";
 import { api, ApiError } from "../api";
-import type { Profile, Recent, Shortcut } from "../types";
-import { ACCENT, ShortcutIcon } from "./Icon";
+import type { Action, Home, Profile, Recent, Space } from "../types";
+import { NamedIcon } from "./Icon";
 import { Orb } from "./Orb";
 
-export function ThemeButton({ theme, onToggle, className = "" }: { theme: string; onToggle: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={theme === "dark" ? "Passer au thème clair" : "Passer au thème sombre"}
-      className={`flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-bubble ${className}`}
-    >
-      {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
-    </button>
-  );
-}
+const initial = (name: string) => (name.trim()[0] || "?").toUpperCase();
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-// ------------------------------------------------------------------ accueil (téléphone)
-export function Welcome({ onStart, theme, onTheme }: { onStart: () => void; theme: string; onTheme: () => void }) {
+// ------------------------------------------------------------------ accueil avant connexion (téléphone)
+export function Welcome({ onStart }: { onStart: () => void }) {
   return (
-    <main className="mx-auto flex min-h-full max-w-[480px] flex-col items-center gap-9 px-7 pb-10 pt-[72px]">
-      <ThemeButton theme={theme} onToggle={onTheme} className="absolute right-3 top-3" />
-      <h1 className="text-center text-[34px] font-semibold leading-[1.18] tracking-[-0.02em]">
-        Votre <span className="text-accent">assistant</span> pour gérer la boutique
-      </h1>
-      <div className="relative flex h-[260px] w-[240px] items-center justify-center">
-        <div className="absolute left-[-6px] top-1.5 rounded-[16px_16px_16px_4px] bg-panel px-4 py-2.5 text-[15px] shadow-soft">
-          Bonjour !
-        </div>
-        <Orb size={200} />
-      </div>
-      <p className="mt-auto text-center text-[15px] leading-[1.55] text-muted">
-        Stock, ventes, factures et encaissements : posez votre question comme à un collègue.
+    <main className="mx-auto flex min-h-full max-w-[420px] flex-col items-center px-6 pb-8 pt-[18vh]">
+      <Orb size={120} />
+      <h1 className="mt-8 text-center text-[22px] font-medium tracking-[-0.01em]">Assistant DLEC</h1>
+      <p className="mt-2 text-center text-[14px] leading-[1.6] text-ink-3">
+        Stock, ventes, factures et encaissements : demandez comme à un collègue.
       </p>
       <button
         type="button"
         onClick={onStart}
-        className="flex w-full items-center justify-center gap-2.5 rounded-full bg-panel p-[18px] text-[16px] font-semibold shadow-soft"
+        className="mt-auto flex h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-btn text-[14px] font-medium text-btn-ink"
       >
         Commencer
-        <ArrowRight size={20} aria-hidden />
+        <ArrowRight size={15} aria-hidden />
       </button>
     </main>
   );
 }
 
-// ------------------------------------------------------------------ connexion
+// ------------------------------------------------------------------ connexion (+ code de vérification 2FA)
 const FIELD =
-  "min-h-[48px] rounded-xl border border-line-strong bg-field px-4 text-[15px] outline-none focus:border-accent";
+  "h-10 rounded-[8px] border border-line-2 bg-field px-3 text-[14px] text-ink shadow-soft outline-none transition-shadow duration-150 ease-out focus:shadow-focus focus-visible:outline-none";
 
-export function Login({ onLogged, theme, onTheme }: { onLogged: (p: Profile) => void; theme: string; onTheme: () => void }) {
+export function Login({ onLogged }: { onLogged: (p: Profile) => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -106,14 +70,13 @@ export function Login({ onLogged, theme, onTheme }: { onLogged: (p: Profile) => 
 
   return (
     <main className="flex min-h-full items-center justify-center px-6 py-10">
-      <ThemeButton theme={theme} onToggle={onTheme} className="absolute right-3 top-3" />
-      <form className="flex w-full max-w-[380px] flex-col gap-4" onSubmit={submit}>
-        <div className="mb-2 flex flex-col items-center gap-4">
-          <Orb size={72} />
-          <h1 className="text-center text-[24px] font-semibold">
+      <form className="flex w-full max-w-[340px] flex-col gap-3.5" onSubmit={submit}>
+        <div className="mb-3 flex flex-col items-center gap-3">
+          <Orb size={40} />
+          <h1 className="text-center text-[18px] font-medium tracking-[-0.01em]">
             {step === "password" ? "Assistant DLEC" : "Code de vérification"}
           </h1>
-          <p className="text-center text-[14px] text-muted">
+          <p className="text-center text-[13px] leading-[1.6] text-ink-3">
             {step === "password"
               ? "Connectez-vous avec votre compte Axelor."
               : recovery
@@ -123,33 +86,19 @@ export function Login({ onLogged, theme, onTheme }: { onLogged: (p: Profile) => 
         </div>
         {step === "password" ? (
           <>
-            <label className="flex flex-col gap-1.5 text-[14px]">
+            <label className="flex flex-col gap-1.5 text-[12.5px] text-ink-3">
               Identifiant
-              <input
-                name="username"
-                autoComplete="username"
-                autoCapitalize="none"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className={FIELD}
-              />
+              <input name="username" autoComplete="username" autoCapitalize="none" required value={username}
+                onChange={(e) => setUsername(e.target.value)} className={FIELD} />
             </label>
-            <label className="flex flex-col gap-1.5 text-[14px]">
+            <label className="flex flex-col gap-1.5 text-[12.5px] text-ink-3">
               Mot de passe
-              <input
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={FIELD}
-              />
+              <input name="password" type="password" autoComplete="current-password" required value={password}
+                onChange={(e) => setPassword(e.target.value)} className={FIELD} />
             </label>
           </>
         ) : (
-          <label className="flex flex-col gap-1.5 text-[14px]">
+          <label className="flex flex-col gap-1.5 text-[12.5px] text-ink-3">
             {recovery ? "Code de secours" : "Code à 6 chiffres"}
             <input
               key={recovery ? "recovery" : "totp"}
@@ -164,44 +113,26 @@ export function Login({ onLogged, theme, onTheme }: { onLogged: (p: Profile) => 
               placeholder={recovery ? "XXXX-XXXX" : "123 456"}
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className={`${FIELD} tracking-[0.2em]`}
+              className={`${FIELD} num font-mono tracking-[0.2em] placeholder:text-faint`}
             />
           </label>
         )}
         {error && (
-          <p role="alert" className="text-[14px] text-danger">
+          <p role="alert" className="text-[13px] text-err">
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="mt-2 min-h-[48px] rounded-xl bg-accent-btn text-[15px] font-semibold text-white disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} className="mt-1 h-10 rounded-[8px] bg-btn text-[13.5px] font-medium text-btn-ink disabled:opacity-60">
           {step === "password" ? (pending ? "Connexion…" : "Se connecter") : pending ? "Vérification…" : "Vérifier"}
         </button>
         {step === "code" && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
-            <button
-              type="button"
-              onClick={() => {
-                setRecovery((r) => !r);
-                setCode("");
-                setError(null);
-              }}
-              className="min-h-[44px] rounded-lg px-2 text-accent underline-offset-4 hover:underline"
-            >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+            <button type="button" onClick={() => { setRecovery((r) => !r); setCode(""); setError(null); }}
+              className="h-8 rounded-[6px] px-1 text-ink-2 underline-offset-4 hover:underline">
               {recovery ? "Utiliser l'application" : "Utiliser un code de secours"}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStep("password");
-                setRecovery(false);
-                setError(null);
-              }}
-              className="min-h-[44px] rounded-lg px-2 text-muted underline-offset-4 hover:underline"
-            >
+            <button type="button" onClick={() => { setStep("password"); setRecovery(false); setError(null); }}
+              className="h-8 rounded-[6px] px-1 text-ink-3 underline-offset-4 hover:underline">
               Retour
             </button>
           </div>
@@ -211,220 +142,255 @@ export function Login({ onLogged, theme, onTheme }: { onLogged: (p: Profile) => 
   );
 }
 
-// ------------------------------------------------------------------ barre latérale (ordinateur)
+// ------------------------------------------------------------------ menu du compte (« … ») : thème, déconnexion
+function AccountMenu({ theme, onTheme, onLogout }: { theme: string; onTheme: () => void; onLogout: () => void }) {
+  const [open, setOpen] = useState(false);
+  const item = "flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[13px] text-ink-2 hover:bg-raised";
+  return (
+    <div className="relative">
+      <button type="button" aria-label="Menu du compte" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="flex h-7 w-7 items-center justify-center rounded-[6px] text-ink-3 hover:bg-raised hover:text-ink-2">
+        <DotsThree size={16} weight="bold" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden />
+          <div role="menu" className="rise absolute bottom-full right-0 z-20 mb-2 w-[200px] rounded-[10px] border border-line-2 bg-side p-1 shadow-soft">
+            <button type="button" role="menuitem" className={item} onClick={() => { onTheme(); setOpen(false); }}>
+              {theme === "dark" ? <Sun size={15} className="text-ink-3" /> : <Moon size={15} className="text-ink-3" />}
+              {theme === "dark" ? "Thème clair" : "Thème sombre"}
+            </button>
+            <button type="button" role="menuitem" className={item} onClick={onLogout}>
+              <SignOut size={15} className="text-ink-3" />
+              Se déconnecter
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ barre latérale (232 px ; tiroir sur téléphone)
+function groupRecents(recents: Recent[]) {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const today = day(new Date());
+  const groups: { label: string; items: Recent[] }[] = [
+    { label: "Aujourd'hui", items: [] },
+    { label: "Hier", items: [] },
+    { label: "7 derniers jours", items: [] },
+    { label: "Plus ancien", items: [] },
+  ];
+  for (const r of recents) {
+    const diff = Math.round((today - day(new Date(r.updated))) / 86_400_000);
+    groups[diff <= 0 ? 0 : diff === 1 ? 1 : diff < 7 ? 2 : 3].items.push(r);
+  }
+  return groups.filter((g) => g.items.length);
+}
+
 export function Sidebar({
   profile,
   recents,
   activeId,
+  counters,
+  slow,
   onNew,
-  onShortcut,
+  onSpace,
   onOpen,
-  onCollapse,
   onLogout,
   theme,
   onTheme,
+  onClose,
 }: {
   profile: Profile;
   recents: Recent[];
   activeId: string | null;
+  counters: Record<string, number>;
+  slow: boolean;
   onNew: () => void;
-  onShortcut: (s: Shortcut) => void;
+  onSpace: (s: Space) => void;
   onOpen: (id: string) => void;
-  onCollapse: () => void;
   onLogout: () => void;
   theme: string;
   onTheme: () => void;
+  onClose?: () => void;
 }) {
   const [search, setSearch] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const shown = recents.filter((r) => !search || r.title.toLowerCase().includes(search.toLowerCase()));
-  const item = "flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] hover:bg-bubble";
+  const row = "flex h-[30px] w-full items-center gap-2.5 rounded-[6px] px-2 text-left text-[13px] text-ink-2 hover:bg-raised";
+  const section = "px-2 pb-1 pt-4 text-[11px] text-faint";
+
+  // raccourcis clavier : N (nouvelle conversation, hors saisie) et ⌘K / Ctrl+K (rechercher)
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const typing = /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName || "");
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearch((s) => (s === null ? "" : s));
+        requestAnimationFrame(() => input.current?.focus());
+      } else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        onNew();
+      }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [onNew]);
+
   return (
-    <aside className="flex w-[248px] shrink-0 flex-col gap-1 border-r border-line px-3 py-[18px]" aria-label="Menu">
-      <div className="flex items-center justify-between px-1.5 pb-[18px]">
-        <div className="flex items-center gap-2.5">
-          <Orb size={28} />
-          <span className="text-[15px] font-semibold">DLEC</span>
-        </div>
-        <button type="button" onClick={onCollapse} aria-label="Replier le menu" className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-bubble">
-          <SidebarSimple size={18} />
-        </button>
+    <aside className={`flex h-full w-[232px] shrink-0 flex-col border-r border-line bg-side px-2 py-2.5 ${onClose ? "slide-in" : ""}`} aria-label="Menu">
+      <div className="mb-2 flex h-9 items-center gap-2 px-2">
+        <span className="flex h-5 w-5 items-center justify-center rounded-[6px] bg-chip text-[11px] text-ink-2" aria-hidden>
+          {initial(profile.user.company || "D")}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{profile.user.company || "DLEC"}</span>
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="Fermer le menu" className="flex h-7 w-7 items-center justify-center rounded-[6px] text-ink-3 hover:bg-raised">
+            <X size={15} />
+          </button>
+        )}
       </div>
-      <button type="button" onClick={onNew} className={`${item} font-semibold`}>
-        <NotePencil size={17} aria-hidden />
+      <button type="button" onClick={onNew} className={row}>
+        <NotePencil size={15} className="text-ink-3" aria-hidden />
         Nouvelle conversation
+        <span className="ml-auto font-mono text-[11px] text-faint">N</span>
       </button>
-      <button
-        type="button"
-        onClick={() => setSearch(search === null ? "" : null)}
-        aria-expanded={search !== null}
-        className={`${item} font-semibold`}
-      >
-        <MagnifyingGlass size={17} aria-hidden />
+      <button type="button" onClick={() => setSearch(search === null ? "" : null)} aria-expanded={search !== null} className={row}>
+        <MagnifyingGlass size={15} className="text-ink-3" aria-hidden />
         Rechercher
+        <span className="ml-auto font-mono text-[11px] text-faint">⌘K</span>
       </button>
       {search !== null && (
         <input
+          ref={input}
           autoFocus
           aria-label="Rechercher dans les conversations"
           placeholder="Titre de la conversation…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="mx-1 min-h-[40px] rounded-lg border border-line-strong bg-field px-3 text-[13px] outline-none focus:border-accent"
+          onKeyDown={(e) => e.key === "Escape" && setSearch(null)}
+          className="mx-1 mt-1 h-8 rounded-[6px] border border-line-2 bg-field px-2.5 text-[13px] outline-none placeholder:text-faint focus:shadow-focus focus-visible:outline-none"
         />
       )}
-      {profile.shortcuts.length > 0 && (
-        <div className="px-2.5 pb-1.5 pt-[18px] text-[11px] tracking-[.08em] text-muted">RACCOURCIS</div>
-      )}
-      {profile.shortcuts.map((s) => (
-        <button key={s.label} type="button" onClick={() => onShortcut(s)} className={item}>
-          <span className={`h-2 w-2 rounded-full ${ACCENT[s.accent]?.dot || "bg-accent"}`} aria-hidden />
-          {s.label}
-        </button>
-      ))}
-      <div className="px-2.5 pb-1.5 pt-[18px] text-[11px] tracking-[.08em] text-muted">RÉCENTS</div>
-      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
-        {shown.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            onClick={() => onOpen(r.id)}
-            aria-current={r.id === activeId ? "page" : undefined}
-            className={`min-h-[36px] truncate rounded-lg px-2.5 text-left text-[13px] ${
-              r.id === activeId ? "bg-bubble text-ink" : "text-ink-2 hover:bg-bubble"
-            }`}
-          >
-            {r.title}
-          </button>
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1">
+        {profile.spaces.length > 0 && <div className={section}>Espace</div>}
+        {profile.spaces.map((s) => {
+          const n = s.counter ? counters[s.counter] : undefined;
+          return (
+            <button key={s.key} type="button" onClick={() => onSpace(s)} className={row}>
+              <NamedIcon name={s.icon} size={15} className="text-ink-3" />
+              {s.label}
+              {n ? (
+                <span className="num ml-auto rounded-[4px] bg-chip px-1.5 text-[11.5px] text-ink-3" aria-label={`${n} à traiter`}>
+                  {n}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+        {groupRecents(shown).map((g) => (
+          <div key={g.label}>
+            <div className={section}>{g.label}</div>
+            {g.items.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => onOpen(r.id)}
+                aria-current={r.id === activeId ? "page" : undefined}
+                className={`block h-[30px] w-full truncate rounded-[6px] px-2 text-left text-[13px] ${
+                  r.id === activeId ? "bg-raised text-ink" : "text-ink-3 hover:bg-raised hover:text-ink-2"
+                }`}
+              >
+                {r.title}
+              </button>
+            ))}
+          </div>
         ))}
-        {shown.length === 0 && <p className="px-2.5 text-[13px] text-muted">{search ? "Aucun résultat." : "Aucune conversation."}</p>}
+        {shown.length === 0 && (
+          <p className="px-2 pt-4 text-[12.5px] text-muted">{search ? "Aucun résultat." : "Aucune conversation."}</p>
+        )}
       </div>
-      <div className="mt-2 border-t border-line px-1 pt-3.5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/25 text-[12px] font-semibold" aria-hidden>
-            {initials(profile.user.name)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-semibold">
-              {profile.user.name} · {profile.user.role_label}
-            </div>
-            <div className="truncate text-[12px] text-muted">{profile.user.company || "DLEC"}</div>
-          </div>
+      <div className="mt-1 flex items-center gap-2.5 border-t border-line px-2 pb-1 pt-2.5">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-avatar text-[11px] text-ink-2" aria-hidden>
+          {initial(profile.user.name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[12.5px] font-medium">{profile.user.name}</div>
+          <div className="truncate text-[11.5px] text-muted">{profile.user.role_label}</div>
         </div>
-        <div className="mt-2 flex items-center justify-between">
-          <ThemeButton theme={theme} onToggle={onTheme} />
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex min-h-[44px] items-center gap-2 rounded-lg px-2.5 text-[13px] text-ink-2 hover:bg-bubble"
-          >
-            <SignOut size={18} aria-hidden />
-            Se déconnecter
-          </button>
-        </div>
+        <span
+          className={`h-[7px] w-[7px] shrink-0 rounded-full ${slow ? "bg-warn-bar" : "bg-ok"}`}
+          role="img"
+          aria-label={slow ? "Axelor connecté, réponses lentes" : "Axelor connecté"}
+          title={slow ? "Axelor connecté, réponses lentes" : "Axelor connecté"}
+        />
+        <AccountMenu theme={theme} onTheme={onTheme} onLogout={onLogout} />
       </div>
     </aside>
   );
 }
 
-// ------------------------------------------------------------------ accueil connecté (téléphone)
-export function MobileHome({
+// ------------------------------------------------------------------ conversation vide : accueil
+export function Empty({
   profile,
+  home,
+  mobile,
+  onAction,
   recents,
-  onShortcut,
-  onAsk,
   onOpen,
-  onLogout,
-  theme,
-  onTheme,
-  composer,
 }: {
   profile: Profile;
+  home: Home | null;
+  mobile: boolean;
+  onAction: (a: Action) => void;
   recents: Recent[];
-  onShortcut: (s: Shortcut) => void;
-  onAsk: (text: string) => void;
   onOpen: (id: string) => void;
-  onLogout: () => void;
-  theme: string;
-  onTheme: () => void;
-  composer: React.ReactNode;
 }) {
-  const [alert, setAlert] = useState<{ count: number; headline: string; message: string } | null>(null);
-  useEffect(() => {
-    api
-      .home()
-      .then((h) => setAlert(h.alert))
-      .catch(() => setAlert(null));
-  }, []);
-  const first = profile.user.name;
+  const first = profile.user.name.split(/\s+/)[0];
   return (
-    <main className="mx-auto flex min-h-full max-w-[560px] flex-col gap-[18px] px-[18px] pb-[18px] pt-10">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-[26px] font-semibold">Bonjour, {first}</h1>
-          <div className="mt-1 text-[14px] text-muted">Comment puis-je vous aider ?</div>
-        </div>
-        <div className="flex">
-          <ThemeButton theme={theme} onToggle={onTheme} className="bg-panel shadow-soft" />
-          <button type="button" onClick={onLogout} aria-label="Se déconnecter" className="ml-2 flex h-11 w-11 items-center justify-center rounded-full bg-panel text-ink-2 shadow-soft">
-            <SignOut size={18} />
-          </button>
-        </div>
+    <div className={`flex flex-1 flex-col ${mobile ? "items-center pt-[8vh]" : "justify-center pb-[8vh]"}`}>
+      <div className={`flex flex-col ${mobile ? "items-center text-center" : ""}`}>
+        <Orb size={mobile ? 120 : 40} />
+        <h1 className={`${mobile ? "mt-7" : "mt-5"} text-[20px] font-medium tracking-[-0.01em]`}>Bonjour, {first}</h1>
+        <p className="mt-1 text-[14px] text-ink-3">Que voulez-vous savoir ou faire ?</p>
       </div>
-      {alert && (
-        <section aria-label="Alerte du jour" className="flex items-center gap-3.5 rounded-[20px] bg-panel p-3.5 shadow-soft">
-          <div className="flex h-[92px] w-[92px] shrink-0 items-center justify-center rounded-[18px] bg-bubble">
-            <Orb size={64} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="text-[12px] font-semibold text-accent">
-              {alert.count} article{alert.count > 1 ? "s" : ""} à surveiller
-            </div>
-            <div className="text-[15px] font-semibold leading-snug">{alert.headline}</div>
-            <button
-              type="button"
-              onClick={() => onAsk(alert.message)}
-              className="min-h-[36px] self-start rounded-full border border-accent/40 px-3 text-[12px] font-semibold text-accent"
-            >
-              Voir le stock
-            </button>
-          </div>
-        </section>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        {profile.shortcuts.map((s, i) => {
-          const last = i === profile.shortcuts.length - 1;
-          return (
-            <button
-              key={s.label}
-              type="button"
-              onClick={() => onShortcut(s)}
-              className={`flex min-h-[96px] flex-col items-start gap-[18px] rounded-[18px] p-3.5 text-left shadow-soft ${
-                last ? "bg-accent-btn text-white" : "bg-panel"
-              }`}
-            >
-              <span
-                className={`flex h-8 w-8 items-center justify-center rounded-[10px] ${last ? "bg-white/20" : ACCENT[s.accent]?.tile || "bg-accent/15"}`}
-              >
-                <ShortcutIcon name={s.icon} size={18} className={last ? "text-white" : ACCENT[s.accent]?.ink} />
-              </span>
-              <span className="text-[14px] font-semibold">{s.label}</span>
-            </button>
-          );
-        })}
-      </div>
-      <h2 className="text-[17px] font-semibold">Historique</h2>
-      <div className="flex flex-col">
-        {recents.slice(0, 5).map((r) => (
-          <button key={r.id} type="button" onClick={() => onOpen(r.id)} className="flex min-h-[48px] flex-col justify-center border-b border-line py-2 text-left">
-            <span className="truncate text-[14px] font-semibold">{r.title}</span>
-            <span className="text-[12px] text-muted">
-              {new Date(r.updated).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
+      <div className={`mt-6 flex w-full flex-col ${mobile ? "max-w-[420px]" : ""}`}>
+        {home?.alert && (
+          <button
+            type="button"
+            onClick={() => onAction({ label: "Voir", message: home.alert!.message })}
+            className="flex min-h-[40px] items-center gap-2.5 border-b border-line-soft py-2 text-left hover:text-ink"
+          >
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn-bar" aria-hidden />
+            <span className="flex-1 truncate text-ink-2">{home.alert.headline}</span>
+            <span className="num shrink-0 text-[12px] text-muted">
+              {home.alert.count} à surveiller
             </span>
           </button>
+        )}
+        {profile.starters.map((a) => (
+          <button
+            key={a.label}
+            type="button"
+            onClick={() => onAction(a)}
+            className="group flex min-h-[40px] items-center gap-2.5 border-b border-line-soft py-2 text-left text-ink-2 hover:text-ink"
+          >
+            <ArrowRight size={13} className="shrink-0 text-faint group-hover:text-ink-3" aria-hidden />
+            <span className="flex-1 truncate">{a.label}</span>
+          </button>
         ))}
-        {recents.length === 0 && <p className="text-[13px] text-muted">Vos conversations apparaîtront ici.</p>}
       </div>
-      <div className="mt-auto pt-2">{composer}</div>
-    </main>
+      {mobile && recents.length > 0 && (
+        <div className="mt-6 w-full max-w-[420px]">
+          <div className="pb-1 text-[11px] text-faint">Récents</div>
+          {recents.slice(0, 4).map((r) => (
+            <button key={r.id} type="button" onClick={() => onOpen(r.id)} className="block h-9 w-full truncate text-left text-[13px] text-ink-3">
+              {r.title}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

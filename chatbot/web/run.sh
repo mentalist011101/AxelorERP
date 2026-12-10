@@ -15,7 +15,6 @@ done
 [ -f "$ROOT/chatbot/.env" ] || { echo "chatbot/.env manquant (voir chatbot/.env.example)"; exit 1; }
 
 if [ -n "$BUILD" ]; then
-  sh "$WEB/app/scripts/fetch-fonts.sh" || echo "Polices non téléchargées : la police du système sera utilisée."
   if command -v npm >/dev/null 2>&1; then
     (cd "$WEB/app" && npm ci --no-audit --no-fund && npm run build)
   else

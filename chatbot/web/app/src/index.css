@@ -1,14 +1,22 @@
+/* Geist et Geist Mono (Vercel, licence SIL OFL 1.1 : assets/fonts/OFL-Geist.txt), auto-hébergées, 400 et 500. */
 @font-face {
-  font-family: "General Sans";
-  src: url("/fonts/GeneralSans-Regular.woff2") format("woff2");
+  font-family: "Geist";
+  src: url("./assets/fonts/Geist-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "General Sans";
-  src: url("/fonts/GeneralSans-Semibold.woff2") format("woff2");
-  font-weight: 600;
+  font-family: "Geist";
+  src: url("./assets/fonts/Geist-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./assets/fonts/GeistMono-Regular.woff2") format("woff2");
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
@@ -17,48 +25,76 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Thème sombre (défaut ordinateur) et clair (défaut téléphone) : couleurs de la maquette, contraste AA. */
+/* Jetons de chatbot/docs/DESIGN.md. Sombre par défaut sur ordinateur, clair sur téléphone. */
 :root,
 [data-theme="dark"] {
-  --bg: 22 22 22;
-  --panel: 30 30 30;
-  --field: 35 35 35;
-  --bubble: 42 42 42;
-  --line: 46 46 46;
-  --line-strong: 58 58 58;
-  --ink: 236 236 236;
-  --ink-2: 196 196 196;
-  --muted: 154 154 154;
-  --accent: 124 108 255;
-  --accent-btn: 108 92 231;
-  --done: 63 207 142;
-  --done-bar: 63 207 142;
-  --wait: 245 165 90;
-  --wait-bar: 245 165 90;
-  --danger: 255 123 114;
-  --track: 51 51 51;
+  --bg: #0c0c0e;
+  --side: #0f0f11;
+  --surface: #111114;
+  --raised: #1a1a1e;
+  --field: #131316;
+  --seg: #151518;
+  --seg-on: #222227;
+  --chip: #1c1c21;
+  --avatar: #26262b;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-2: rgba(255, 255, 255, 0.1);
+  --line-soft: rgba(255, 255, 255, 0.05);
+  --line-btn: rgba(255, 255, 255, 0.09);
+  --ink: #ededef;
+  --ink-2: #d4d4d8;
+  --ink-3: #a1a1aa;
+  --muted: #71717a;
+  --faint: #5e5e66;
+  --sep: #3f3f46;
+  --btn: #ededef;
+  --btn-ink: #0c0c0e;
+  --warn: #f5a524;
+  --warn-bar: #f5a524;
+  --warn-line: rgba(245, 165, 36, 0.3);
+  --ok: #34d399;
+  --err: #f87171;
+  --gauge: rgba(255, 255, 255, 0.08);
+  --gauge-on: #a1a1aa;
+  --scroll: rgba(255, 255, 255, 0.1);
+  --scrim: rgba(0, 0, 0, 0.55);
   --shadow: none;
+  --focus: 0 0 0 4px rgba(124, 108, 246, 0.08);
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --bg: 244 244 248;
-  --panel: 255 255 255;
-  --field: 255 255 255;
-  --bubble: 255 255 255;
-  --line: 228 227 236;
-  --line-strong: 214 212 226;
-  --ink: 21 21 26;
-  --ink-2: 63 63 74;
-  --muted: 94 94 107;
-  --accent: 108 92 231;
-  --accent-btn: 108 92 231;
-  --done: 18 128 90;
-  --done-bar: 47 181 122;
-  --wait: 180 82 11;
-  --wait-bar: 240 138 60;
-  --danger: 192 54 44;
-  --track: 238 237 244;
-  --shadow: 0 6px 20px rgba(30, 20, 80, 0.07);
+  --bg: #ffffff;
+  --side: #f8f8f9;
+  --surface: #f4f4f5;
+  --raised: #efeff1;
+  --field: #ffffff;
+  --seg: #efeff1;
+  --seg-on: #ffffff;
+  --chip: #efeff1;
+  --avatar: #e4e4e7;
+  --line: rgba(0, 0, 0, 0.07);
+  --line-2: rgba(0, 0, 0, 0.12);
+  --line-soft: rgba(0, 0, 0, 0.05);
+  --line-btn: rgba(0, 0, 0, 0.1);
+  --ink: #18181b;
+  --ink-2: #3f3f46;
+  --ink-3: #52525b;
+  --muted: #71717a;
+  --faint: #71717a;
+  --sep: #d4d4d8;
+  --btn: #18181b;
+  --btn-ink: #ffffff;
+  --warn: #b45309;
+  --warn-bar: #f59e0b;
+  --warn-line: rgba(180, 83, 9, 0.3);
+  --ok: #059669;
+  --err: #dc2626;
+  --gauge: rgba(0, 0, 0, 0.08);
+  --gauge-on: #a1a1aa;
+  --scroll: rgba(0, 0, 0, 0.14);
+  --scrim: rgba(0, 0, 0, 0.25);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --focus: 0 0 0 4px rgba(124, 108, 246, 0.08);
   color-scheme: light;
 }
 
@@ -69,14 +105,23 @@ body,
 }
 body {
   margin: 0;
-  font-family: "General Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13.5px;
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
+}
+b,
+strong {
+  font-weight: 500;
 }
 button,
 input,
 textarea {
   font: inherit;
   color: inherit;
+  letter-spacing: inherit;
 }
 button {
   cursor: pointer;
@@ -84,10 +129,11 @@ button {
 button:disabled {
   cursor: default;
 }
+/* Focus : bordure forte + halo violet léger (le violet ne sert qu'à l'orbe et au focus) */
 :focus-visible {
-  outline: 2px solid rgb(var(--accent));
-  outline-offset: 2px;
-  border-radius: 8px;
+  outline: 1px solid var(--line-2);
+  outline-offset: 0;
+  box-shadow: var(--focus);
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -104,9 +150,35 @@ button:disabled {
   border: 0;
 }
 
-/* L'orbe : seul dégradé de l'interface. « Réfléchit » = respiration lente et regard qui bouge. */
+/* Ascenseurs : 6 px, piste transparente, curseur visible seulement au survol. Jamais celui du système. */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+:hover::-webkit-scrollbar-thumb {
+  background: var(--scroll);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover {
+    scrollbar-color: var(--scroll) transparent;
+  }
+}
+
+/* L'orbe : seul dégradé, seul élément coloré de l'interface. */
 .orb {
-  background: radial-gradient(circle at 30% 28%, #ffd1e8 0%, #f27bc7 26%, #b65cf0 50%, #6c5ce7 72%, #ff9e57 100%);
+  background: radial-gradient(circle at 32% 30%, #ffc7e3 0%, #d877e8 38%, #7c6cf6 72%, #f59e5b 100%);
   border-radius: 9999px;
   display: flex;
   align-items: center;
@@ -118,35 +190,86 @@ button:disabled {
   border-radius: 50% 50% 40% 40%;
 }
 .orb-thinking {
-  animation: orb-breathe 1.6s ease-in-out infinite;
+  animation: orb-pulse 1.4s ease-out infinite;
 }
-.orb-thinking .orb-eyes {
-  animation: orb-look 2.4s ease-in-out infinite;
-}
-@keyframes orb-breathe {
+@keyframes orb-pulse {
   0%,
   100% {
+    opacity: 1;
     transform: scale(1);
   }
   50% {
-    transform: scale(1.08);
+    opacity: 0.7;
+    transform: scale(0.88);
   }
 }
-@keyframes orb-look {
-  0%,
-  100% {
-    transform: translateX(0);
+/* Reflet sur le texte d'une étape en cours */
+.shimmer {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--ink-2) 50%, var(--muted) 60%, var(--muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
   }
-  30% {
-    transform: translateX(12%);
+  to {
+    background-position: -150% 0;
   }
-  70% {
-    transform: translateX(-12%);
+}
+.rise {
+  animation: rise 140ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.sheet-up {
+  animation: sheet 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.slide-in {
+  animation: slide 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes slide {
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+/* Actions d'un message : visibles au survol (toujours sur téléphone) */
+.msg-actions {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+article:hover .msg-actions,
+.msg-actions:focus-within {
+  opacity: 1;
+}
+@media (hover: none), (max-width: 767px) {
+  .msg-actions {
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orb-thinking,
-  .orb-thinking .orb-eyes {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .shimmer {
+    color: var(--muted);
+    background: none;
   }
 }

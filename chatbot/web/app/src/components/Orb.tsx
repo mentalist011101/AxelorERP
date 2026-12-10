@@ -1,7 +1,9 @@
-/** L'orbe de l'assistant : dégradé rose, violet et orange, deux yeux blancs. `thinking` = l'assistant travaille. */
-export function Orb({ size = 28, thinking = false, label }: { size?: number; thinking?: boolean; label?: string }) {
-  const eyeW = Math.max(3, Math.round(size * 0.11));
-  const eyeH = Math.max(4, Math.round(size * 0.17));
+/** L'orbe de l'assistant, seul élément coloré. Les yeux n'apparaissent qu'à partir de 40 px.
+ *  `thinking` = l'assistant travaille (pulsation douce, coupée si l'utilisateur réduit les animations). */
+export function Orb({ size = 16, thinking = false, label }: { size?: number; thinking?: boolean; label?: string }) {
+  const eyes = size >= 40;
+  const eyeW = Math.max(3, Math.round(size * 0.1));
+  const eyeH = Math.max(4, Math.round(size * 0.16));
   return (
     <div
       className={`orb ${thinking ? "orb-thinking" : ""}`}
@@ -10,10 +12,12 @@ export function Orb({ size = 28, thinking = false, label }: { size?: number; thi
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <div className="orb-eyes flex" style={{ gap: Math.round(size * 0.13) }}>
-        <span className="orb-eye" style={{ width: eyeW, height: eyeH, transform: "rotate(-8deg)" }} />
-        <span className="orb-eye" style={{ width: eyeW, height: eyeH, transform: "rotate(8deg)" }} />
-      </div>
+      {eyes && (
+        <div className="flex" style={{ gap: Math.round(size * 0.13) }}>
+          <span className="orb-eye" style={{ width: eyeW, height: eyeH, transform: "rotate(-8deg)" }} />
+          <span className="orb-eye" style={{ width: eyeW, height: eyeH, transform: "rotate(8deg)" }} />
+        </div>
+      )}
     </div>
   );
 }

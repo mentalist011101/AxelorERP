@@ -1,4 +1,4 @@
-import type { Card, Profile, Recent } from "./types";
+import type { Action, Card, ContextData, Home, Profile, Recent, Step } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public restart = false) {
@@ -28,26 +28,39 @@ export const api = {
   logout: () => json<{ ok: boolean }>("/api/logout", { method: "POST", body: "{}" }),
   recents: () => json<{ items: Recent[] }>("/api/conversations"),
   conversation: (id: string) => json<{ id: string; messages: unknown[] }>(`/api/conversations/${id}`),
-  home: () => json<{ alert: { count: number; headline: string; message: string } | null }>("/api/home"),
+  home: () => json<Home>("/api/home"),
+  context: (kind: string, code: string) =>
+    json<ContextData>(`/api/context?kind=${encodeURIComponent(kind)}&code=${encodeURIComponent(code)}`),
 };
 
 export type ChatEvent =
   | { type: "meta"; conversation_id: string; title: string }
-  | { type: "status"; label: string }
+  | { type: "status"; label: string; tool?: string; kind?: string }
+  | { type: "step"; label: string; tool: string; ms: number; ok: boolean }
   | { type: "card"; card: Card }
   | { type: "text"; delta: string }
   | { type: "text_reset"; text: string }
-  | { type: "suggestions"; items: string[] }
+  | { type: "note"; text: string }
+  | { type: "suggestions"; items: Action[] }
   | { type: "done" }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string; relogin?: boolean };
 
-/** POST /api/chat, puis lecture du flux SSE évènement par évènement. */
-export async function chat(conversationId: string | null, message: string, onEvent: (e: ChatEvent) => void) {
+export type { Step };
+
+/** POST /api/chat, puis lecture du flux SSE évènement par évènement. `signal` arrête la lecture (bouton stop). */
+export async function chat(
+  conversationId: string | null,
+  message: string,
+  context: string,
+  onEvent: (e: ChatEvent) => void,
+  signal?: AbortSignal,
+) {
   const r = await fetch("/api/chat", {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify({ conversation_id: conversationId, message }),
+    body: JSON.stringify({ conversation_id: conversationId, message, context }),
+    signal,
   });
   if (!r.ok || !r.body) {
     const body = await r.json().catch(() => ({}));

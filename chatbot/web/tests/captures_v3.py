@@ -29,11 +29,17 @@ def bottom(ui):
 
 
 def panel(ui, name):
-    """Après la refonte seulement : ouvre le panneau de contexte s'il existe, et le capture."""
+    """Après la refonte seulement : ouvre le panneau de contexte s'il existe (il s'ouvre de lui-même sur grand
+    écran), attend sa fiche et le capture."""
     btn = ui.page.get_by_role("button", name="Afficher le panneau de contexte")
     if btn.count() and btn.first.is_visible():
         btn.first.click()
-        ui.page.wait_for_timeout(600)
+    aside = ui.page.locator('aside[aria-label="Contexte"]')
+    if aside.count():
+        ui.page.wait_for_function(
+            "() => !document.querySelector('aside[aria-label=\"Contexte\"]')?.innerText.includes('Lecture dans Axelor')",
+            timeout=30_000)
+        ui.page.wait_for_timeout(300)
         ui.shot(f"{PREFIX}-{name}")
 
 

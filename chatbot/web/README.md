@@ -27,9 +27,11 @@ Sans node ni python sur la machine, comme dans le Codespace, `run.sh` passe par 
 
 On se connecte avec son compte Axelor (vendeur2, caisse, gerant, admin…) : le chatbot agit avec les droits de ce compte, jamais avec la clé admin.
 
-### Police
+### Design et police
 
-General Sans (Indian Type Foundry, licence ITF Free Font) autorise l'usage commercial et l'auto-hébergement, mais **pas la redistribution, y compris dans un dépôt public**. Les fichiers ne sont donc pas commités : `app/scripts/fetch-fonts.sh` (appelé par `run.sh`) télécharge les graisses 400 et 600 depuis Fontshare dans `app/public/fonts/`, que git ignore. Sans réseau, la police du système prend le relais.
+Les règles sont dans `chatbot/docs/DESIGN.md` (maquette `docs/maquette/MainV3.dc.html`) : thèmes sombre et clair, graisses 400 et 500 seulement, tableaux à fil, violet réservé à l'orbe et au focus, ascenseurs de 6 px.
+- **Police :** Geist et Geist Mono (Vercel, licence SIL OFL 1.1, redistribution permise). Les fichiers `woff2` (400 et 500, mono 400) sont commités dans `app/src/assets/fonts/` avec leur licence `OFL-Geist.txt`. Rien n'est téléchargé au build.
+- **Graisses :** `tailwind.config.js` ne définit que `font-normal` (400) et `font-medium` (500), et `postcss.config.js` ramène à 500 le « bolder » du reset de Tailwind. Vérification : `grep -o "font-weight:[^;}]*" app/dist/assets/*.css | sort -u`.
 
 ## Ce que fait le serveur
 
@@ -44,13 +46,21 @@ General Sans (Indian Type Foundry, licence ITF Free Font) autorise l'usage comme
 - **Conversation :** `POST /api/chat` renvoie un flux SSE :
   - `meta` : numéro et titre de la conversation ;
   - `status` : libellé de l'outil en cours (table dans `server/labels.py`) ;
+  - `step` : le même outil terminé, avec sa durée (`ms`) : c'est la ligne de trace au-dessus de la réponse ;
   - `card` : résultat d'outil mis en carte par le serveur (`server/cards.py`) ;
   - `text` et `text_reset` : la réponse du modèle, en morceaux ;
-  - `suggestions` : 2 ou 3 questions de suite, choisies selon le dernier outil et le rôle, sans appel au modèle ;
+  - `note` : une ligne discrète, par exemple « Commentaire indisponible » quand le modèle est saturé après une carte ;
+  - `suggestions` : 2 ou 3 suites concrètes `{label, message, prefill?}` (« Vendre VEL-001 », « Encaisser FC260004 en espèces »), calculées par règles à partir du résultat du dernier outil et du rôle (`labels.suggestions`), sans appel au modèle et jamais hors des droits du rôle ;
   - `done` ou `error`.
+
+  Le corps de la requête peut porter `context` (`boutique`, `reserve` ou `societe`) : c'est le sélecteur de la zone de saisie. Il est ajouté au message pour le modèle seulement (`[Contexte : Boutique]`).
+- **Commandes `/` et Espace :** `GET /api/me` renvoie, selon le rôle, les commandes de la zone de saisie (`/vente`, `/encaisser`…, table `labels.COMMANDS`), les rubriques de la section « Espace » et les premières suggestions de l'accueil. `GET /api/home` donne les compteurs (articles à surveiller, factures à encaisser) et l'alerte de stock.
+- **Panneau de contexte :** `GET /api/context?kind=article|commande&code=…` (`server/context.py`). La fiche est lue avec **les mêmes outils que la conversation, filtrés par rôle** (`registry.call` + `pour_role`) : `stock_article`, `rechercher_article`, `meilleures_ventes`, `mouvements_stock` pour un article ; `detail_commande` et le suivi de vente pour une commande. Aucun de ces outils ne renvoie de coût, de PMP ni de marge. Le lien « Ouvrir dans Axelor » n'apparaît que si `AXELOR_PUBLIC_URL` est défini dans `.env` (adresse d'Axelor vue du navigateur).
 - **Confirmation :** une `ConfirmationGuard` par conversation. « Confirmer » envoie `Oui, je confirme.`, « Annuler » envoie `Non, annule.`. Un aperçu n'est exécuté qu'une fois : un second « oui » renvoie un nouvel aperçu. Une conversation n'accepte qu'une réponse à la fois (HTTP 409 sinon).
 - **Historique :** les conversations sont en mémoire du serveur. La liste des « Récents » (titre, date, utilisateur) est dans `web/data/recents.sqlite3`, ignoré par git. Après un redémarrage, les titres restent, mais pas le contenu.
 - **Modèle :** le fournisseur vient de `.env` (`LLM_PROVIDER`), comme pour `agent_cli.py` : Groq pour développer, Anthropic le jour de la démo. Un fournisseur de secours est possible (`LLM_FALLBACK_PROVIDER`, par exemple `gemini` avec `GEMINI_API_KEY`) : si le principal refuse (quota HTTP 429, surcharge 5xx, réseau), la requête part aussitôt chez le secours, et le fournisseur qui a refusé est mis de côté une minute. Si les deux refusent, le serveur attend et réessaie, et l'interface affiche l'attente. Le journal note chaque refus (chiffres du quota seulement) et chaque réponse du secours.
+
+  **Démo :** `LLM_PROVIDER=anthropic` et `LLM_API_KEY=<clé Anthropic>` (point d'accès compatible OpenAI d'Anthropic, modèle par défaut `claude-sonnet-5-5`, `LLM_MODEL` pour en changer), avec `LLM_FALLBACK_PROVIDER=gemini` et `GEMINI_API_KEY` en secours. Gemini 2.5 exige une `thought_signature` sur chaque appel d'outil rejoué : le serveur garde la sienne et, pour un appel fait par un autre fournisseur avant la bascule, envoie la valeur neutre documentée par Google (`skip_thought_signature_validator`).
 
 ### Les cartes
 

@@ -121,13 +121,12 @@ class UI:
         return self.page.locator("article").last
 
     def open_recent(self, title_part):
-        """Rouvre une conversation depuis Récents (ordinateur) ou Historique (téléphone)."""
+        """Rouvre une conversation depuis l'historique (barre latérale, ou tiroir / accueil sur téléphone)."""
         p = self.page
-        if self.mobile:
-            back = p.get_by_role("button", name="Retour à l'accueil")
-            if back.count():
-                back.click()
-        p.get_by_role("button", name=re.compile(re.escape(title_part[:30]))).first.click()
+        target = p.get_by_role("button", name=re.compile(re.escape(title_part[:30]))).first
+        if self.mobile and not (target.count() and target.is_visible()):
+            p.get_by_role("button", name="Ouvrir le menu").click()  # téléphone : historique dans le tiroir
+        target.click()
         p.wait_for_selector("article", timeout=20_000)
         p.wait_for_timeout(400)
 

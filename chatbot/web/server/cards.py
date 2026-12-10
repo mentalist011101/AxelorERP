@@ -156,7 +156,8 @@ def _stock(res, s, conv):
     rows = []
     for loc, v in sorted(per.items()):
         q = float(v.get("actuel") or 0)
-        rows.append({"location": loc, "qty": v.get("actuel"), "ratio": max(0.0, min(1.0, q / top)),
+        rows.append({"location": loc, "qty": v.get("actuel"), "future": v.get("previsionnel"),
+                     "ratio": max(0.0, min(1.0, q / top)),
                      "alert": "rupture" if q <= 0 else ("stock faible" if q <= LOW_STOCK else None)})
     return [{"id": _id(), "type": "stock", "title": res.get("article"), "total": res.get("total"),
              "unit": res.get("unite"), "rows": rows, "alert": res.get("alerte"), "ref": _art(res.get("article"))}]

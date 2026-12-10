@@ -2,7 +2,8 @@
 
 - Connexion avec le compte Axelor de l'utilisateur : la UserSession reste ici, liée à un cookie HttpOnly,
   SameSite=Strict. Le mot de passe n'est ni stocké, ni renvoyé, ni journalisé.
-- Conversation : POST /api/chat → flux SSE (status, card, text, suggestions, done, error).
+- Conversation : POST /api/chat → flux SSE (status, step, card, text, note, suggestions, done, error).
+- Panneau de contexte : GET /api/context (article ou commande), mêmes outils que le chat, filtrés par rôle.
 - Même origine seulement (pas de CORS), 30 messages par minute et par session, 2 000 caractères au plus.
 
 Lancer : voir chatbot/web/README.md (port 8090, privé)."""
@@ -31,12 +32,13 @@ from starlette.concurrency import run_in_threadpool  # noqa: E402
 
 from dlec_tools import agent  # noqa: E402
 from dlec_tools.ecriture import _company  # noqa: E402
-from dlec_tools.lecture import articles_en_rupture  # noqa: E402
+from dlec_tools.lecture import articles_en_rupture, factures_impayees  # noqa: E402
 from dlec_tools.session import AxelorError, BadMfaCode, MfaRequired, UserSession  # noqa: E402
 
+from . import context as ctx  # noqa: E402
 from . import store  # noqa: E402
 from .chat import Conversation, run_turn  # noqa: E402
-from .labels import ROLE_LABEL, SHORTCUTS  # noqa: E402
+from .labels import DEFAULT_SUGGEST, ROLE_LABEL, SPACE, SPACES, STOCK_ROLES, commands  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("dlec.web")
@@ -94,7 +96,11 @@ def _profile(ws):
     s = ws.axelor
     return {"user": {"name": s.user.get("name"), "login": ws.username, "role": s.role,
                      "role_label": ROLE_LABEL.get(s.role, s.role), "company": ws.company},
-            "shortcuts": [{"label": a, "icon": b, "message": c, "accent": d} for a, b, c, d in SHORTCUTS.get(s.role, [])]}
+            "spaces": [{"key": k, "counter": SPACE[k][0], "label": SPACE[k][1], "icon": SPACE[k][2],
+                        "message": SPACE[k][3]} for k in SPACES.get(s.role, [])],
+            "commands": commands(s.role),
+            "starters": DEFAULT_SUGGEST.get(s.role, []),
+            "axelor_url": os.environ.get("AXELOR_PUBLIC_URL") or None}
 
 
 def _deny(status, detail):
@@ -254,23 +260,47 @@ async def conversation(conv_id: str, request: Request):
 
 @app.get("/api/home")
 async def home(request: Request):
-    """Alerte de l'accueil : articles en rupture ou en stock faible (lecture directe, sans le modèle)."""
+    """Alerte de l'accueil et compteurs de l'Espace (articles à surveiller, factures à encaisser) :
+    lecture directe, sans le modèle, seulement pour les rôles concernés."""
     ws = _session(request)
     if not ws:
         return _deny(401, "Non connecté.")
-    if ws.axelor.role == "admin":
-        return {"alert": None}
+    keys = {SPACE[k][0] for k in SPACES.get(ws.axelor.role, [])}
+    out = {"alert": None, "counters": {}}
+    if "factures" in keys:
+        try:
+            out["counters"]["factures"] = (await run_in_threadpool(factures_impayees, ws.axelor)).get("nombre", 0)
+        except AxelorError:
+            pass
+    if "stock" not in keys or ws.axelor.role not in STOCK_ROLES:
+        return out
     try:
         res = await run_in_threadpool(articles_en_rupture, ws.axelor)
     except AxelorError:
-        return {"alert": None}
+        return out
     items = res.get("ruptures", []) + res.get("stock_faible", [])
-    if not items:
-        return {"alert": None}
-    first = items[0]
-    what = "en rupture" if first in res.get("ruptures", []) else "presque épuisé"
-    return {"alert": {"count": len(items), "headline": f"{first['nom']} : {what}",
-                      "message": "Quels articles sont en rupture ou en stock faible ?"}}
+    out["counters"]["stock"] = len(items)
+    if items:
+        first = items[0]
+        what = "en rupture" if first in res.get("ruptures", []) else "presque épuisé"
+        out["alert"] = {"count": len(items), "headline": f"{first['nom']} : {what}",
+                        "message": "Quels articles sont en rupture ou en stock faible ?"}
+    return out
+
+
+@app.get("/api/context")
+async def context(kind: str, code: str, request: Request):
+    """Fiche du panneau de contexte : article (code) ou commande (DV…)."""
+    ws = _session(request)
+    if not ws:
+        return _deny(401, "Non connecté.")
+    if kind not in ("article", "commande") or not code or len(code) > 40:
+        return _deny(400, "Requête invalide.")
+    try:
+        data = await run_in_threadpool(ctx.build, ws.axelor, kind, code)
+    except AxelorError:
+        return _deny(502, "Axelor ne répond pas. Réessayez dans un instant.")
+    return data or _deny(404, "Introuvable dans Axelor.")
 
 
 def _sse(kind, data):
@@ -286,6 +316,7 @@ async def chat(request: Request):
         body = await request.json()
         message = str(body.get("message", "")).strip()
         conv_id = body.get("conversation_id")
+        where = str(body.get("context") or "")[:20]
     except (ValueError, AttributeError):
         return _deny(400, "Requête invalide.")
     if not message:
@@ -317,7 +348,7 @@ async def chat(request: Request):
         try:
             yield _sse("meta", {"conversation_id": conv.id, "title": store.title_of(conv.transcript[0]["text"])
                                 if conv.transcript else store.title_of(message)})
-            for kind, data in run_turn(conv, ws.axelor, llms, message):
+            for kind, data in run_turn(conv, ws.axelor, llms, message, where):
                 if kind == "error" and data.get("relogin"):  # 2FA : la session Axelor ne peut pas être rouverte seule
                     with _lock:
                         _sessions.pop(request.cookies.get(COOKIE), None)
