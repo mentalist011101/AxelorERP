@@ -8,6 +8,9 @@
   4. lance l'action Axelor « action-method-account-config-install-chart » ;
   5. compte les comptes, taxes et journaux créés.
   Si la société a déjà des comptes, l'étape est sautée (Axelor refuserait un second import).
+  6. crée les exercices comptables de config → accounting.fiscal_years et leurs périodes, comme le
+     bouton « Générer les périodes » (action-year-method-generate-periods) : sans période ouverte,
+     aucune facture ne se comptabilise (« No period found … for the company »).
 
 Étape « families » :
   crée les familles comptables (Marchandises 701/601, Services 706/605, TVA 19,25 %),
@@ -37,6 +40,8 @@ M = {
     "family": "com.axelor.apps.base.db.ProductFamily",
     "acc_mgmt": "com.axelor.apps.account.db.AccountManagement",
     "product": "com.axelor.apps.base.db.Product",
+    "year": "com.axelor.apps.base.db.Year",
+    "period": "com.axelor.apps.base.db.Period",
 }
 INSTALL_ACTION = "action-method-account-config-install-chart"
 TYPE_PRODUCT = 1  # AccountManagement.typeSelect : 1 article, 2 taxe, 3 paiement
@@ -173,6 +178,47 @@ def find_tax(ax, code):
     return ref(row) if row else {"id": None, "_dry_run": code}
 
 
+def fiscal_years(ax, cfg, company):
+    """Exercice comptable (Year, typeSelect 1) et ses périodes, pour la société."""
+    for fy in cfg["accounting"].get("fiscal_years", []):
+        rows, _ = by_company(ax, M["year"], company["id"],
+                             [{"fieldName": "code", "operator": "=", "value": fy["code"]},
+                              {"fieldName": "typeSelect", "operator": "=", "value": 1}],
+                             fields=["id", "version", "name", "code", "fromDate", "toDate", "periodDurationSelect"])
+        label = f"{fy['name']} ({fy['from_date']} → {fy['to_date']})"
+        year = rows[0] if rows else None
+        if not year:
+            year = ax.create(M["year"], {
+                "name": fy["name"], "code": fy["code"], "company": ref(company), "typeSelect": 1,
+                "fromDate": fy["from_date"], "toDate": fy["to_date"],
+                "reportedBalanceDate": fy["reported_balance_date"], "periodDurationSelect": fy["period_duration"]})
+            ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉ", M["year"], f"{label} · {company['name']}"))
+        nb = 0 if ax.dry_run and not rows else (ax.search(
+            M["period"], [{"fieldName": "year.id", "operator": "=", "value": year["id"]}], limit=1)[1] or 0)
+        if nb:
+            ax.log.append((f"INCHANGÉ ({nb} périodes)", M["year"], f"{label} · {company['name']}"))
+            continue
+        if ax.dry_run:
+            ax.log.append(("A GÉNÉRER (dry-run) : périodes " + fy["period_duration"], M["period"], label))
+            continue
+        ctx = {"id": year["id"], "version": year.get("version"), "fromDate": fy["from_date"], "toDate": fy["to_date"],
+               "periodDurationSelect": fy["period_duration"], "company": ref(company), "typeSelect": 1,
+               "name": fy["name"], "code": fy["code"]}
+        res = ax.action("action-year-method-generate-periods", M["year"], ctx)
+        periods = next((((r or {}).get("values") or {}).get("periodList") for r in res
+                        if ((r or {}).get("values") or {}).get("periodList")), None)
+        if not periods:
+            raise AxelorError(f"Aucune période générée pour {label} : {json.dumps(res, ensure_ascii=False)[:500]}")
+        keep = ("name", "code", "fromDate", "toDate", "statusSelect", "allowExpenseCreation")
+        periods = [{k: v for k, v in pr.items() if k in keep} for pr in periods]
+        cur = ax.search(M["year"], [{"fieldName": "id", "operator": "=", "value": year["id"]}], fields=["id", "version"])[0][0]
+        ax.update(M["year"], cur["id"], cur["version"], {"periodList": periods})
+        nb = ax.search(M["period"], [{"fieldName": "year.id", "operator": "=", "value": year["id"]}], limit=1)[1] or 0
+        if nb != len(periods):
+            raise AxelorError(f"{label} : {nb} périodes enregistrées sur {len(periods)}")
+        ax.log.append((f"GÉNÉRÉES ({nb} périodes)", M["period"], f"{label} · {company['name']}"))
+
+
 def families(ax, cfg, company):
     cid, acc = company["id"], cfg["accounting"]
     fam_by_code = {}
@@ -269,6 +315,7 @@ def main():
                 if not (ax.dry_run and counts(ax, company["id"])["account"] == 0):
                     payment_accounts(ax, cfg, company)  # contrôle bloquant
                 invoice_note_types(ax, cfg)
+                fiscal_years(ax, cfg, company)
             if "families" in only:
                 families(ax, cfg, company)
     except AxelorError as e:

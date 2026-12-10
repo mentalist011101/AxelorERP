@@ -1461,6 +1461,17 @@
   },
   "accounting": {
     "_note": "Utilisé par 06_accounting.py. Plan, taxes, journaux et configuration viennent du ZIP ; les familles sont créées ensuite.",
+    "fiscal_years": [
+      {
+        "_note": "Repris de la base de mise au point (saisi à la main le 30/11) : exercice civil, périodes mensuelles. Sans période ouverte, aucune facture ne se comptabilise.",
+        "name": "AF 2026",
+        "code": "AF2026",
+        "from_date": "2026-01-01",
+        "to_date": "2026-12-31",
+        "reported_balance_date": "2027-01-01",
+        "period_duration": "month"
+      }
+    ],
     "template": {
       "code": "SYSCOHADA_DLEC",
       "name": "SYSCOHADA révisé (DLEC)",
