@@ -127,6 +127,15 @@ def setup(ax, cfg, only):
         ax.log.append(("EXISTE", M["company"], cfg["company"]))
     if not company:
         raise AxelorError(f"Société « {cfg['company']} » introuvable (ajouter --only company,... pour la créer).")
+    if "company" in only:
+        # Sans configuration comptable, Axelor refuse de créer le moindre partenaire rattaché à la société
+        # (« Veuillez configurer les informations comptables pour la société … ») : on la crée vide,
+        # l'étape « plan » la remplit ensuite (comptes, journaux, taxes).
+        acc, _ = ax.search(M["account_config"], [{"fieldName": "company.id", "operator": "=", "value": company["id"]}],
+                           limit=1)
+        if not acc:
+            ax.create(M["account_config"], {"company": ref(company)})
+            ax.log.append(("A CRÉER (dry-run)" if ax.dry_run else "CRÉÉE", M["account_config"], cfg["company"]))
     if "company" in only and cfg.get("company_partner"):
         # Fiche partenaire de la société elle-même (en-têtes, régime de TVA) : absente sur une base neuve.
         cur = ax.find_one(M["currency"], "code", cfg["currency_code"], fields=["id", "code"])
