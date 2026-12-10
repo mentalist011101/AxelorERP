@@ -15,12 +15,20 @@ Site statique qui présente le catalogue de DLEC (tiré de l'ERP Axelor) et fait
 | `app/` | Le site (créé par l'agent) |
 | `docs/` | Inspiration, critiques, validation, crédits des images (créés par les agents) |
 
-Les quatre sous-agents sont dans `/.claude/agents/site-*.md`. Déploiement : Vercel (import Git, voir plus bas), GitHub Pages via `/.github/workflows/site-web-pages.yml` (https://mentalist011101.github.io/AxelorERP/), ou Render via `/render.yaml`.
+Les quatre sous-agents sont dans `/.claude/agents/site-*.md`. Déploiement : Vercel, en ligne sur https://dlec-site-vitrine.vercel.app (import Git, voir plus bas), GitHub Pages via `/.github/workflows/site-web-pages.yml` (https://mentalist011101.github.io/AxelorERP/), ou Render via `/render.yaml`.
 
 ## Déployer sur Vercel
 
+**Site en ligne : https://dlec-site-vitrine.vercel.app**
+
+Ce projet Vercel est importé depuis le fork `serenanicole/AxelorERP`, branche `site-web`, avec
+le Root Directory `site_web/app`. Vercel ne suit que le fork : pour redéployer après un push sur
+`mentalist011101/AxelorERP`, ouvrir le fork sur GitHub, branche `site-web`, puis cliquer sur
+**Sync fork → Update branch**. Vercel redéploie alors automatiquement.
+
 Le déploiement se fait depuis le navigateur, sans la CLI Vercel. La configuration est dans
-`app/vercel.json` (site statique Vite, sortie `dist`, adresses sans `.html`).
+`app/vercel.json` (site statique Vite, sortie `dist`, adresses sans `.html`). Pour refaire
+l'import (depuis le fork ou depuis le dépôt principal) :
 
 1. Sur vercel.com : **Add New… → Project**, puis **Import** du dépôt GitHub `AxelorERP`
    (autoriser l'application Vercel sur ce dépôt si elle le demande).
@@ -40,7 +48,7 @@ Le déploiement se fait depuis le navigateur, sans la CLI Vercel. La configurati
 
 Routage : Vercel sert d'abord les fichiers du build ; `cleanUrls` fait répondre `/catalogue` et
 `/article/VEL-001` par `catalogue.html` et `article/VEL-001.html` (titre et aperçu propres à
-chaque page) ; toute autre adresse est réécrite vers `/index.html`, qui affiche la page
+chaque page) ; toute autre adresse répond avec le code 404 et affiche la page
 « Page introuvable » du site.
 
 ## Démarrer (binôme)
