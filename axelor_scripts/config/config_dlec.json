@@ -1,4 +1,9 @@
 {
+  "applications": {
+    "_note": "Applications installées par 00_install_apps.py (dépendances comprises : base, account, invoice, crm, sale, purchase, stock). Langue des données d'initialisation : en, comme la base sur laquelle les scripts ont été mis au point.",
+    "language": "en",
+    "install": ["supplychain"]
+  },
   "company": "DLEC TEST",
   "company_code": "DLEC",
   "company_partner": "DLEC COMPANY SARL",

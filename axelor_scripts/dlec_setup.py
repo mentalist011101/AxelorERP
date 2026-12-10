@@ -34,6 +34,9 @@ def steps(profil="dlec"):
     data/reference_<profil>.json et data/stock_initial_<profil>.json."""
     cfg = ["--config", f"config/config_{profil}.json"]
     return [
+        # base neuve : rien ne marche sans les applications (Ventes, Achats, Stock, Comptabilité…)
+        ("applications", "Applications Axelor (Ventes, Achats, Stock, Supply chain, Facturation, Comptabilité)",
+         ["00_install_apps.py", *cfg]),
         ("societe", "Société, modes de paiement, groupes, droits, menus, utilisateurs", ["04_setup_company.py", *cfg]),
         # le plan comptable avant les partenaires : sur une société neuve, Axelor refuse de créer un
         # client tant que la configuration comptable n'a pas de compte client (411)
