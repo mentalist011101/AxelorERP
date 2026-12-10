@@ -1517,6 +1517,11 @@
   },
   "app_configs": {
     "_note": "Réglages globaux des applications (Application Config). Vente au comptoir : BL créé à la confirmation, facture depuis la commande ; même logique côté achats.",
+    "com.axelor.studio.db.AppBase": {
+      "_note": "Prix moyen pondéré et coût propres à chaque société (ProductCompany) : sans ce réglage, le stock d'une société change le coût des articles de toutes les autres.",
+      "enableMultiCompany": true,
+      "companySpecificProductFieldsSet": {"product_fields": ["avgPrice", "costPrice"]}
+    },
     "com.axelor.studio.db.AppSupplychain": {
       "custStockMoveMgtOnSO": true,
       "customerStockMoveGenerationAuto": true,

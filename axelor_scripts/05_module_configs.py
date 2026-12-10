@@ -76,6 +76,99 @@ def resolve(ax, value, company, locations):
     return value
 
 
+PRODUCT = "com.axelor.apps.base.db.Product"
+PRODUCT_COMPANY = "com.axelor.apps.base.db.ProductCompany"
+APP_BASE = "com.axelor.studio.db.AppBase"
+
+
+def resolve_app_value(ax, value):
+    """{"product_fields": ["avgPrice", ...]} → références vers les MetaField de Product (champs
+    « propres à la société » de l'application Base). Les autres valeurs passent telles quelles."""
+    if not (isinstance(value, dict) and "product_fields" in value):
+        return value
+    names = value["product_fields"]
+    rows, _ = ax.search("com.axelor.meta.db.MetaField", [
+        {"fieldName": "metaModel.fullName", "operator": "=", "value": PRODUCT},
+        {"fieldName": "name", "operator": "in", "value": names}], fields=["id", "name"], limit=50)
+    missing = set(names) - {r["name"] for r in rows}
+    if missing:
+        raise AxelorError(f"Champs d'article inconnus : {sorted(missing)}")
+    return [ref(r) for r in rows]
+
+
+def product_companies(ax, cfg, company):
+    """Avec des champs d'article propres à la société (AppBase), Axelor ne calcule le prix moyen
+    pondéré par société que pour les articles qui ont une ligne ProductCompany pour cette société
+    (WeightedAveragePriceServiceImpl) ; sinon il écrit sur la fiche article, commune à toutes.
+    Ces lignes sont créées par Axelor quand l'article est enregistré (ProductStockRepositorySave),
+    pour chaque société qui a une configuration de stock avec un emplacement de réception :
+    comme ImportStockConfig d'AOS, on réenregistre les articles qui n'en ont pas.
+    La ligne reprend le coût de la fiche article ; son prix moyen est recalculé sur le stock de la
+    société. L'aperçu montre ces valeurs, et signale toute ligne créée pour une autre société."""
+    wanted = (cfg.get("app_configs", {}).get(APP_BASE) or {}).get("companySpecificProductFieldsSet")
+    app = ax.search(APP_BASE, fields=["companySpecificProductFieldsSet", "enableMultiCompany"], limit=1)[0][0]
+    active = (app.get("companySpecificProductFieldsSet") or []) if not ax.dry_run or wanted is None \
+        else wanted.get("product_fields", [])
+    if not active or not app.get("enableMultiCompany"):
+        return
+    cid = company["id"]
+    eligible = {}
+    for sc in ax.search(M["stock"], fields=["company", "receiptDefaultStockLocation"], limit=100)[0]:
+        if sc.get("company") and sc.get("receiptDefaultStockLocation"):
+            eligible[sc["company"]["id"]] = sc["company"].get("name")
+    if cid not in eligible and cfg["module_configs"].get("stock", {}).get("receiptDefaultStockLocation"):
+        eligible[cid] = company["name"]  # configuration de stock créée plus haut (dry-run)
+    if not eligible:
+        return
+    pcs = [pc for pc in ax.search(PRODUCT_COMPANY, fields=["product", "company"], limit=5000)[0]
+           if pc.get("product") and pc.get("company")]
+    existing = {(pc["product"]["id"], pc["company"]["id"]) for pc in pcs}
+    pc_ids = {pc["id"] for pc in pcs}
+    # ProductCompany hérite de Product : une recherche sur Product renvoie aussi ces lignes
+    products = [p for p in ax.search(PRODUCT, fields=["id", "version", "code", "avgPrice", "costPrice"], limit=5000)[0]
+                if p["id"] not in pc_ids]
+    lines = ax.search("com.axelor.apps.stock.db.StockLocationLine",
+                      [{"fieldName": "stockLocation.typeSelect", "operator": "!=", "value": LOCATION_VIRTUAL},
+                       {"fieldName": "product", "operator": "notNull"}],
+                      fields=["product", "currentQty", "avgPrice", "stockLocation.company.id"], limit=10000)[0]
+
+    def avg(pid, comp):
+        """Même calcul qu'Axelor (computeAvgPriceForCompany) : moyenne pondérée par les quantités."""
+        qty = val = 0.0
+        for ln in lines:
+            if ln["product"]["id"] == pid and ln.get("stockLocation.company.id") == comp:
+                q = float(ln.get("currentQty") or 0)
+                qty += q
+                val += q * float(ln.get("avgPrice") or 0)
+        return round(val / qty, 2) if qty else 0.0
+
+    done = 0
+    for p in products:
+        missing = [c for c in eligible if (p["id"], c) not in existing]
+        if not missing:
+            done += 1
+            continue
+        for c in missing:
+            pmp, before = avg(p["id"], c), float(p.get("avgPrice") or 0)
+            label = "A CRÉER (dry-run)" if ax.dry_run else "CRÉÉE"
+            if c != cid:
+                label = f"ATTENTION autre société — {label}"
+                if pmp != before:
+                    label += f" — PMP {before:.2f} → {pmp:.2f}"
+            ax.log.append((label, PRODUCT_COMPANY,
+                           f"{p['code']} · {eligible[c]} · PMP {pmp:.2f} · coût {float(p.get("costPrice") or 0):.2f}"))
+        ax.update(PRODUCT, p["id"], p["version"], {})  # l'enregistrement crée les lignes manquantes
+    if done:
+        ax.log.append(("INCHANGÉES", PRODUCT_COMPANY, f"{done} article(s) déjà par société"))
+    if not ax.dry_run:
+        have = {pc["product"]["id"] for pc in ax.search(
+            PRODUCT_COMPANY, [{"fieldName": "company.id", "operator": "=", "value": cid}],
+            fields=["product"], limit=5000)[0] if pc.get("product")}
+        lost = [p["code"] for p in products if p["id"] not in have]
+        if lost:
+            raise AxelorError(f"Lignes par société non créées pour {company['name']} : {lost[:10]}")
+
+
 def discover(ax, cfg, out):
     company = ax.find_one(M["company"], "name", cfg["company"], fields=["id", "name"])
     out += [f"Société : {company}", ""]
@@ -148,10 +241,12 @@ def setup(ax, cfg):
     for model, wanted in cfg.get("app_configs", {}).items():
         if model.startswith("_"):
             continue
+        wanted = {f: v for f, v in wanted.items() if not f.startswith("_")}
         meta = meta_fields(ax, model)
         unknown = [f for f in wanted if f not in meta]
         if unknown:
             raise AxelorError(f"{model} : champs inconnus {unknown}")
+        wanted = {f: resolve_app_value(ax, v) for f, v in wanted.items()}
         rows, _ = ax.search(model, fields=["id", "version", *wanted], limit=2)
         if len(rows) != 1:
             raise AxelorError(f"{model} : {len(rows)} fiche(s) au lieu d'une (application installée ?)")
@@ -163,6 +258,9 @@ def setup(ax, cfg):
         ax.update(model, rows[0]["id"], rows[0]["version"], diff)
         label = "A METTRE À JOUR (dry-run)" if ax.dry_run else "MISE À JOUR"
         ax.log.append((f"{label} [{', '.join(diff)}]", model, name))
+
+    # 4 bis. Lignes par société des articles (prix moyen et coût propres à chaque société)
+    product_companies(ax, cfg, company)
 
     # 5. Comptabilité : vérification seulement
     acc = company_config(ax, M["account"], cid)
