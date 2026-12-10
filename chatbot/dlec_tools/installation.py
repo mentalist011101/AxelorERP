@@ -178,6 +178,14 @@ def simuler_installation(s: UserSession, profil: str = "dlec"):
                         "qu'une fois la précédente appliquée."}
 
 
+def _lines(text, limit=120):
+    """Lignes d'une simulation qui annoncent une écriture (avec la fiche visée), pour les montrer avant
+    confirmation : c'est là qu'on vérifie qu'aucune fiche d'une autre société n'est touchée."""
+    keep = [l[2:] for l in text.splitlines()
+            if l.startswith("- ") and ("dry-run" in l.lower() or "ATTENTION" in l or "ARRÊT" in l)]
+    return keep[:limit] + ([f"… et {len(keep) - limit} autre(s)"] if len(keep) > limit else [])
+
+
 def _recent_backup():
     if not os.path.isdir(BACKUPS):
         return None
@@ -204,13 +212,29 @@ def appliquer_etape(s: UserSession, profil: str, etape: str, confirmer: bool = F
     todo = {a: n for a, n in actions.items() if "dry-run" in a.lower()}
     if not todo:
         return {"fait": True, "etape": etape, "etat": "déjà en place"}
+    # Société absente : la simulation s'arrête à sa création et ne montre pas le reste de l'étape
+    # (groupes, droits, menus, utilisateurs). On crée alors la société SEULE, puis on resimule :
+    # le reste demande une seconde confirmation, sur la liste complète.
+    company_first = any("ARRÊT DU DRY-RUN" in a for a in actions)
     if not confirmer:
-        return _preview(f"Appliquer l'étape « {etape} » ({step[1]}) pour le profil {p}",
-                        [f"{n} × {a}" for a, n in todo.items()])
+        return _preview(f"Appliquer l'étape « {etape} » ({step[1]}) pour le profil {p}"
+                        + (" — 1re partie : création de la société seule" if company_first else ""),
+                        _lines(text))
     backup = _recent_backup()
     if not backup:
         raise AxelorError("Aucune sauvegarde de moins d'une heure : lance d'abord « bash scripts/backup.sh » "
                           "dans le terminal, puis redemande.")
+    if company_first:
+        actions, error, text, report = setup.run([*step[2], "--only", "company"], apply=True)
+        if error:
+            raise AxelorError(f"Échec de la création de la société : {text.split('## ERREUR', 1)[-1].strip()[:400]}")
+        _, error, text, _ = setup.run(step[2], apply=False)
+        if error:
+            raise AxelorError(f"Société créée, mais la simulation de la suite échoue : "
+                              f"{text.split('## ERREUR', 1)[-1].strip()[:400]}")
+        out = _preview(f"Société créée. 2e partie de l'étape « {etape} » pour le profil {p}", _lines(text))
+        out["fait_jusqu_ici"] = dict(actions)
+        return out
     actions, error, text, report = setup.run(step[2], apply=True)
     if error:
         raise AxelorError(f"Échec de l'étape « {etape} » : {text.split('## ERREUR', 1)[-1].strip()[:400]}")
