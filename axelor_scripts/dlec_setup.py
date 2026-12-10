@@ -205,8 +205,8 @@ def main():
                 print(f"\n{C['r']}Arrêt à l'étape « {step[0]} ».{C['0']} Corriger puis relancer : "
                       "les étapes déjà faites seront reconnues.")
                 sys.exit(1)
-        print(f"\n{C['g']}{C['b']}Tout est en place.{C['0']} Reste à valider les inventaires dans l'interface "
-              "(Stock → Inventaires : Planifier → Démarrer → Terminer → Valider).")
+        print(f"\n{C['g']}{C['b']}Tout est en place.{C['0']} Reste à valider les inventaires de départ : "
+              "outil valider_inventaires du chatbot (compte admin), voir INSTALLATION.md.")
         return
 
     while True:
