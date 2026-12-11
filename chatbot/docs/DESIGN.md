@@ -1,4 +1,4 @@
-# Design du chatbot DLEC : règles (version validée le 10/12)
+# Design du chatbot DLEC : règles (version validée le 10/12, révisée le 11/12)
 
 La maquette de référence est **`chatbot/docs/maquette/MainV3.dc.html`**. Elle montre l'espace de travail : navigation, conversation, panneau de contexte. `MainV2.dc.html` montre la même conversation sans le panneau. Les anciennes maquettes (`Main`, `Vente`, `Admin`, `Mobile*`) ne servent plus que pour le **contenu** des écrans. Leur style est abandonné.
 
@@ -10,6 +10,47 @@ Luciano a jugé la version actuelle « grossière, pas épurée, pas premium ».
 - des détails non finis : ascenseur système visible, messages d'état en texte normal.
 
 Le but est un **outil de travail** sobre, dans l'esprit de Linear, ClickUp, ChatGPT ou Claude, sans en copier aucun.
+
+## 0. Révision du 11/12 (prime sur les règles plus bas)
+
+Retour de Luciano sur la V3 : l'ordinateur est « déjà pas mal », mais le téléphone ne suivait pas assez les maquettes, les cartes noires sur fond noir manquaient d'esthétique, la police n'était pas la bonne et il manquait des réglages. Ce qui change :
+
+- **Polices.**
+  - **Google Sans** (400, 500, 600) pour le texte, réglée sur `body`. Si elle manque, le navigateur prend Google Sans Flex, puis la police système.
+  - **Space Grotesk** (400 à 700) pour l'affichage, via la classe `font-display` : gros chiffres, rangs dans les tableaux, quelques titres.
+  - **Geist Mono** reste pour les codes (VEL-001, DV260009).
+  - Les trois sont sous licence OFL, auto-hébergées en woff2 (sous-ensemble latin), sans téléchargement au build. Les graisses jusqu'à 700 sont permises.
+- **Tuiles de fiche** (panneau de contexte, comme `Tile` dans `ProfileCard.tsx`) : titre en 12 px gras ; valeur principale en `text-xl` gras avec un contour de 0,5 px (`-webkit-text-stroke`, classe `stroke-value`).
+- **Tuiles de chiffres** (carte « Ventes », « Bénéfice », comme `InfoTile` des pages Reporting) : valeur en 20 px semi-gras, chiffres de largeur égale (`tabular-nums`) ; libellé en 12 px.
+- **Cartes colorées.** Chaque carte a une teinte (`.card` + `tone-violet|green|orange|blue|pink`) :
+  - une lueur douce en haut à gauche ;
+  - une pastille d'icône teintée ;
+  - des jauges en dégradé (orange quand le stock est faible) ;
+  - le gros chiffre dans la teinte.
+  - Correspondances : stock et articles en violet, ventes en vert, factures et confirmation en orange, mouvements et clients en bleu, installation en rose, vente terminée en vert.
+  - Le violet n'est donc plus réservé à l'orbe. Les boutons principaux des cartes passent au dégradé de l'orbe.
+- **Téléphone : on suit les maquettes `Accueil`, `MobileHome` et `MobileChat`** (fond `#F4F4F8` en clair).
+  - **Accueil avant connexion :** titre de 34 px avec « assistant » en dégradé, orbe de 200 px avec la bulle « Bonjour ! », bouton « Commencer » en pilule blanche.
+  - **Accueil connecté :**
+    - « Bonjour, prénom » et un bouton rond Paramètres ;
+    - la carte d'alerte avec la tuile orbe ;
+    - les tuiles 2×2 de l'espace du rôle, avec une icône teintée et un compteur, plus l'action principale du rôle en tuile pleine (Nouvelle vente, Encaisser une facture…) ;
+    - l'historique avec ses filtres (Tout, Stock, Ventes, Factures) et « Tout voir », qui ouvre le tiroir.
+  - **Conversation :**
+    - bouton rond « Retour à l'accueil » et titre centré ;
+    - bulles blanches (18 18 4 18) ;
+    - « Assistant DLEC · heure » avec l'orbe de 26 px ;
+    - la pilule « Écouter » avec ses ondes, sur la dernière réponse.
+  - **Saisie en pilule :**
+    - « + » pour le contexte et les actions `/` ;
+    - bouton rond de 48 px au dégradé de l'orbe, qui dicte quand le champ est vide et envoie dès qu'il y a du texte.
+- **Paramètres** (menu « … » de la barre latérale ; bouton rond sur l'accueil du téléphone). C'est un dialogue sur ordinateur et une page plein écran sur téléphone, avec cinq rubriques :
+  - **Apparence :** thème automatique, clair ou sombre ; taille du texte ; animations.
+  - **Conversation :** contexte par défaut ; Entrée envoie ; suites proposées ; panneau ouvert de lui-même.
+  - **Voix :** lecture automatique, voix française, vitesse.
+  - **Compte et sécurité :** rôle, société, état de la double authentification, déconnexion.
+  - **À propos :** modèles utilisés, sans aucune clé.
+  - Les réglages restent dans le navigateur (`localStorage`). Rien de secret n'y est gardé.
 
 ## 1. Principes
 
@@ -154,15 +195,16 @@ Il s'ouvre quand la conversation porte sur un objet : article, commande, facture
 
 ### Téléphone (390 px)
 
-- Une seule colonne ; la barre latérale devient un tiroir.
-- Sur l'accueil, l'orbe de 120 px reste le seul élément coloré.
-- **Thème clair par défaut** sur téléphone, sombre par défaut sur ordinateur. Le bouton de thème est dans le menu du compte.
+- Une seule colonne ; la barre latérale devient un tiroir (« Tout voir »).
+- Écrans d'après les maquettes `Accueil`, `MobileHome` et `MobileChat` : voir la révision du 11/12 (section 0).
+- **Thème clair par défaut** sur téléphone, sombre par défaut sur ordinateur (réglage « Automatique » des Paramètres).
 
 ## 4. Contrôle avant livraison
 
-- [ ] Aucune graisse supérieure à 500 dans l'interface (vérification par une recherche dans le CSS compilé).
+- [ ] Polices : Google Sans sur `body`, Space Grotesk sur `font-display`, aucune requête vers un service de polices.
 - [ ] Aucun ascenseur système visible, à 1440 comme à 390 px.
-- [ ] Le violet n'apparaît que sur l'orbe et le focus.
+- [ ] Cartes teintées lisibles dans les deux thèmes ; tuiles conformes aux règles « Tile » et « InfoTile ».
 - [ ] La saisie : bouton d'envoi désactivé quand le champ est vide, commandes `/`, sélecteur de contexte, Entrée et Maj+Entrée.
 - [ ] Le panneau de contexte s'ouvre sur un article et sur une commande, et respecte les droits du vendeur.
+- [ ] Téléphone conforme aux maquettes `Accueil`, `MobileHome` et `MobileChat` ; Paramètres ouverts depuis les deux tailles.
 - [ ] Les captures avant et après, côte à côte, dans `chatbot/web/docs/captures/v3/`.

@@ -100,7 +100,17 @@ def _profile(ws):
                         "message": SPACE[k][3]} for k in SPACES.get(s.role, [])],
             "commands": commands(s.role),
             "starters": DEFAULT_SUGGEST.get(s.role, []),
-            "axelor_url": os.environ.get("AXELOR_PUBLIC_URL") or None}
+            "axelor_url": os.environ.get("AXELOR_PUBLIC_URL") or None,
+            # Paramètres : état de la double authentification et modèle utilisé (noms seulement, jamais de clé)
+            "security": {"mfa": bool(getattr(s, "mfa", False))},
+            "assistant": {"providers": _provider_names()}}
+
+
+def _provider_names():
+    try:
+        return [{"name": n, "model": m} for n, _, m in _llm_clients()]
+    except Exception:  # clé absente : le profil reste utilisable, la conversation dira l'erreur
+        return []
 
 
 def _deny(status, detail):

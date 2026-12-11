@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { List, NotePencil, SidebarSimple } from "@phosphor-icons/react";
+import { ArrowLeft, List, SidebarSimple } from "@phosphor-icons/react";
 import { api, ApiError, chat } from "./api";
 import { Composer, type ComposerHandle, type ContextKey } from "./components/Composer";
 import { ContextPanel } from "./components/ContextPanel";
 import { AssistantMessage, UserMessage } from "./components/Message";
 import { Orb } from "./components/Orb";
-import { Empty, Login, Sidebar, Welcome } from "./components/Screens";
-import { initialTheme, setTheme, type Theme } from "./theme";
+import { Empty, Login, MobileHome, Sidebar, Welcome } from "./components/Screens";
+import { SettingsDialog } from "./components/SettingsDialog";
+import { resolvedTheme, speak, useSettings } from "./settings";
 import type { Action, BotMsg, Home, Msg, Profile, Recent, Ref, Space } from "./types";
 
 const DISCLAIMER = "Les chiffres viennent d'Axelor. Vérifiez avant une décision importante.";
@@ -47,7 +48,12 @@ function lastRef(messages: Msg[]): NonNullable<Ref> | null {
 export default function App() {
   const mobile = useMedia("(max-width: 767px)");
   const wide = useMedia("(min-width: 1200px)");
-  const [theme, setThemeState] = useState<Theme>(initialTheme);
+  const [settings, updateSettings] = useSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const spoken = useRef(0); // dernière réponse lue automatiquement (évite une double lecture)
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [checking, setChecking] = useState(true);
   const [started, setStarted] = useState(false); // téléphone : « Commencer » cliqué
@@ -69,11 +75,8 @@ export default function App() {
   const composer = useRef<ComposerHandle>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
-  const toggleTheme = () => {
-    const t = theme === "dark" ? "light" : "dark";
-    setTheme(t);
-    setThemeState(t);
-  };
+  const theme = resolvedTheme(settings.theme);
+  const toggleTheme = () => updateSettings({ theme: theme === "dark" ? "clair" : "sombre" });
 
   const loadRecents = useCallback(() => {
     api.recents().then((r) => setRecents(r.items)).catch(() => undefined);
@@ -85,7 +88,8 @@ export default function App() {
   const welcome = useCallback(
     (p: Profile) => {
       setProfile(p);
-      setContext(p.user.role === "vendeur" ? "boutique" : "societe");
+      const pref = settingsRef.current.context;
+      setContext(pref !== "auto" ? pref : p.user.role === "vendeur" ? "boutique" : "societe");
       loadRecents();
       loadHome();
     },
@@ -104,8 +108,8 @@ export default function App() {
   // le panneau s'ouvre de lui-même sur grand écran quand la conversation porte sur un objet
   const cited = useMemo(() => lastRef(messages), [messages]);
   useEffect(() => {
-    if (cited && wide && !mobile && !panelClosed) setPanel(cited);
-  }, [cited, wide, mobile, panelClosed]);
+    if (cited && wide && !mobile && !panelClosed && settings.autoPanel) setPanel(cited);
+  }, [cited, wide, mobile, panelClosed, settings.autoPanel]);
 
   const updateBot = (fn: (m: BotMsg) => BotMsg) =>
     setMessages((ms) => {
@@ -162,9 +166,17 @@ export default function App() {
         return;
       } else updateBot((m) => ({ ...m, error: err instanceof Error ? err.message : "Le serveur ne répond pas." }));
     } finally {
-      updateBot((m) => {
+      setMessages((ms) => {
+        const i = ms.length - 1;
+        const m = ms[i];
+        if (!m || m.role !== "assistant") return ms;
         setLive(m.error || m.text);
-        return { ...m, done: true };
+        // lecture automatique (réglage Voix) : seulement une réponse complète, jamais une erreur
+        const s = settingsRef.current;
+        if (s.autoRead && m.text && !m.error && spoken.current !== m.ts && (spoken.current = m.ts) && speak(m.text.replace(/\*\*/g, ""), s, () => setSpeakingIdx(null))) setSpeakingIdx(i);
+        const copy = [...ms];
+        copy[i] = { ...m, done: true };
+        return copy;
       });
       abort.current = null;
       busyRef.current = false;
@@ -179,8 +191,14 @@ export default function App() {
     send(s.message);
   };
 
+  const stopSpeech = () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeakingIdx(null);
+  };
+
   const newConversation = useCallback(() => {
     if (busyRef.current) return;
+    stopSpeech();
     setConvId(null);
     setMessages([]);
     setTitle("Nouvelle conversation");
@@ -193,6 +211,7 @@ export default function App() {
 
   const openRecent = async (id: string) => {
     if (busyRef.current) return;
+    stopSpeech();
     setDrawer(false);
     try {
       const c = await api.conversation(id);
@@ -218,6 +237,7 @@ export default function App() {
     await api.logout().catch(() => undefined);
     setProfile(null);
     setStarted(false);
+    setSettingsOpen(false);
     newConversation();
   };
 
@@ -265,14 +285,39 @@ export default function App() {
       onLogout={logout}
       theme={theme}
       onTheme={toggleTheme}
+      onSettings={() => {
+        setDrawer(false);
+        setSettingsOpen(true);
+      }}
       onClose={mobile ? () => setDrawer(false) : undefined}
     />
   );
   const iconBtn = "flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-ink-3 hover:bg-raised hover:text-ink-2";
+  const roundBtn = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-ink shadow-card";
   const panelTarget = panel || cited;
+  const mobileHome = mobile && messages.length === 0;
+  const panelToggle = panelTarget && (
+    <button
+      type="button"
+      onClick={() => {
+        if (panel) {
+          setPanel(null);
+          setPanelClosed(true);
+        } else {
+          setPanel(panelTarget);
+          setPanelClosed(false);
+        }
+      }}
+      aria-label={panel ? "Masquer le panneau de contexte" : "Afficher le panneau de contexte"}
+      aria-pressed={Boolean(panel)}
+      className={mobile ? roundBtn : iconBtn}
+    >
+      <SidebarSimple size={mobile ? 18 : 15} mirrored />
+    </button>
+  );
 
   return (
-    <div className="flex h-full" data-busy={busy ? "true" : "false"}>
+    <div className={`flex h-full ${mobile ? "bg-app" : ""}`} data-busy={busy ? "true" : "false"}>
       {!mobile && sidebar}
       {mobile && drawer && (
         <div className="fixed inset-0 z-40 flex">
@@ -281,75 +326,76 @@ export default function App() {
         </div>
       )}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-3 md:px-5">
-          {mobile && (
-            <button type="button" onClick={() => setDrawer(true)} aria-label="Ouvrir le menu" className={iconBtn}>
-              <List size={16} />
-            </button>
-          )}
-          <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2.5">
-            {!mobile && (
-              <>
-                <span className="shrink-0 text-muted">{messages.length ? area : "Assistant"}</span>
-                <span className="text-sep" aria-hidden>
-                  /
-                </span>
-              </>
-            )}
-            <span className="truncate font-medium">{title}</span>
-          </nav>
-          <span className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-[6px] border border-line-btn px-2 py-[3px] text-[12px] text-ink-3 sm:flex">
-            <span className={`h-1.5 w-1.5 rounded-full ${slow ? "bg-warn-bar" : "bg-ok"}`} aria-hidden />
-            Axelor · données en direct
-          </span>
-          <div className={`flex items-center gap-1 ${mobile ? "ml-auto" : ""}`}>
-            {panelTarget && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (panel) {
-                    setPanel(null);
-                    setPanelClosed(true);
-                  } else {
-                    setPanel(panelTarget);
-                    setPanelClosed(false);
-                  }
-                }}
-                aria-label={panel ? "Masquer le panneau de contexte" : "Afficher le panneau de contexte"}
-                aria-pressed={Boolean(panel)}
-                className={iconBtn}
-              >
-                <SidebarSimple size={15} mirrored />
+        {mobile ? (
+          !mobileHome && (
+            // téléphone (maquette MobileChat) : retour rond, titre centré
+            <header className="grid h-[68px] shrink-0 grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2 px-4 pt-2">
+              <button type="button" onClick={newConversation} aria-label="Retour à l'accueil" className={roundBtn}>
+                <ArrowLeft size={18} weight="bold" aria-hidden />
               </button>
-            )}
-            {mobile && messages.length > 0 && (
-              <button type="button" onClick={newConversation} aria-label="Nouvelle conversation" className={iconBtn}>
-                <NotePencil size={15} />
-              </button>
-            )}
-          </div>
-        </header>
+              <h1 className="truncate text-center text-[17px] font-semibold">{title}</h1>
+              {panelToggle || (
+                <button type="button" onClick={() => setDrawer(true)} aria-label="Ouvrir le menu" className={roundBtn}>
+                  <List size={18} aria-hidden />
+                </button>
+              )}
+            </header>
+          )
+        ) : (
+          <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-5">
+            <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2.5">
+              <span className="shrink-0 text-muted">{messages.length ? area : "Assistant"}</span>
+              <span className="text-sep" aria-hidden>
+                /
+              </span>
+              <span className="truncate font-medium">{title}</span>
+            </nav>
+            <span className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-full border border-line-btn px-2.5 py-[3px] text-[12px] text-ink-3 sm:flex">
+              <span className={`h-1.5 w-1.5 rounded-full ${slow ? "bg-warn-bar" : "bg-ok"}`} aria-hidden />
+              Axelor · données en direct
+            </span>
+            <div className="flex items-center gap-1">{panelToggle}</div>
+          </header>
+        )}
         <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className={`mx-auto flex w-full max-w-[672px] flex-1 flex-col px-4 pb-4 ${mobile ? "pt-5" : "pt-8"}`}>
+          <div className={`mx-auto flex w-full max-w-[672px] flex-1 flex-col ${mobile ? (mobileHome ? "px-[18px] pb-4 pt-12" : "px-4 pb-4 pt-2") : "px-4 pb-4 pt-8"}`}>
             {notice && (
               <p role="status" className="mb-4 text-[13px] text-ink-3">
                 {notice}
               </p>
             )}
             {messages.length === 0 ? (
-              <Empty profile={profile} home={home} mobile={mobile} onAction={act} recents={recents} onOpen={openRecent} />
+              mobile ? (
+                <MobileHome
+                  profile={profile}
+                  home={home}
+                  recents={recents}
+                  onAction={act}
+                  onOpen={openRecent}
+                  onAll={() => setDrawer(true)}
+                  onSettings={() => setSettingsOpen(true)}
+                />
+              ) : (
+                <Empty profile={profile} home={home} onAction={act} />
+              )
             ) : (
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3.5">
                 {messages.map((m, i) =>
                   m.role === "user" ? (
                     <div key={i} className={`flex flex-col ${i > 0 ? "mt-5" : ""}`}>
-                      <UserMessage text={m.text} />
+                      <UserMessage text={m.text} mobile={mobile} />
                     </div>
                   ) : (
                     <AssistantMessage
                       key={i}
                       msg={m}
                       running={busy && i === lastBot && !m.done}
+                      mobile={mobile}
+                      latest={i === lastBot}
+                      voice={settings}
+                      showSuggestions={settings.suggestions}
+                      speaking={speakingIdx === i}
+                      onSpeak={(on) => setSpeakingIdx(on ? i : null)}
                       ctx={{
                         ...ctx,
                         live: i === lastBot && m.done && !busy,
@@ -368,7 +414,7 @@ export default function App() {
             )}
           </div>
         </div>
-        <footer className="mx-auto flex w-full max-w-[672px] shrink-0 flex-col items-center gap-2 px-4 pb-3 pt-2 md:pb-4">
+        <footer className={`mx-auto flex w-full max-w-[672px] shrink-0 flex-col items-center gap-2 px-4 pt-2 ${mobile ? "pb-[max(14px,env(safe-area-inset-bottom))]" : "pb-4"}`}>
           <Composer
             ref={composer}
             onSend={send}
@@ -378,8 +424,9 @@ export default function App() {
             context={context}
             onContext={setContext}
             mobile={mobile}
+            enterSends={settings.enterSends}
           />
-          <div className="text-center text-[11.5px] text-muted">{DISCLAIMER}</div>
+          {!mobileHome && <div className="text-center text-[11.5px] text-muted">{DISCLAIMER}</div>}
         </footer>
         <div className="sr-only" aria-live="polite">
           {live}
@@ -400,6 +447,16 @@ export default function App() {
             setPanelClosed(true);
           }}
           sheet={mobile || !wide}
+        />
+      )}
+      {settingsOpen && (
+        <SettingsDialog
+          profile={profile}
+          settings={settings}
+          onChange={updateSettings}
+          onLogout={logout}
+          onClose={() => setSettingsOpen(false)}
+          mobile={mobile}
         />
       )}
     </div>

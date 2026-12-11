@@ -1,15 +1,16 @@
-/* Geist et Geist Mono (Vercel, licence SIL OFL 1.1 : assets/fonts/OFL-Geist.txt), auto-hébergées, 400 et 500. */
+/* Polices auto-hébergées, licence SIL OFL 1.1 (assets/fonts/OFL-*.txt) :
+ * Google Sans (texte, 400 à 600), Space Grotesk (affichage : gros chiffres, rangs, titres), Geist Mono (codes). */
 @font-face {
-  font-family: "Geist";
-  src: url("./assets/fonts/Geist-Regular.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Google Sans";
+  src: url("./assets/fonts/GoogleSans-latin.woff2") format("woff2");
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Geist";
-  src: url("./assets/fonts/Geist-Medium.woff2") format("woff2");
-  font-weight: 500;
+  font-family: "Space Grotesk";
+  src: url("./assets/fonts/SpaceGrotesk-latin.woff2") format("woff2");
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
 }
@@ -25,76 +26,97 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Jetons de chatbot/docs/DESIGN.md. Sombre par défaut sur ordinateur, clair sur téléphone. */
+/* Jetons (DESIGN.md, révision du 11/12). Sombre par défaut sur ordinateur, clair sur téléphone. */
 :root,
 [data-theme="dark"] {
   --bg: #0c0c0e;
+  --app: #0c0c0e; /* fond du téléphone */
   --side: #0f0f11;
-  --surface: #111114;
-  --raised: #1a1a1e;
-  --field: #131316;
-  --seg: #151518;
-  --seg-on: #222227;
-  --chip: #1c1c21;
-  --avatar: #26262b;
-  --line: rgba(255, 255, 255, 0.06);
-  --line-2: rgba(255, 255, 255, 0.1);
+  --surface: #131317;
+  --raised: #1c1c21;
+  --field: #141418;
+  --card: #141418;
+  --seg: #17171b;
+  --seg-on: #26262c;
+  --chip: #1f1f25;
+  --avatar: #2a2a31;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.11);
   --line-soft: rgba(255, 255, 255, 0.05);
-  --line-btn: rgba(255, 255, 255, 0.09);
-  --ink: #ededef;
-  --ink-2: #d4d4d8;
-  --ink-3: #a1a1aa;
-  --muted: #71717a;
-  --faint: #5e5e66;
+  --line-btn: rgba(255, 255, 255, 0.1);
+  --ink: #f1f1f3;
+  --ink-2: #d8d8dc;
+  --ink-3: #a5a5ae;
+  --muted: #7a7a84;
+  --faint: #62626b;
   --sep: #3f3f46;
-  --btn: #ededef;
+  --btn: #f1f1f3;
   --btn-ink: #0c0c0e;
   --warn: #f5a524;
   --warn-bar: #f5a524;
-  --warn-line: rgba(245, 165, 36, 0.3);
+  --warn-line: rgba(245, 165, 36, 0.35);
   --ok: #34d399;
   --err: #f87171;
   --gauge: rgba(255, 255, 255, 0.08);
   --gauge-on: #a1a1aa;
-  --scroll: rgba(255, 255, 255, 0.1);
+  --scroll: rgba(255, 255, 255, 0.12);
   --scrim: rgba(0, 0, 0, 0.55);
   --shadow: none;
-  --focus: 0 0 0 4px rgba(124, 108, 246, 0.08);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --float: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --focus: 0 0 0 4px rgba(124, 108, 246, 0.14);
+  /* couleurs des cartes (triplets RVB) */
+  --c-violet: 147 133 255;
+  --c-green: 52 211 153;
+  --c-orange: 245 165 36;
+  --c-blue: 96 165 250;
+  --c-pink: 236 121 201;
+  --glow: 0.16;
   color-scheme: dark;
 }
 [data-theme="light"] {
   --bg: #ffffff;
-  --side: #f8f8f9;
-  --surface: #f4f4f5;
-  --raised: #efeff1;
+  --app: #f4f4f8;
+  --side: #f8f8fa;
+  --surface: #f5f5f8;
+  --raised: #efeff3;
   --field: #ffffff;
-  --seg: #efeff1;
+  --card: #ffffff;
+  --seg: #efeff3;
   --seg-on: #ffffff;
-  --chip: #efeff1;
-  --avatar: #e4e4e7;
-  --line: rgba(0, 0, 0, 0.07);
-  --line-2: rgba(0, 0, 0, 0.12);
-  --line-soft: rgba(0, 0, 0, 0.05);
-  --line-btn: rgba(0, 0, 0, 0.1);
-  --ink: #18181b;
-  --ink-2: #3f3f46;
-  --ink-3: #52525b;
-  --muted: #71717a;
-  --faint: #71717a;
-  --sep: #d4d4d8;
-  --btn: #18181b;
+  --chip: #efeff3;
+  --avatar: #e6e5ee;
+  --line: rgba(20, 20, 50, 0.08);
+  --line-2: rgba(20, 20, 50, 0.13);
+  --line-soft: rgba(20, 20, 50, 0.06);
+  --line-btn: rgba(20, 20, 50, 0.12);
+  --ink: #15151a;
+  --ink-2: #3a3a45;
+  --ink-3: #555562;
+  --muted: #6b6b78;
+  --faint: #7a7a86;
+  --sep: #d4d4dc;
+  --btn: #15151a;
   --btn-ink: #ffffff;
-  --warn: #b45309;
-  --warn-bar: #f59e0b;
-  --warn-line: rgba(180, 83, 9, 0.3);
-  --ok: #059669;
-  --err: #dc2626;
-  --gauge: rgba(0, 0, 0, 0.08);
+  --warn: #b4520b;
+  --warn-bar: #f08a3c;
+  --warn-line: rgba(180, 82, 11, 0.3);
+  --ok: #0f8a5f;
+  --err: #c0362c;
+  --gauge: rgba(20, 20, 60, 0.07);
   --gauge-on: #a1a1aa;
-  --scroll: rgba(0, 0, 0, 0.14);
-  --scrim: rgba(0, 0, 0, 0.25);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --focus: 0 0 0 4px rgba(124, 108, 246, 0.08);
+  --scroll: rgba(0, 0, 0, 0.16);
+  --scrim: rgba(20, 20, 40, 0.3);
+  --shadow: 0 1px 2px rgba(30, 20, 80, 0.05);
+  --card-shadow: 0 1px 2px rgba(30, 20, 80, 0.04), 0 8px 24px rgba(30, 20, 80, 0.06);
+  --float: 0 6px 20px rgba(30, 20, 80, 0.1);
+  --focus: 0 0 0 4px rgba(108, 92, 231, 0.12);
+  --c-violet: 108 92 231;
+  --c-green: 16 163 112;
+  --c-orange: 232 121 34;
+  --c-blue: 37 117 235;
+  --c-pink: 214 74 170;
+  --glow: 0.09;
   color-scheme: light;
 }
 
@@ -107,21 +129,19 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 13.5px;
-  letter-spacing: -0.005em;
+  font-family: "Google Sans", "Google Sans Flex", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
-b,
-strong {
-  font-weight: 500;
+html[data-text="grand"] body {
+  font-size: 15.5px;
 }
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
   color: inherit;
-  letter-spacing: inherit;
 }
 button {
   cursor: pointer;
@@ -129,7 +149,6 @@ button {
 button:disabled {
   cursor: default;
 }
-/* Focus : bordure forte + halo violet léger (le violet ne sert qu'à l'orbe et au focus) */
 :focus-visible {
   outline: 1px solid var(--line-2);
   outline-offset: 0;
@@ -137,6 +156,10 @@ button:disabled {
 }
 .num {
   font-variant-numeric: tabular-nums;
+}
+/* Valeur principale d'une tuile de fiche : gras + contour de 0,5 px qui l'épaissit */
+.stroke-value {
+  -webkit-text-stroke: 0.5px currentColor;
 }
 .sr-only {
   position: absolute;
@@ -150,7 +173,50 @@ button:disabled {
   border: 0;
 }
 
-/* Ascenseurs : 6 px, piste transparente, curseur visible seulement au survol. Jamais celui du système. */
+/* Carte colorée : --tone donne la couleur (lueur en haut à gauche, pastille d'icône, jauges). */
+.card {
+  --tone: var(--c-violet);
+  background: radial-gradient(120% 90% at 0% 0%, rgb(var(--tone) / var(--glow)) 0%, transparent 55%), var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+.tone-violet { --tone: var(--c-violet); }
+.tone-green { --tone: var(--c-green); }
+.tone-orange { --tone: var(--c-orange); }
+.tone-blue { --tone: var(--c-blue); }
+.tone-pink { --tone: var(--c-pink); }
+.badge-icon {
+  background: rgb(var(--tone) / 0.16);
+  color: rgb(var(--tone));
+}
+.bar-fill {
+  background: linear-gradient(90deg, rgb(var(--tone) / 0.75), rgb(var(--tone)));
+}
+.bar-low {
+  background: linear-gradient(90deg, #f6b25b, #f08a3c);
+}
+.tone-text {
+  color: rgb(var(--tone));
+}
+.grad-btn {
+  background: linear-gradient(135deg, #b65cf0 0%, #7c6cf6 55%, #6c5ce7 100%);
+  color: #fff;
+}
+.orb-btn {
+  background: radial-gradient(circle at 30% 28%, #f27bc7 0%, #b65cf0 50%, #6c5ce7 85%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(182, 92, 240, 0.3);
+}
+.grad-text {
+  background: linear-gradient(100deg, #f27bc7 0%, #b65cf0 45%, #6c5ce7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Ascenseurs : 6 px, piste transparente, curseur visible seulement au survol. */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -176,14 +242,17 @@ button:disabled {
   }
 }
 
-/* L'orbe : seul dégradé, seul élément coloré de l'interface. */
+/* L'orbe de l'assistant */
 .orb {
-  background: radial-gradient(circle at 32% 30%, #ffc7e3 0%, #d877e8 38%, #7c6cf6 72%, #f59e5b 100%);
+  background: radial-gradient(circle at 30% 28%, #ffd1e8 0%, #f27bc7 26%, #b65cf0 50%, #6c5ce7 72%, #ff9e57 100%);
   border-radius: 9999px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+.orb-glow {
+  box-shadow: 0 30px 60px rgba(182, 92, 240, 0.35);
 }
 .orb-eye {
   background: #fff;
@@ -192,18 +261,30 @@ button:disabled {
 .orb-thinking {
   animation: orb-pulse 1.4s ease-out infinite;
 }
+.orb-thinking .orb-eyes {
+  animation: orb-look 2.4s ease-in-out infinite;
+}
 @keyframes orb-pulse {
   0%,
   100% {
-    opacity: 1;
     transform: scale(1);
   }
   50% {
-    opacity: 0.7;
-    transform: scale(0.88);
+    transform: scale(0.9);
   }
 }
-/* Reflet sur le texte d'une étape en cours */
+@keyframes orb-look {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(12%);
+  }
+  70% {
+    transform: translateX(-12%);
+  }
+}
 .shimmer {
   background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--ink-2) 50%, var(--muted) 60%, var(--muted) 100%);
   background-size: 250% 100%;
@@ -220,26 +301,46 @@ button:disabled {
     background-position: -150% 0;
   }
 }
+/* Ondes de la lecture à voix haute */
+.wave span {
+  animation: wave 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+.wave span:nth-child(2n) {
+  animation-delay: 0.15s;
+}
+.wave span:nth-child(3n) {
+  animation-delay: 0.3s;
+}
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
 .rise {
-  animation: rise 140ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: rise 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
 }
 .sheet-up {
-  animation: sheet 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: sheet 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 @keyframes sheet {
   from {
-    transform: translateY(24px);
+    transform: translateY(28px);
     opacity: 0;
   }
 }
 .slide-in {
-  animation: slide 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: slide 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 @keyframes slide {
   from {
@@ -247,7 +348,15 @@ button:disabled {
     opacity: 0;
   }
 }
-/* Actions d'un message : visibles au survol (toujours sur téléphone) */
+.pop {
+  animation: pop 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
 .msg-actions {
   opacity: 0;
   transition: opacity 120ms ease-out;
@@ -268,8 +377,10 @@ article:hover .msg-actions,
     animation: none !important;
     transition: none !important;
   }
-  .shimmer {
-    color: var(--muted);
-    background: none;
-  }
+}
+html[data-motion="reduite"] *,
+html[data-motion="reduite"] *::before,
+html[data-motion="reduite"] *::after {
+  animation: none !important;
+  transition: none !important;
 }

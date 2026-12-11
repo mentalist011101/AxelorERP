@@ -1,3 +1,3 @@
-// Avant le premier rendu : thème choisi (navigateur), sinon sombre sur ordinateur et clair sur téléphone.
-import { initialTheme } from "./theme";
-document.documentElement.dataset.theme = initialTheme();
+// Avant le premier rendu : réglages enregistrés (thème, taille du texte, animations).
+import { applySettings, loadSettings } from "./settings";
+applySettings(loadSettings());

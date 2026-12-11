@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, DotsThree, MagnifyingGlass, Moon, NotePencil, SignOut, Sun, X } from "@phosphor-icons/react";
+import { ArrowRight, DotsThree, GearSix, MagnifyingGlass, Moon, NotePencil, Plus, SignOut, Sun, X } from "@phosphor-icons/react";
 import { api, ApiError } from "../api";
 import type { Action, Home, Profile, Recent, Space } from "../types";
 import { NamedIcon } from "./Icon";
@@ -10,20 +10,31 @@ const initial = (name: string) => (name.trim()[0] || "?").toUpperCase();
 // ------------------------------------------------------------------ accueil avant connexion (téléphone)
 export function Welcome({ onStart }: { onStart: () => void }) {
   return (
-    <main className="mx-auto flex min-h-full max-w-[420px] flex-col items-center px-6 pb-8 pt-[18vh]">
-      <Orb size={120} />
-      <h1 className="mt-8 text-center text-[22px] font-medium tracking-[-0.01em]">Assistant DLEC</h1>
-      <p className="mt-2 text-center text-[14px] leading-[1.6] text-ink-3">
-        Stock, ventes, factures et encaissements : demandez comme à un collègue.
-      </p>
-      <button
-        type="button"
-        onClick={onStart}
-        className="mt-auto flex h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-btn text-[14px] font-medium text-btn-ink"
-      >
-        Commencer
-        <ArrowRight size={15} aria-hidden />
-      </button>
+    <main className="flex min-h-full justify-center bg-app">
+      <div className="flex w-full max-w-[420px] flex-col items-center gap-9 px-7 pb-10 pt-[11vh]">
+        <h1 className="text-center text-[34px] font-semibold leading-[1.18] tracking-[-0.02em]">
+          Votre <span className="grad-text">assistant</span> pour gérer la boutique
+        </h1>
+        <div className="relative flex h-[260px] w-[240px] items-center justify-center">
+          <div className="pop absolute -left-1.5 top-1.5 z-10 rounded-[16px_16px_16px_4px] bg-card px-4 py-2.5 text-[15px] font-medium shadow-float">
+            Bonjour !
+          </div>
+          <div className="orb-glow rounded-full">
+            <Orb size={200} />
+          </div>
+        </div>
+        <p className="mt-auto text-center text-[15px] leading-[1.55] text-ink-3">
+          Stock, ventes, factures et encaissements : posez votre question comme à un collègue.
+        </p>
+        <button
+          type="button"
+          onClick={onStart}
+          className="flex h-[58px] w-full items-center justify-center gap-2.5 rounded-full bg-card text-[16px] font-semibold text-ink shadow-float"
+        >
+          Commencer
+          <ArrowRight size={18} weight="bold" aria-hidden />
+        </button>
+      </div>
     </main>
   );
 }
@@ -143,7 +154,7 @@ export function Login({ onLogged }: { onLogged: (p: Profile) => void }) {
 }
 
 // ------------------------------------------------------------------ menu du compte (« … ») : thème, déconnexion
-function AccountMenu({ theme, onTheme, onLogout }: { theme: string; onTheme: () => void; onLogout: () => void }) {
+function AccountMenu({ theme, onTheme, onLogout, onSettings }: { theme: string; onTheme: () => void; onLogout: () => void; onSettings: () => void }) {
   const [open, setOpen] = useState(false);
   const item = "flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[13px] text-ink-2 hover:bg-raised";
   return (
@@ -155,7 +166,11 @@ function AccountMenu({ theme, onTheme, onLogout }: { theme: string; onTheme: () 
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden />
-          <div role="menu" className="rise absolute bottom-full right-0 z-20 mb-2 w-[200px] rounded-[10px] border border-line-2 bg-side p-1 shadow-soft">
+          <div role="menu" className="rise absolute bottom-full right-0 z-20 mb-2 w-[200px] rounded-[10px] border border-line-2 bg-side p-1 shadow-float">
+            <button type="button" role="menuitem" className={item} onClick={() => { onSettings(); setOpen(false); }}>
+              <GearSix size={15} className="text-ink-3" />
+              Paramètres
+            </button>
             <button type="button" role="menuitem" className={item} onClick={() => { onTheme(); setOpen(false); }}>
               {theme === "dark" ? <Sun size={15} className="text-ink-3" /> : <Moon size={15} className="text-ink-3" />}
               {theme === "dark" ? "Thème clair" : "Thème sombre"}
@@ -200,6 +215,7 @@ export function Sidebar({
   onLogout,
   theme,
   onTheme,
+  onSettings,
   onClose,
 }: {
   profile: Profile;
@@ -213,6 +229,7 @@ export function Sidebar({
   onLogout: () => void;
   theme: string;
   onTheme: () => void;
+  onSettings: () => void;
   onClose?: () => void;
 }) {
   const [search, setSearch] = useState<string | null>(null);
@@ -325,72 +342,209 @@ export function Sidebar({
           aria-label={slow ? "Axelor connecté, réponses lentes" : "Axelor connecté"}
           title={slow ? "Axelor connecté, réponses lentes" : "Axelor connecté"}
         />
-        <AccountMenu theme={theme} onTheme={onTheme} onLogout={onLogout} />
+        <AccountMenu theme={theme} onTheme={onTheme} onLogout={onLogout} onSettings={onSettings} />
       </div>
     </aside>
   );
 }
 
-// ------------------------------------------------------------------ conversation vide : accueil
-export function Empty({
-  profile,
-  home,
-  mobile,
-  onAction,
-  recents,
-  onOpen,
-}: {
-  profile: Profile;
-  home: Home | null;
-  mobile: boolean;
-  onAction: (a: Action) => void;
-  recents: Recent[];
-  onOpen: (id: string) => void;
-}) {
+// ------------------------------------------------------------------ conversation vide : accueil (ordinateur)
+export function Empty({ profile, home, onAction }: { profile: Profile; home: Home | null; onAction: (a: Action) => void }) {
   const first = profile.user.name.split(/\s+/)[0];
   return (
-    <div className={`flex flex-1 flex-col ${mobile ? "items-center pt-[8vh]" : "justify-center pb-[8vh]"}`}>
-      <div className={`flex flex-col ${mobile ? "items-center text-center" : ""}`}>
-        <Orb size={mobile ? 120 : 40} />
-        <h1 className={`${mobile ? "mt-7" : "mt-5"} text-[20px] font-medium tracking-[-0.01em]`}>Bonjour, {first}</h1>
-        <p className="mt-1 text-[14px] text-ink-3">Que voulez-vous savoir ou faire ?</p>
-      </div>
-      <div className={`mt-6 flex w-full flex-col ${mobile ? "max-w-[420px]" : ""}`}>
+    <div className="flex flex-1 flex-col justify-center pb-[8vh]">
+      <Orb size={44} />
+      <h1 className="mt-5 text-[24px] font-semibold tracking-[-0.01em]">Bonjour, {first}</h1>
+      <p className="mt-1 text-[14.5px] text-ink-3">Que voulez-vous savoir ou faire ?</p>
+      <div className="mt-6 flex flex-col gap-2">
         {home?.alert && (
           <button
             type="button"
             onClick={() => onAction({ label: "Voir", message: home.alert!.message })}
-            className="flex min-h-[40px] items-center gap-2.5 border-b border-line-soft py-2 text-left hover:text-ink"
+            className="card tone-orange flex min-h-[52px] items-center gap-3 !rounded-[12px] px-3.5 text-left"
           >
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn-bar" aria-hidden />
-            <span className="flex-1 truncate text-ink-2">{home.alert.headline}</span>
-            <span className="num shrink-0 text-[12px] text-muted">
-              {home.alert.count} à surveiller
+            <span className="badge-icon num flex h-7 min-w-[28px] items-center justify-center rounded-[8px] px-1.5 font-display text-[13px] font-bold">
+              {home.alert.count}
             </span>
+            <span className="flex-1 truncate text-ink">{home.alert.headline}</span>
+            <span className="shrink-0 text-[12.5px] font-medium tone-text">à surveiller</span>
           </button>
         )}
-        {profile.starters.map((a) => (
-          <button
-            key={a.label}
-            type="button"
-            onClick={() => onAction(a)}
-            className="group flex min-h-[40px] items-center gap-2.5 border-b border-line-soft py-2 text-left text-ink-2 hover:text-ink"
-          >
-            <ArrowRight size={13} className="shrink-0 text-faint group-hover:text-ink-3" aria-hidden />
-            <span className="flex-1 truncate">{a.label}</span>
-          </button>
-        ))}
-      </div>
-      {mobile && recents.length > 0 && (
-        <div className="mt-6 w-full max-w-[420px]">
-          <div className="pb-1 text-[11px] text-faint">Récents</div>
-          {recents.slice(0, 4).map((r) => (
-            <button key={r.id} type="button" onClick={() => onOpen(r.id)} className="block h-9 w-full truncate text-left text-[13px] text-ink-3">
-              {r.title}
+        <div className="flex flex-wrap gap-2 pt-1">
+          {profile.starters.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              onClick={() => onAction(a)}
+              className="group flex h-9 items-center gap-2 rounded-full border border-line-btn bg-card px-3.5 text-[13px] text-ink-2 shadow-card transition duration-150 hover:text-ink"
+            >
+              <ArrowRight size={13} className="text-faint group-hover:text-ink-3" aria-hidden />
+              {a.label}
             </button>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ accueil du téléphone (maquette MobileHome)
+const TILE_TONE: Record<string, string> = {
+  package: "tone-violet",
+  "chart-bar": "tone-green",
+  receipt: "tone-orange",
+  money: "tone-orange",
+  "trend-up": "tone-blue",
+  "list-checks": "tone-pink",
+};
+const FILTERS: { label: string; re: RegExp | null }[] = [
+  { label: "Tout", re: null },
+  { label: "Stock", re: /stock|rupture|article|mouvement|inventaire|sorti/i },
+  { label: "Ventes", re: /vente|vendu|devis|commande|client|dv\d|bénéfice|livr/i },
+  { label: "Factures", re: /factur|encaiss|paiement|fc\d|impay/i },
+];
+const PRIMARY = ["/vente", "/encaisser", "/stock", "/installation"]; // action principale du rôle, par ordre de préférence
+
+function ago(iso: string) {
+  const d = new Date(iso);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
+  const time = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  if (days <= 0) return `Aujourd'hui · ${time}`;
+  if (days === 1) return `Hier · ${time}`;
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+}
+
+export function MobileHome({
+  profile,
+  home,
+  recents,
+  onAction,
+  onOpen,
+  onAll,
+  onSettings,
+}: {
+  profile: Profile;
+  home: Home | null;
+  recents: Recent[];
+  onAction: (a: Action) => void;
+  onOpen: (id: string) => void;
+  onAll: () => void;
+  onSettings: () => void;
+}) {
+  const [filter, setFilter] = useState(0);
+  const first = profile.user.name.split(/\s+/)[0];
+  const cmd = PRIMARY.map((c) => profile.commands.find((x) => x.cmd === c)).find(Boolean);
+  const primary: Action | null = cmd ? { label: cmd.label, message: cmd.text, prefill: !/[?]$/.test(cmd.text) } : null;
+  const spaces = profile.spaces.slice(0, primary ? 3 : 4);
+  const odd = (spaces.length + (primary ? 1 : 0)) % 2 === 1;
+  const re = FILTERS[filter].re;
+  const shown = recents.filter((r) => !re || re.test(r.title)).slice(0, 5);
+  const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-ink shadow-card";
+  return (
+    <div className="flex flex-1 flex-col gap-[18px]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="truncate text-[26px] font-bold tracking-[-0.01em]">Bonjour, {first}</h1>
+          <p className="mt-1 text-[14px] text-muted">Comment puis-je vous aider ?</p>
+        </div>
+        <button type="button" onClick={onSettings} aria-label="Paramètres" className={round}>
+          <GearSix size={19} aria-hidden />
+        </button>
+      </div>
+
+      {home?.alert && (
+        <section aria-label="Alerte du jour" className="flex items-center gap-3.5 rounded-[20px] bg-card p-3.5 shadow-card">
+          <div className="orb flex !h-[92px] !w-[92px] shrink-0 gap-3 !rounded-[18px]" aria-hidden>
+            <span className="orb-eye h-[17px] w-[11px]" />
+            <span className="orb-eye h-[17px] w-[11px]" />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="text-[12px] font-semibold text-violet">
+              {home.alert.count} article{home.alert.count > 1 ? "s" : ""} à surveiller
+            </div>
+            <div className="text-[15px] font-semibold leading-[1.3]">{home.alert.headline}</div>
+            <button
+              type="button"
+              onClick={() => onAction({ label: "Voir le stock", message: home.alert!.message })}
+              className="self-start rounded-full border border-violet/35 px-3 py-1.5 text-[12px] font-semibold text-violet"
+            >
+              Voir le stock
+            </button>
+          </div>
+        </section>
       )}
+
+      {(spaces.length > 0 || primary) && (
+        <div className="grid grid-cols-2 gap-3">
+          {spaces.map((s) => {
+            const n = s.counter ? home?.counters[s.counter] : undefined;
+            return (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => onAction({ label: s.label, message: s.message })}
+                className={`${TILE_TONE[s.icon] || "tone-violet"} flex flex-col gap-[18px] rounded-[18px] bg-card p-3.5 text-left shadow-card`}
+              >
+                <span className="flex w-full items-center justify-between">
+                  <span className="badge-icon flex h-8 w-8 items-center justify-center rounded-[10px]">
+                    <NamedIcon name={s.icon} size={17} />
+                  </span>
+                  {n ? <span className="num font-display text-[18px] font-bold tone-text">{n}</span> : null}
+                </span>
+                <span className="text-[14px] font-semibold text-ink">{s.label}</span>
+              </button>
+            );
+          })}
+          {primary && (
+            <button
+              type="button"
+              onClick={() => onAction(primary)}
+              className={`grad-btn flex gap-[18px] rounded-[18px] p-3.5 text-left shadow-float ${odd ? "col-span-2 flex-row items-center" : "flex-col"}`}
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-white/20">
+                <Plus size={17} weight="bold" aria-hidden />
+              </span>
+              <span className="text-[14px] font-semibold">{primary.label}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-[17px] font-bold">Historique</h2>
+          <button type="button" onClick={onAll} className="text-[13px] font-medium text-violet">
+            Tout voir
+          </button>
+        </div>
+        <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Filtrer l'historique">
+          {FILTERS.map((f, i) => (
+            <button
+              key={f.label}
+              type="button"
+              aria-pressed={i === filter}
+              onClick={() => setFilter(i)}
+              className={`h-[33px] shrink-0 rounded-full px-3.5 text-[13px] ${i === filter ? "bg-violet font-semibold text-white" : "bg-chip text-ink-2"}`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-col">
+          {shown.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => onOpen(r.id)}
+              className="flex flex-col gap-1 border-b border-line py-3 text-left last:border-0"
+            >
+              <span className="w-full truncate text-[14px] font-semibold text-ink">{r.title}</span>
+              <span className="text-[13px] text-muted">{ago(r.updated)}</span>
+            </button>
+          ))}
+          {shown.length === 0 && <p className="py-3 text-[13px] text-muted">{recents.length ? "Rien dans cette rubrique." : "Aucune conversation pour l'instant."}</p>}
+        </div>
+      </div>
     </div>
   );
 }

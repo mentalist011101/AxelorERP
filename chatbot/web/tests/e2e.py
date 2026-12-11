@@ -125,7 +125,12 @@ class UI:
         p = self.page
         target = p.get_by_role("button", name=re.compile(re.escape(title_part[:30]))).first
         if self.mobile and not (target.count() and target.is_visible()):
-            p.get_by_role("button", name="Ouvrir le menu").click()  # téléphone : historique dans le tiroir
+            # téléphone : historique sur l'accueil (« Retour à l'accueil »), ou complet dans le tiroir (« Tout voir »)
+            back = p.get_by_role("button", name="Retour à l'accueil")
+            if back.count() and back.is_visible():
+                back.click()
+            if not (target.count() and target.is_visible()):
+                p.get_by_role("button", name="Tout voir").click()
         target.click()
         p.wait_for_selector("article", timeout=20_000)
         p.wait_for_timeout(400)

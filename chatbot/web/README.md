@@ -29,9 +29,13 @@ On se connecte avec son compte Axelor (vendeur2, caisse, gerant, admin…) : le 
 
 ### Design et police
 
-Les règles sont dans `chatbot/docs/DESIGN.md` (maquette `docs/maquette/MainV3.dc.html`) : thèmes sombre et clair, graisses 400 et 500 seulement, tableaux à fil, violet réservé à l'orbe et au focus, ascenseurs de 6 px.
-- **Police :** Geist et Geist Mono (Vercel, licence SIL OFL 1.1, redistribution permise). Les fichiers `woff2` (400 et 500, mono 400) sont commités dans `app/src/assets/fonts/` avec leur licence `OFL-Geist.txt`. Rien n'est téléchargé au build.
-- **Graisses :** `tailwind.config.js` ne définit que `font-normal` (400) et `font-medium` (500), et `postcss.config.js` ramène à 500 le « bolder » du reset de Tailwind. Vérification : `grep -o "font-weight:[^;}]*" app/dist/assets/*.css | sort -u`.
+Les règles sont dans `chatbot/docs/DESIGN.md` : maquette `docs/maquette/MainV3.dc.html` sur ordinateur ; `Accueil`, `MobileHome` et `MobileChat` sur téléphone ; révision du 11/12 (section 0).
+- **Polices** (toutes sous licence SIL OFL 1.1, redistribution permise, woff2 commités dans `app/src/assets/fonts/` avec leur licence, rien n'est téléchargé au build) :
+  - **Google Sans** (variable 400 à 700, sous-ensemble latin), réglée sur `body`. Si elle manque : Google Sans Flex, puis la police système. « Google Sans » est une marque de Google, voir `TRADEMARKS-GoogleSans.md`.
+  - **Space Grotesk** (400 à 700) via `font-display`, pour les gros chiffres et les rangs.
+  - **Geist Mono** pour les codes.
+- **Cartes :** classe `.card` et une teinte `tone-*` (`src/index.css`). Les couleurs sont des variables CSS redéfinies par thème.
+- **Paramètres** (`src/settings.ts`, `components/SettingsDialog.tsx`) : thème, taille du texte, animations, contexte par défaut, Entrée envoie, suites, panneau automatique, lecture à voix haute. Ils sont gardés dans le navigateur (`localStorage`, clé `dlec-settings` ; `dlec-theme` reste lu pour les tests). Le profil (`/api/me`) ajoute `security.mfa` et `assistant.providers` (nom du fournisseur et modèle, jamais de clé).
 
 ## Ce que fait le serveur
 

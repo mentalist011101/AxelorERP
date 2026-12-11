@@ -13,13 +13,13 @@ type Props = {
   sheet?: boolean; // téléphone : feuille qui monte du bas
 };
 
-function Tiles({ items }: { items: { label: string; value: React.ReactNode; warn?: boolean }[] }) {
+function Tiles({ items }: { items: { label: string; value: React.ReactNode; warn?: boolean; text?: boolean }[] }) {
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-line bg-line">
+    <div className="grid grid-cols-2 gap-2">
       {items.map((t) => (
-        <div key={t.label} className="bg-side px-3 py-2.5">
-          <div className="truncate text-[11.5px] text-muted">{t.label}</div>
-          <div className={`num mt-0.5 truncate text-[14px] ${t.warn ? "text-warn" : "text-ink"}`}>{t.value}</div>
+        <div key={t.label} className={`card ${t.warn ? "tone-orange" : "tone-violet"} !rounded-[12px] px-3 py-2.5`}>
+          <div className="truncate text-[12px] font-bold text-ink-3">{t.label}</div>
+          <div className={`mt-1 truncate ${t.text ? "text-[14px] font-semibold" : "num stroke-value font-display text-xl font-bold"} ${t.warn ? "text-warn" : "text-ink"}`}>{t.value}</div>
         </div>
       ))}
     </div>
@@ -79,7 +79,7 @@ function ArticleView({ d }: { d: ArticleCtx }) {
         <>
           <Tiles
             items={[
-              { label: "Prix de vente", value: price ? <>{price} <span className="text-[11.5px] text-muted">FCFA HT</span></> : "–" },
+              { label: "Prix de vente HT", value: price || "–" },
               { label: "Vendus · 7 jours", value: d.sold7.qty },
               { label: "En stock", value: d.stock, warn: d.low },
               { label: "À livrer", value: d.reserved },
@@ -142,8 +142,8 @@ function OrderView({ d }: { d: OrderCtx }) {
             items={[
               { label: "Total TTC", value: (d.total_ttc || "–").replace(" FCFA", "") },
               { label: "Déjà facturé HT", value: (d.invoiced || "–").replace(" FCFA", "") },
-              { label: "Livraison", value: d.delivery || "–" },
-              { label: "Facturation", value: d.invoicing || "–" },
+              { label: "Livraison", value: d.delivery || "–", text: true },
+              { label: "Facturation", value: d.invoicing || "–", text: true },
             ]}
           />
           <div>
@@ -198,11 +198,11 @@ export function ContextPanel({ target, axelorUrl, live, onAct, onClose, sheet = 
   const body = (
     <div className="flex flex-col gap-[18px] p-4">
       <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-raised">
-          <Icon size={22} className="text-ink-3" aria-hidden />
+        <div className={`badge-icon ${target.kind === "article" ? "tone-violet" : "tone-green"} flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px]`}>
+          <Icon size={22} weight="duotone" aria-hidden />
         </div>
         <div className="min-w-0">
-          <div className="truncate text-[14px] font-medium">
+          <div className="truncate text-[15px] font-semibold">
             {data ? (data.kind === "article" ? data.name : data.code) : target.code}
           </div>
           <div className="truncate font-mono text-[11.5px] text-muted">
@@ -226,7 +226,7 @@ export function ContextPanel({ target, axelorUrl, live, onAct, onClose, sheet = 
               type="button"
               disabled={!live}
               onClick={() => onAct(main)}
-              className="h-8 rounded-[7px] bg-btn text-[13px] font-medium text-btn-ink disabled:opacity-40"
+              className="grad-btn h-9 rounded-[10px] text-[13.5px] font-semibold shadow-float disabled:opacity-40"
             >
               {main.label}
             </button>

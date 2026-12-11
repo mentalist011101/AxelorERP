@@ -45,6 +45,8 @@ export type Profile = {
   commands: Command[];
   starters: Action[];
   axelor_url?: string | null;
+  security?: { mfa: boolean };
+  assistant?: { providers: { name: string; model: string }[] };
 };
 export type Recent = { id: string; title: string; updated: string };
 export type Home = {
