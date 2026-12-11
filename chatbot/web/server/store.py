@@ -45,3 +45,9 @@ def owner(conv_id):
     with _lock, _conn() as c:
         row = c.execute("SELECT username FROM recents WHERE id = ?", (conv_id,)).fetchone()
     return row[0] if row else None
+
+
+def clear(username):
+    """Efface les « Récents » d'un utilisateur (bouton corbeille). Renvoie le nombre d'entrées effacées."""
+    with _lock, _conn() as c:
+        return c.execute("DELETE FROM recents WHERE username = ?", (username,)).rowcount

@@ -27,6 +27,7 @@ export const api = {
   loginCode: (code: string) => json<Profile>("/api/login", { method: "POST", body: JSON.stringify({ code }) }),
   logout: () => json<{ ok: boolean }>("/api/logout", { method: "POST", body: "{}" }),
   recents: () => json<{ items: Recent[] }>("/api/conversations"),
+  clearRecents: () => json<{ ok: boolean }>("/api/conversations", { method: "DELETE" }),
   conversation: (id: string) => json<{ id: string; messages: unknown[] }>(`/api/conversations/${id}`),
   home: () => json<Home>("/api/home"),
   context: (kind: string, code: string) =>

@@ -257,6 +257,18 @@ async def conversations(request: Request):
     return {"items": await run_in_threadpool(store.recents, ws.username)}
 
 
+@app.delete("/api/conversations")
+async def clear_conversations(request: Request):
+    """Corbeille des « Récents » : efface l'historique de l'utilisateur connecté, et lui seul."""
+    ws = _session(request)
+    if not ws:
+        return _deny(401, "Non connecté.")
+    n = await run_in_threadpool(store.clear, ws.username)
+    ws.conversations.clear()
+    log.info("historique effacé (%d conversation(s))", n)
+    return {"ok": True}
+
+
 @app.get("/api/conversations/{conv_id}")
 async def conversation(conv_id: str, request: Request):
     ws = _session(request)
