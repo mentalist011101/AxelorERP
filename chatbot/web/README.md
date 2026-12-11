@@ -23,7 +23,9 @@ docker logs -f dlec-chat             # journaux (noms d'outils, durées, erreurs
 
 Sans node ni python sur la machine, comme dans le Codespace, `run.sh` passe par des conteneurs jetables (`node:20-slim` pour le build, `python:3.12-slim` pour le serveur).
 
-**Port 8090 : privé.** Dans l'onglet Ports du Codespace, sa visibilité doit rester « Private ».
+**Démarrage automatique :** dans le Codespace, `scripts/start.sh` lance le chatbot à chaque démarrage, après Axelor, dès que `chatbot/.env` existe. Il ne reconstruit le front que si le build manque ou si une source a changé depuis le dernier build.
+
+**Port 8090 : privé.** Dans l'onglet Ports du Codespace, sa visibilité doit rester « Private ». Il est déclaré dans `.devcontainer/devcontainer.json` (« Chatbot DLEC ») et aucun script ne change sa visibilité.
 
 On se connecte avec son compte Axelor (vendeur2, caisse, gerant, admin…) : le chatbot agit avec les droits de ce compte, jamais avec la clé admin.
 
