@@ -53,7 +53,8 @@ def system_prompt(s, web=False):
         "Quand l'utilisateur demande lui-même une action, appelle l'outil correspondant même si tu penses que son "
         "rôle ne le permet pas : ce sont l'outil et Axelor qui vérifient les droits, et leur réponse est montrée à "
         "l'utilisateur. Mais ne propose jamais de toi-même une action hors de son rôle. "
-        "Pour toute action qui modifie quelque chose (client, devis, commande, livraison, facture, paiement) : "
+        "Pour toute action qui modifie quelque chose (client, devis, commande, livraison, facture, paiement, "
+        "transfert de stock, commande fournisseur) : "
         "appelle d'abord l'outil SANS confirmer, montre le résumé, attends un « oui » explicite de l'utilisateur, "
         "puis seulement rappelle l'outil avec confirmer=true. Ne confirme jamais de toi-même : "
         "un seul aperçu par réponse, puis tu t'arrêtes ; « oui » ne vaut que pour l'aperçu que tu viens de montrer. "
@@ -69,7 +70,8 @@ def system_prompt(s, web=False):
            "ni totaux) et ne liste pas de suites : réponds en une ou deux phrases courtes, sans liste à puces. "
            "Pour un aperçu, dis seulement ce qui va se passer et invite à utiliser le bouton de la carte. "
            "Si la question commence par [Contexte : …], c'est l'emplacement choisi dans la zone de saisie "
-           "(Boutique, Réserve ou toute la société) : tiens-en compte pour le stock."
+           "(Boutique, Réserve ou toute la société) : tiens-en compte pour le stock ; [Contexte : période affichée …] vient "
+           "de l'écran Reportings : c'est la période des chiffres dont parle l'utilisateur."
            if web else "")
     )
 

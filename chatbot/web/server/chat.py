@@ -119,6 +119,10 @@ def _open(llms, messages, tools):
 
 
 CONTEXTS = {"boutique": "Boutique", "reserve": "Réserve", "societe": "toute la société"}
+PERIOD_CONTEXTS = {"periode-jour", "periode-semaine", "periode-mois"}  # question posée depuis les Reportings
+PERIOD_TOOLS = {"meilleures_ventes", "marge_periode", "mouvements_stock"}  # outils à paramètres debut / fin
+# la question nomme elle-même une période : on la laisse au modèle
+NAMED_PERIOD = re.compile(r"\b(mois|semaines?|hier|ann[ée]e|jours?|depuis|janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|\d{1,2}/\d{1,2})\b", re.I)
 
 
 def run_turn(conv, s, llms, message, context=None):
@@ -126,6 +130,14 @@ def run_turn(conv, s, llms, message, context=None):
     dans la zone de saisie (boutique, reserve, societe), transmis au modèle seulement."""
     conv.guard.new_turn()
     where = CONTEXTS.get(context or "")
+    period = None
+    if context in PERIOD_CONTEXTS:  # dates exactes de la période affichée
+        from .reporting import periode
+        p = periode(context[8:])
+        if not NAMED_PERIOD.search(message):
+            period = (p["debut"].isoformat(), p["fin"].isoformat())
+        where = (f"période affichée : du {p['debut']} au {p['fin']} ; passe debut={p['debut']} et fin={p['fin']} "
+                 "aux outils qui ont ces paramètres, sauf si la question précise une autre période")
     conv.history.append({"role": "user", "content": f"[Contexte : {where}] {message}" if where else message})
     conv.transcript.append({"role": "user", "text": message})
     answer = {"role": "assistant", "text": "", "cards": [], "status": [], "steps": [], "suggestions": [],
@@ -196,6 +208,15 @@ def run_turn(conv, s, llms, message, context=None):
                 answer["status"].append(label)
                 yield "status", {"label": label, "tool": name}
                 t0 = time.time()
+                if period and name in PERIOD_TOOLS:
+                    # le modèle choisit souvent ses propres dates (le mois) : la période affichée s'impose
+                    try:
+                        a = json.loads(tc["function"]["arguments"] or "{}")
+                    except ValueError:
+                        a = None
+                    if isinstance(a, dict) and (a.get("debut"), a.get("fin")) != period:
+                        a.update(debut=period[0], fin=period[1])
+                        tc["function"]["arguments"] = json.dumps(a, ensure_ascii=False)
                 raw = conv.guard.call(s, name, tc["function"]["arguments"], outils)
                 ok = '"erreur"' not in raw[:20]
                 ms = int((time.time() - t0) * 1000)

@@ -33,12 +33,14 @@ from starlette.concurrency import run_in_threadpool  # noqa: E402
 from dlec_tools import agent  # noqa: E402
 from dlec_tools.ecriture import _company  # noqa: E402
 from dlec_tools.lecture import articles_en_rupture, factures_impayees  # noqa: E402
-from dlec_tools.session import AxelorError, BadMfaCode, MfaRequired, UserSession  # noqa: E402
+from dlec_tools import ecriture  # noqa: E402
+from dlec_tools.session import AxelorError, BadMfaCode, MfaRequired, SessionExpired, UserSession  # noqa: E402
 
 from . import context as ctx  # noqa: E402
+from . import reporting  # noqa: E402
 from . import store  # noqa: E402
 from .chat import Conversation, run_turn  # noqa: E402
-from .labels import DEFAULT_SUGGEST, ROLE_LABEL, SPACE, SPACES, STOCK_ROLES, commands  # noqa: E402
+from .labels import DEFAULT_SUGGEST, ROLE_LABEL, SPACE, SPACES, STOCK_ROLES, commands, humanize_error  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("dlec.web")
@@ -66,6 +68,7 @@ class WebSession:
         self.last_seen = time.time()
         self.hits = deque()
         self.conversations = {}
+        self.reporting = {}  # période → (instant, données), 60 s
         try:
             self.company = (_company(axelor) or {}).get("name")
         except AxelorError:
@@ -100,6 +103,7 @@ def _profile(ws):
                         "message": SPACE[k][3]} for k in SPACES.get(s.role, [])],
             "commands": commands(s.role),
             "starters": DEFAULT_SUGGEST.get(s.role, []),
+            "reporting": s.role in reporting.ROLE_BLOCKS,
             "axelor_url": os.environ.get("AXELOR_PUBLIC_URL") or None,
             # Paramètres : état de la double authentification et modèle utilisé (noms seulement, jamais de clé)
             "security": {"mfa": bool(getattr(s, "mfa", False))},
@@ -383,6 +387,89 @@ async def chat(request: Request):
 
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+REPORT_TTL_S = 60
+# Boutons d'action des Reportings : seuls ces outils, avec ces paramètres (texte court ou nombre).
+ACTIONS = {"transferer_stock": {"article": str, "quantite": float, "depuis": str, "vers": str},
+           "commander_fournisseur": {"article": str, "quantite": float, "fournisseur": str}}
+
+
+@app.get("/api/reporting")
+async def get_reporting(request: Request, periode: str = "jour"):
+    """Le point de la période (jour, semaine, mois), sans le modèle. Gardé 60 s par session."""
+    ws = _session(request)
+    if not ws:
+        return _deny(401, "Non connecté.")
+    if periode not in reporting.PERIODES:
+        return _deny(400, "Période inconnue.")
+    hit = ws.reporting.get(periode)
+    if hit and time.time() - hit[0] < REPORT_TTL_S and request.query_params.get("frais") != "1":
+        return hit[1]
+    try:
+        data = await run_in_threadpool(reporting.build, ws.axelor, periode, ws.username)
+    except SessionExpired:
+        with _lock:
+            _sessions.pop(request.cookies.get(COOKIE), None)
+        return _deny(401, "Session expirée : reconnectez-vous.")
+    except AxelorError:
+        return _deny(502, "Axelor ne répond pas. Réessayez dans un instant.")
+    ws.reporting[periode] = (time.time(), data)
+    return data
+
+
+@app.post("/api/actions")
+async def run_action(request: Request):
+    """Bouton d'action des Reportings : aperçu (confirmer=false) puis exécution (confirmer=true), avec la
+    session de l'utilisateur. Seuls les outils et paramètres d'ACTIONS sont acceptés."""
+    ws = _session(request)
+    if not ws:
+        return _deny(401, "Session expirée : reconnectez-vous.")
+    try:
+        body = await request.json()
+        tool, raw = str(body.get("tool") or ""), body.get("args") or {}
+        confirm = body.get("confirmer") is True
+    except (ValueError, AttributeError):
+        return _deny(400, "Requête invalide.")
+    spec = ACTIONS.get(tool)
+    if not spec or not isinstance(raw, dict) or set(raw) - set(spec):
+        return _deny(400, "Action inconnue.")
+    args = {}
+    try:
+        for k, v in raw.items():
+            if v is None or v == "":
+                continue
+            if spec[k] is float:
+                v = float(v)
+                if not 0 < v <= 100000:
+                    raise ValueError
+            else:
+                v = str(v).strip()[:60]
+            args[k] = v
+    except (TypeError, ValueError):
+        return _deny(400, "Paramètres invalides.")
+    now = time.time()
+    while ws.hits and now - ws.hits[0] > 60:
+        ws.hits.popleft()
+    if len(ws.hits) >= RATE_PER_MIN:
+        return _deny(429, "Trop de demandes en une minute. Patientez un peu.")
+    ws.hits.append(now)
+    fn = getattr(ecriture, tool)
+    try:
+        res = await run_in_threadpool(lambda: fn(ws.axelor, **args, confirmer=confirm))
+    except SessionExpired:
+        with _lock:
+            _sessions.pop(request.cookies.get(COOKIE), None)
+        return _deny(401, "Session expirée : reconnectez-vous.")
+    except AxelorError as e:
+        log.info("action %s : refusée", tool)
+        title, text, hint = humanize_error(str(e), tool)
+        return {"erreur": {"titre": title, "texte": text, "conseil": hint}}
+    log.info("action %s : %s", tool, "faite" if res.get("fait") else "aperçu")
+    if res.get("fait"):
+        ws.reporting.clear()
+    res.pop("instruction", None)  # consigne destinée au modèle
+    return res
 
 
 @app.get("/api/health")
