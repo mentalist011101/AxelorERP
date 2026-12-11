@@ -11,6 +11,7 @@ type Props = {
   onAct: (a: Action) => void;
   onClose: () => void;
   sheet?: boolean; // téléphone : feuille qui monte du bas
+  refresh?: number; // change après chaque réponse : la fiche est relue (une action a pu la modifier)
 };
 
 function Tiles({ items }: { items: { label: string; value: React.ReactNode; warn?: boolean; text?: boolean }[] }) {
@@ -176,22 +177,25 @@ function OrderView({ d }: { d: OrderCtx }) {
   );
 }
 
-export function ContextPanel({ target, axelorUrl, live, onAct, onClose, sheet = false }: Props) {
+export function ContextPanel({ target, axelorUrl, live, onAct, onClose, sheet = false, refresh = 0 }: Props) {
   const [data, setData] = useState<ContextData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // le composant est recréé à chaque changement d'objet (clé) : ici, on relit sans effacer la fiche affichée
     let alive = true;
-    setData(null);
-    setError(null);
     api
       .context(target.kind, target.code)
-      .then((d) => alive && setData(d))
+      .then((d) => {
+        if (!alive) return;
+        setData(d);
+        setError(null);
+      })
       .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Fiche indisponible."));
     return () => {
       alive = false;
     };
-  }, [target.kind, target.code]);
+  }, [target.kind, target.code, refresh]);
 
   const Icon = target.kind === "article" ? Package : Receipt;
   const main = data?.actions?.[0];

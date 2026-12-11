@@ -447,6 +447,7 @@ export default function App() {
             setPanelClosed(true);
           }}
           sheet={mobile || !wide}
+          refresh={messages.filter((m) => m.role === "assistant" && m.done).length}
         />
       )}
       {settingsOpen && (
