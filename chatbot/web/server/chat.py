@@ -45,6 +45,16 @@ def _window(history):
     return history[start:]
 
 
+def _same(a, b):
+    """Deux cartes identiques à l'identifiant près. Pour un aperçu de confirmation, titre et lignes suffisent
+    (le jeton d'exécution diffère à chaque appel)."""
+    if a["type"] != b["type"]:
+        return False
+    if a["type"] == "confirmation":
+        return a.get("title") == b.get("title") and a.get("lines") == b.get("lines")
+    return {k: v for k, v in a.items() if k != "id"} == {k: v for k, v in b.items() if k != "id"}
+
+
 class LLMBusy(Exception):
     """Tous les fournisseurs refusent encore (quota ou surcharge) après plusieurs attentes."""
 
@@ -203,14 +213,13 @@ def run_turn(conv, s, llms, message, context=None):
                     results.append((name, args, None))
                 for card in C.build(name, args, raw, s, conv):
                     if name in LOOKUP_TOOLS and card["type"] == "liste":
-                        pending.append(card)  # montrée seulement si elle n'aboutit pas à une action
+                        if not any(_same(c, card) for c in pending):
+                            pending.append(card)  # montrée seulement si elle n'aboutit pas à une action
                         continue
                     if card["type"] in ("confirmation", "suivi"):
                         pending.clear()
-                    if card["type"] == "confirmation" and any(
-                            c["type"] == "confirmation" and c.get("title") == card.get("title")
-                            and c.get("lines") == card.get("lines") for c in answer["cards"]):
-                        continue  # le modèle a redemandé le même aperçu dans le même tour : une seule carte
+                    if any(_same(c, card) for c in answer["cards"]):
+                        continue  # le modèle a rappelé le même outil dans le même tour : une seule carte
                     answer["cards"].append(card)
                     yield "card", card
                 conv.history.append({"role": "tool", "tool_call_id": tc["id"], "content": raw[:TOOL_RESULT_MAX]})
