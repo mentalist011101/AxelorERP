@@ -24,7 +24,6 @@ type Props = {
   mobile: boolean;
 };
 
-const TONES: Record<string, string> = { apparence: "tone-violet", conversation: "tone-blue", compte: "tone-green", apropos: "tone-orange" };
 const SECTIONS = [
   { key: "apparence", label: "Apparence", Icon: PaintBrush },
   { key: "conversation", label: "Conversation", Icon: ChatCircleText },
@@ -87,7 +86,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 rounded-full transition-colors duration-150 ${checked ? "grad-btn" : "bg-gauge"}`}
+      className={`relative h-6 w-11 rounded-full transition-colors duration-150 ${checked ? "btn-accent" : "bg-gauge"}`}
     >
       <span className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow transition-[left] duration-150 ${checked ? "left-[23px]" : "left-[3px]"}`} />
     </button>
@@ -261,9 +260,7 @@ export function SettingsDialog({ profile, settings, onChange, onLogout, onClose,
           }`}
         >
           {mobile ? (
-            <span className={`badge-icon ${TONES[key]} flex h-8 w-8 items-center justify-center rounded-[10px]`}>
-              <Icon size={17} aria-hidden />
-            </span>
+            <Icon size={20} className="text-ink-3" aria-hidden />
           ) : (
             <Icon size={16} className="text-ink-3" aria-hidden />
           )}

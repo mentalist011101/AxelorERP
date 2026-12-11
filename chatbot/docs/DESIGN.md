@@ -21,14 +21,18 @@ Retour de Luciano sur la V3 : l'ordinateur est « déjà pas mal », mais le té
   - **Geist Mono** reste pour les codes (VEL-001, DV260009).
   - Les trois sont sous licence OFL, auto-hébergées en woff2 (sous-ensemble latin), sans téléchargement au build. Les graisses jusqu'à 700 sont permises.
 - **Tuiles de fiche** (panneau de contexte, comme `Tile` dans `ProfileCard.tsx`) : titre en 12 px gras ; valeur principale en `text-xl` gras avec un contour de 0,5 px (`-webkit-text-stroke`, classe `stroke-value`).
-- **Tuiles de chiffres** (carte « Ventes », « Bénéfice », comme `InfoTile` des pages Reporting) : valeur en 20 px semi-gras, chiffres de largeur égale (`tabular-nums`) ; libellé en 12 px.
-- **Cartes colorées.** Chaque carte a une teinte (`.card` + `tone-violet|green|orange|blue|pink`) :
-  - une lueur douce en haut à gauche ;
-  - une pastille d'icône teintée ;
-  - des jauges en dégradé (orange quand le stock est faible) ;
-  - le gros chiffre dans la teinte.
-  - Correspondances : stock et articles en violet, ventes en vert, factures et confirmation en orange, mouvements et clients en bleu, installation en rose, vente terminée en vert.
-  - Le violet n'est donc plus réservé à l'orbe. Les boutons principaux des cartes passent au dégradé de l'orbe.
+- **Couleurs (troisième retour du 11/12, d'après les captures Zelynto).**
+  - Fond sombre en gris (`#19191c`), pas en noir pur. Les cartes sont un cran plus claires, avec un filet.
+  - Un seul accent, **indigo plat** (`--accent`, `#5b5bd6`) : bouton principal, avatar, pastilles de compteur.
+  - Le dégradé rose-violet est **réservé à l'orbe et au logo « DLEC »**. Plus aucun bouton en dégradé.
+  - Bouton envoyer : clair en sombre (`#ececf1`, flèche foncée), indigo en clair. Jamais foncé.
+  - Les icônes sont colorées par sens (vert : encaissé ; orange : MTN MoMo, alerte ; bleu : chiffre d'affaires, panier ; indigo : commandes), **sans carré de fond**.
+- **Cartes de données** (référence « Reporting ») :
+  - plates, sans lueur ;
+  - en-tête compact sur une ligne : icône, titre, détail gris, information à droite ;
+  - corps en lignes « icône · libellé · valeur alignée à droite », sur deux colonnes à partir de 640 px et une seule sur téléphone ;
+  - états en pastilles discrètes (« ⚠ stock faible », « ⓘ rupture ») ;
+  - jauges fines et plates.
 - **Téléphone : la priorité** (environ 80 % de l'usage, selon Luciano). Second retour du 11/12 : on suit les captures de référence qu'il a montrées, plus épurées que les maquettes `MobileHome` et `MobileChat`. On ne commite pas ces captures.
   - **Accueil avant connexion** (maquette `Accueil`) : titre de 34 px avec « assistant » en dégradé, orbe de 200 px avec la bulle « Bonjour ! », bouton « Commencer » en pilule.
   - **En-tête** (le même sur l'accueil et en conversation) : menu ☰, logo « DLEC » en dégradé (retour à l'accueil), titre de la conversation en discret, bouclier vert quand Axelor est connecté (orange si les réponses sont lentes).
@@ -39,14 +43,17 @@ Retour de Luciano sur la V3 : l'ordinateur est « déjà pas mal », mais le té
     - bulles de l'utilisateur grises (18 18 4 18) ;
     - trace discrète (« ✓ Lecture du stock… · 17 ms › ») ;
     - bouton « Aller en bas » quand on remonte.
-  - **Saisie en pilule :** « + » discret pour le contexte et les actions `/`, micro en simple icône. Le bouton envoyer est **lavande claire, jamais foncé** (`.send-btn`).
+  - **Saisie en pilule :** « + » discret pour le contexte et les actions `/`, micro en simple icône, bouton envoyer clair (`.send-btn`).
   - **Tiroir :**
-    - rubriques « ESPACE » et « RÉCENTS » en petites capitales ;
+    - rubriques « ESPACE » et « RÉCENTS » en petites capitales, avec la corbeille « Effacer l'historique » (après confirmation) ;
     - point vert sur la conversation en cours ;
-    - en bas, le bouton « Nouvelle conversation » violet et une roue dentée (Paramètres) ;
-    - puis le compte : initiales sur fond violet, nom, rôle et le menu « … » (Paramètres, Thème en trois icônes, Se déconnecter).
+    - les lignes ne rétrécissent jamais (`shrink-0`) : la liste défile ;
+    - en bas, et **sur téléphone seulement**, le bouton « Nouvelle conversation » et une roue dentée (Paramètres). Sur ordinateur, « Nouvelle conversation » reste en haut de la barre, comme dans ChatGPT ;
+    - puis le compte : initiales sur l'accent, nom, « rôle · société ». La ligne entière ouvre le menu (Paramètres, Thème en trois icônes, Se déconnecter).
   - **Pas de lecture à voix haute** (ni bouton « Écouter », ni lecture automatique) : jugée sans intérêt. La dictée au micro reste.
-- **Tuiles de chiffres** (comme la capture Entra) : icône teintée selon le libellé (commandes, encaissé, espèces, MTN MoMo, panier…), gros chiffre, libellé ; la première tuile est mise en avant en violet.
+- **Ordinateur :**
+  - accueil avec la saisie au centre et les suggestions en pastilles dessous (compteur sur l'accent) ;
+  - la pastille « Axelor · données en direct » est remplacée par un bouclier vert, orange si les réponses sont lentes.
 - **Paramètres** (menu « … » ou roue dentée du tiroir). C'est un dialogue sur ordinateur et une page plein écran sur téléphone, avec quatre rubriques :
   - **Apparence :** thème automatique, clair ou sombre ; taille du texte ; animations.
   - **Conversation :** contexte par défaut ; Entrée envoie ; suites proposées ; panneau ouvert de lui-même.

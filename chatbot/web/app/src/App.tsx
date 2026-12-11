@@ -185,6 +185,18 @@ export default function App() {
     send(s.message);
   };
 
+  const clearRecents = async () => {
+    if (busyRef.current) return;
+    if (!window.confirm("Effacer tout l'historique de vos conversations ? Cette action ne peut pas être annulée.")) return;
+    try {
+      await api.clearRecents();
+      setRecents([]);
+      newConversation();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Historique non effacé.");
+    }
+  };
+
   const newConversation = useCallback(() => {
     if (busyRef.current) return;
     setConvId(null);
@@ -265,10 +277,10 @@ export default function App() {
       recents={recents}
       activeId={convId}
       counters={home?.counters || {}}
-      slow={slow}
       onNew={newConversation}
       onSpace={space}
       onOpen={openRecent}
+      onClear={clearRecents}
       onLogout={logout}
       theme={settings.theme}
       onTheme={(t) => updateSettings({ theme: t })}
@@ -283,7 +295,22 @@ export default function App() {
   const iconBtn = "flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-ink-3 hover:bg-raised hover:text-ink-2";
   const roundBtn = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-2";
   const panelTarget = panel || cited;
+  const axelorLabel = slow ? "Axelor connecté · réponses lentes" : "Axelor connecté · données en direct";
   const mobileHome = mobile && messages.length === 0;
+  const deskHome = !mobile && messages.length === 0; // ordinateur : saisie au centre de l'accueil, suggestions dessous
+  const composerEl = (
+    <Composer
+      ref={composer}
+      onSend={send}
+      onStop={() => abort.current?.abort()}
+      busy={busy}
+      commands={profile.commands}
+      context={context}
+      onContext={setContext}
+      mobile={mobile}
+      enterSends={settings.enterSends}
+    />
+  );
   const panelToggle = panelTarget && (
     <button
       type="button"
@@ -325,7 +352,7 @@ export default function App() {
             </button>
             <span className="min-w-0 flex-1 truncate px-1 text-[13px] text-muted">{messages.length ? title : ""}</span>
             {panelToggle}
-            <span className={roundBtn} role="img" aria-label={slow ? "Axelor connecté, réponses lentes" : "Axelor connecté"} title={slow ? "Axelor connecté, réponses lentes" : "Axelor connecté"}>
+            <span className={roundBtn} role="img" aria-label={axelorLabel} title={axelorLabel}>
               <ShieldCheck size={20} weight="duotone" className={slow ? "text-warn" : "text-ok"} aria-hidden />
             </span>
           </header>
@@ -338,11 +365,12 @@ export default function App() {
               </span>
               <span className="truncate font-medium">{title}</span>
             </nav>
-            <span className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-full border border-line-btn px-2.5 py-[3px] text-[12px] text-ink-3 sm:flex">
-              <span className={`h-1.5 w-1.5 rounded-full ${slow ? "bg-warn-bar" : "bg-ok"}`} aria-hidden />
-              Axelor · données en direct
-            </span>
-            <div className="flex items-center gap-1">{panelToggle}</div>
+            <div className="ml-auto flex items-center gap-1">
+              {panelToggle}
+              <span className="flex h-8 w-8 items-center justify-center" role="img" aria-label={axelorLabel} title={axelorLabel}>
+                <ShieldCheck size={19} weight="duotone" className={slow ? "text-warn" : "text-ok"} aria-hidden />
+              </span>
+            </div>
           </header>
         )}
         <div
@@ -363,7 +391,9 @@ export default function App() {
               mobile ? (
                 <MobileHome profile={profile} home={home} onAction={act} />
               ) : (
-                <Empty profile={profile} home={home} onAction={act} />
+                <Empty profile={profile} home={home} onAction={act}>
+                  {composerEl}
+                </Empty>
               )
             ) : (
               <div className="flex flex-col gap-3.5">
@@ -410,17 +440,7 @@ export default function App() {
           </div>
         )}
         <footer className={`mx-auto flex w-full max-w-[672px] shrink-0 flex-col items-center gap-2 px-4 pt-2 ${mobile ? "pb-[max(14px,env(safe-area-inset-bottom))]" : "pb-4"}`}>
-          <Composer
-            ref={composer}
-            onSend={send}
-            onStop={() => abort.current?.abort()}
-            busy={busy}
-            commands={profile.commands}
-            context={context}
-            onContext={setContext}
-            mobile={mobile}
-            enterSends={settings.enterSends}
-          />
+          {!deskHome && composerEl}
           {!mobileHome && <div className="text-center text-[11.5px] text-muted">{DISCLAIMER}</div>}
         </footer>
         <div className="sr-only" aria-live="polite">

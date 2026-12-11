@@ -202,8 +202,8 @@ export function ContextPanel({ target, axelorUrl, live, onAct, onClose, sheet = 
   const body = (
     <div className="flex flex-col gap-[18px] p-4">
       <div className="flex items-center gap-3">
-        <div className={`badge-icon ${target.kind === "article" ? "tone-violet" : "tone-green"} flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px]`}>
-          <Icon size={22} weight="duotone" aria-hidden />
+        <div className={`${target.kind === "article" ? "tone-violet" : "tone-green"} flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-line-2`}>
+          <Icon size={22} weight="duotone" className="tone-text" aria-hidden />
         </div>
         <div className="min-w-0">
           <div className="truncate text-[15px] font-semibold">
@@ -230,7 +230,7 @@ export function ContextPanel({ target, axelorUrl, live, onAct, onClose, sheet = 
               type="button"
               disabled={!live}
               onClick={() => onAct(main)}
-              className="grad-btn h-9 rounded-[10px] text-[13.5px] font-semibold shadow-float disabled:opacity-40"
+              className="btn-accent h-9 rounded-[10px] text-[13.5px] font-semibold disabled:opacity-40"
             >
               {main.label}
             </button>

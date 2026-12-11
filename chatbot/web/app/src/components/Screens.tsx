@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, CaretRight, Desktop, DotsThree, GearSix, MagnifyingGlass, Moon, NotePencil, SignOut, Sun, Warning, X } from "@phosphor-icons/react";
+import { ArrowRight, CaretRight, Desktop, GearSix, MagnifyingGlass, Moon, NotePencil, SignOut, Sun, Trash, Warning, X } from "@phosphor-icons/react";
 import { api, ApiError } from "../api";
 import type { Action, Home, Profile, Recent, Space } from "../types";
 import type { ThemePref } from "../settings";
@@ -155,7 +155,7 @@ export function Login({ onLogged }: { onLogged: (p: Profile) => void }) {
   );
 }
 
-// ------------------------------------------------------------------ menu du compte (« … ») : paramètres, thème, déconnexion
+// ------------------------------------------------------------------ compte (pied de la barre) : la ligne entière ouvre le menu
 function AccountMenu({ profile, theme, onTheme, onLogout, onSettings }: {
   profile: Profile;
   theme: ThemePref;
@@ -170,17 +170,30 @@ function AccountMenu({ profile, theme, onTheme, onLogout, onSettings }: {
     { key: "clair", label: "Clair", Icon: Sun },
     { key: "sombre", label: "Sombre", Icon: Moon },
   ];
+  const sub = [profile.user.role_label, profile.user.company].filter(Boolean).join(" · ");
   return (
     <div className="relative">
-      <button type="button" aria-label="Menu du compte" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="flex h-8 w-8 items-center justify-center rounded-[8px] text-ink-3 hover:bg-raised hover:text-ink-2">
-        <DotsThree size={18} weight="bold" />
+      <button
+        type="button"
+        aria-label="Menu du compte"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left hover:bg-raised"
+      >
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[12px] font-semibold text-white" aria-hidden>
+          {initials(profile.user.name)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13.5px] font-semibold text-ink">{profile.user.name}</span>
+          <span className="block truncate text-[12px] text-muted">{sub}</span>
+        </span>
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden />
-          <div role="menu" className="rise absolute bottom-full right-0 z-20 mb-2 w-[264px] rounded-[14px] border border-line-2 bg-side p-1.5 shadow-float">
-            <div className="truncate px-2.5 pb-2 pt-1.5 text-[12px] text-muted">{profile.user.login}</div>
+          <div role="menu" className="rise absolute bottom-full left-0 right-0 z-20 mb-2 rounded-[12px] border border-line-2 bg-raised p-1.5 shadow-float">
+            <div className="truncate px-2.5 pb-1.5 pt-1 text-[12px] text-muted">{profile.user.login}</div>
             <button type="button" role="menuitem" className={item} onClick={() => { onSettings(); setOpen(false); }}>
               <GearSix size={18} className="text-ink-3" />
               Paramètres
@@ -192,7 +205,7 @@ function AccountMenu({ profile, theme, onTheme, onLogout, onSettings }: {
                 {themes.map(({ key, label, Icon }) => (
                   <button key={key} type="button" role="radio" aria-checked={theme === key} aria-label={label} title={label}
                     onClick={() => onTheme(key)}
-                    className={`flex h-7 w-8 items-center justify-center rounded-[6px] ${theme === key ? "bg-seg-on text-ink shadow-soft" : "text-ink-3 hover:text-ink-2"}`}>
+                    className={`flex h-7 w-8 items-center justify-center rounded-[6px] ${theme === key ? "bg-seg-on text-ink" : "text-ink-3 hover:text-ink-2"}`}>
                     <Icon size={15} aria-hidden />
                   </button>
                 ))}
@@ -210,17 +223,17 @@ function AccountMenu({ profile, theme, onTheme, onLogout, onSettings }: {
   );
 }
 
-// ------------------------------------------------------------------ barre latérale (240 px ; tiroir sur téléphone)
+// ------------------------------------------------------------------ barre latérale (248 px ; tiroir sur téléphone)
 export function Sidebar({
   profile,
   recents,
   activeId,
   counters,
-  slow,
   busyId,
   onNew,
   onSpace,
   onOpen,
+  onClear,
   onLogout,
   theme,
   onTheme,
@@ -231,12 +244,12 @@ export function Sidebar({
   recents: Recent[];
   activeId: string | null;
   counters: Record<string, number>;
-  slow: boolean;
   /** conversation dont une réponse est en cours (point vert) */
   busyId: string | null;
   onNew: () => void;
   onSpace: (s: Space) => void;
   onOpen: (id: string) => void;
+  onClear: () => void;
   onLogout: () => void;
   theme: ThemePref;
   onTheme: (t: ThemePref) => void;
@@ -247,8 +260,9 @@ export function Sidebar({
   const input = useRef<HTMLInputElement>(null);
   const shown = recents.filter((r) => !search || r.title.toLowerCase().includes(search.toLowerCase()));
   const drawer = Boolean(onClose);
-  const row = `flex w-full items-center gap-3 rounded-[8px] px-2.5 text-left text-ink-2 hover:bg-raised ${drawer ? "h-10 text-[14.5px]" : "h-8 text-[13.5px]"}`;
-  const section = "flex items-center justify-between px-2.5 pb-1.5 pt-5 text-[11px] font-medium uppercase tracking-[0.08em] text-faint";
+  // shrink-0 : dans une colonne flexible, les lignes se seraient écrasées dès que la fenêtre est basse
+  const row = `flex w-full shrink-0 items-center gap-3 rounded-[8px] px-2.5 text-left text-ink-2 hover:bg-raised hover:text-ink ${drawer ? "h-11 text-[15px]" : "h-8 text-[13.5px]"}`;
+  const section = "flex shrink-0 items-center justify-between px-2.5 pb-1 pt-5 text-[11px] font-medium uppercase tracking-[0.08em] text-faint";
 
   // raccourcis clavier : N (nouvelle conversation, hors saisie) et ⌘K / Ctrl+K (rechercher)
   useEffect(() => {
@@ -269,10 +283,10 @@ export function Sidebar({
 
   return (
     <aside
-      className={`flex h-full shrink-0 flex-col border-r border-line bg-side px-2 py-3 ${drawer ? "slide-in w-[min(86vw,320px)]" : "w-[240px]"}`}
+      className={`flex h-full shrink-0 flex-col border-r border-line bg-side px-2 py-3 ${drawer ? "slide-in w-[min(86vw,320px)]" : "w-[248px]"}`}
       aria-label="Menu"
     >
-      <div className="mb-1 flex h-10 items-center gap-2.5 px-2.5">
+      <div className="mb-1 flex h-10 shrink-0 items-center gap-2.5 px-2.5">
         <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-chip text-[11.5px] font-semibold text-ink-2" aria-hidden>
           {initial(profile.user.company || "D")}
         </span>
@@ -283,8 +297,16 @@ export function Sidebar({
           </button>
         )}
       </div>
+      {/* ordinateur : « Nouvelle conversation » en haut, comme ChatGPT ; téléphone : gros bouton en bas du tiroir */}
+      {!drawer && (
+        <button type="button" onClick={onNew} className={row}>
+          <NotePencil size={16} className="text-ink-3" aria-hidden />
+          Nouvelle conversation
+          <span className="ml-auto font-mono text-[11px] text-faint">N</span>
+        </button>
+      )}
       <button type="button" onClick={() => setSearch(search === null ? "" : null)} aria-expanded={search !== null} className={row}>
-        <MagnifyingGlass size={drawer ? 18 : 16} className="text-ink-3" aria-hidden />
+        <MagnifyingGlass size={drawer ? 19 : 16} className="text-ink-3" aria-hidden />
         Rechercher
         {!drawer && <span className="ml-auto font-mono text-[11px] text-faint">⌘K</span>}
       </button>
@@ -297,7 +319,7 @@ export function Sidebar({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && setSearch(null)}
-          className="mx-1 mt-1 h-9 rounded-[8px] border border-line-2 bg-field px-3 text-[14px] outline-none placeholder:text-faint focus:shadow-focus focus-visible:outline-none"
+          className="mx-1 mt-1 h-9 shrink-0 rounded-[8px] border border-line-2 bg-field px-3 text-[14px] outline-none placeholder:text-faint focus:shadow-focus focus-visible:outline-none"
         />
       )}
       <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1">
@@ -306,7 +328,7 @@ export function Sidebar({
           const n = s.counter ? counters[s.counter] : undefined;
           return (
             <button key={s.key} type="button" onClick={() => onSpace(s)} className={row}>
-              <NamedIcon name={s.icon} size={drawer ? 18 : 16} className="text-ink-3" />
+              <NamedIcon name={s.icon} size={drawer ? 19 : 16} className="text-ink-3" />
               {s.label}
               {n ? (
                 <span className="num ml-auto rounded-full bg-violet/15 px-2 py-px text-[11.5px] font-semibold text-violet" aria-label={`${n} à traiter`}>
@@ -316,54 +338,48 @@ export function Sidebar({
             </button>
           );
         })}
-        <div className={section}>Récents</div>
+        <div className={section}>
+          Récents
+          {recents.length > 0 && (
+            <button
+              type="button"
+              onClick={onClear}
+              aria-label="Effacer l'historique"
+              title="Effacer l'historique"
+              className="-my-1 -mr-1.5 flex h-7 w-7 items-center justify-center rounded-[6px] text-faint normal-case tracking-normal hover:bg-raised hover:text-ink-2"
+            >
+              <Trash size={15} aria-hidden />
+            </button>
+          )}
+        </div>
         {shown.map((r) => (
           <button
             key={r.id}
             type="button"
             onClick={() => onOpen(r.id)}
             aria-current={r.id === activeId ? "page" : undefined}
-            className={`flex w-full items-center gap-2 rounded-[8px] px-2.5 text-left ${drawer ? "h-10 text-[14.5px]" : "h-8 text-[13.5px]"} ${
-              r.id === activeId ? "bg-raised text-ink" : "text-ink-2 hover:bg-raised hover:text-ink"
-            }`}
+            className={`${row} ${r.id === activeId ? "bg-raised !text-ink" : ""}`}
           >
             <span className="min-w-0 flex-1 truncate">{r.title}</span>
             {r.id === busyId && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ok" aria-label="Réponse en cours" />}
           </button>
         ))}
         {shown.length === 0 && (
-          <p className="px-2.5 pt-1 text-[13px] text-muted">{search ? "Aucun résultat." : "Aucune conversation."}</p>
+          <p className="shrink-0 px-2.5 pt-1 text-[13px] text-muted">{search ? "Aucun résultat." : "Aucune conversation."}</p>
         )}
       </div>
-      <div className="mt-2 flex items-center gap-2 px-1">
-        <button
-          type="button"
-          onClick={onNew}
-          className="grad-btn flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13.5px] font-semibold shadow-float"
-        >
-          <NotePencil size={17} aria-hidden />
-          Nouvelle conversation
-        </button>
-        <button type="button" onClick={onSettings} aria-label="Paramètres" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line-2 text-ink-2 hover:bg-raised">
-          <GearSix size={18} aria-hidden />
-        </button>
-      </div>
-      <div className="mt-2.5 flex items-center gap-2.5 border-t border-line px-1.5 pt-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet text-[12.5px] font-semibold text-white" aria-hidden>
-          {initials(profile.user.name)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[13.5px] font-semibold">{profile.user.name}</div>
-          <div className="flex items-center gap-1.5 truncate text-[12px] text-muted">
-            <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${slow ? "bg-warn-bar" : "bg-ok"}`}
-              role="img"
-              aria-label={slow ? "Axelor connecté, réponses lentes" : "Axelor connecté"}
-              title={slow ? "Axelor connecté, réponses lentes" : "Axelor connecté"}
-            />
-            {profile.user.role_label}
-          </div>
+      {drawer && (
+        <div className="mt-2 flex shrink-0 items-center gap-2 px-1">
+          <button type="button" onClick={onNew} className="btn-accent flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full text-[15px] font-semibold">
+            <NotePencil size={18} aria-hidden />
+            Nouvelle conversation
+          </button>
+          <button type="button" onClick={onSettings} aria-label="Paramètres" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line-2 text-ink-2 hover:bg-raised">
+            <GearSix size={20} aria-hidden />
+          </button>
         </div>
+      )}
+      <div className="mt-2 shrink-0 border-t border-line pt-2">
         <AccountMenu profile={profile} theme={theme} onTheme={onTheme} onLogout={onLogout} onSettings={onSettings} />
       </div>
     </aside>
@@ -404,7 +420,7 @@ function SuggestionIcon({ name, alert }: { name: string; alert?: boolean }) {
 }
 
 // ------------------------------------------------------------------ conversation vide : accueil (ordinateur)
-export function Empty({ profile, home, onAction }: { profile: Profile; home: Home | null; onAction: (a: Action) => void }) {
+export function Empty({ profile, home, onAction, children }: { profile: Profile; home: Home | null; onAction: (a: Action) => void; children?: React.ReactNode }) {
   const first = profile.user.name.split(/\s+/)[0];
   const items = homeSuggestions(profile, home);
   return (
@@ -414,13 +430,14 @@ export function Empty({ profile, home, onAction }: { profile: Profile; home: Hom
       </div>
       <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.015em]">Bonjour, {first}</h1>
       <p className="mt-1.5 text-[14.5px] text-ink-3">Stock, ventes et factures, en direct d'Axelor.</p>
-      <div className="mt-7 flex max-w-[600px] flex-wrap justify-center gap-2">
+      <div className="mt-7 w-full text-left">{children}</div>
+      <div className="mt-4 flex max-w-[640px] flex-wrap justify-center gap-2">
         {items.map((s) => (
           <button
             key={s.key}
             type="button"
             onClick={() => onAction(s.action)}
-            className="flex h-10 items-center gap-2 rounded-full border border-line-2 px-3.5 text-[13.5px] text-ink-2 transition duration-150 hover:bg-raised hover:text-ink"
+            className="flex h-9 items-center gap-2 rounded-full border border-line-2 px-3.5 text-[13px] text-ink-2 transition duration-150 hover:bg-raised hover:text-ink"
           >
             <SuggestionIcon name={s.icon} alert={s.alert} />
             {s.label}

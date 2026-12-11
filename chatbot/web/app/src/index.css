@@ -29,27 +29,27 @@
 /* Jetons (DESIGN.md, révision du 11/12). Sombre par défaut sur ordinateur, clair sur téléphone. */
 :root,
 [data-theme="dark"] {
-  --bg: #0c0c0e;
-  --app: #0c0c0e; /* fond du téléphone */
-  --pill: #222227; /* saisie en pilule (téléphone) */
-  --side: #0f0f11;
-  --surface: #131317;
-  --raised: #1c1c21;
-  --field: #141418;
-  --card: #141418;
-  --seg: #17171b;
-  --seg-on: #26262c;
-  --chip: #1f1f25;
-  --avatar: #2a2a31;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-2: rgba(255, 255, 255, 0.11);
-  --line-soft: rgba(255, 255, 255, 0.05);
-  --line-btn: rgba(255, 255, 255, 0.1);
-  --ink: #f1f1f3;
-  --ink-2: #d8d8dc;
-  --ink-3: #a5a5ae;
-  --muted: #7a7a84;
-  --faint: #62626b;
+  --bg: #19191c;
+  --app: #19191c; /* fond du téléphone */
+  --pill: #26262a; /* saisie en pilule */
+  --side: #141416;
+  --surface: #1e1e22;
+  --raised: #27272c;
+  --field: #1f1f23;
+  --card: #202024;
+  --seg: #1d1d21;
+  --seg-on: #303036;
+  --chip: #26262b;
+  --avatar: #2e2e34;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --line-soft: rgba(255, 255, 255, 0.06);
+  --line-btn: rgba(255, 255, 255, 0.12);
+  --ink: #ededf0;
+  --ink-2: #c9c9cf;
+  --ink-3: #a1a1aa;
+  --muted: #8a8a94;
+  --faint: #6f6f79;
   --sep: #3f3f46;
   --btn: #f1f1f3;
   --btn-ink: #0c0c0e;
@@ -63,16 +63,17 @@
   --scroll: rgba(255, 255, 255, 0.12);
   --scrim: rgba(0, 0, 0, 0.55);
   --shadow: none;
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --card-shadow: none;
   --float: 0 12px 40px rgba(0, 0, 0, 0.5);
-  --focus: 0 0 0 4px rgba(124, 108, 246, 0.14);
-  /* couleurs des cartes (triplets RVB) */
-  --c-violet: 147 133 255;
-  --c-green: 52 211 153;
-  --c-orange: 245 165 36;
+  --focus: 0 0 0 4px rgba(99, 102, 241, 0.18);
+  /* accent indigo (plat) et couleurs des icônes (triplets RVB) */
+  --accent: #5b5bd6;
+  --c-violet: 140 140 250;
+  --c-green: 74 222 128;
+  --c-orange: 251 146 60;
   --c-blue: 96 165 250;
-  --c-pink: 236 121 201;
-  --glow: 0.16;
+  --c-pink: 244 114 182;
+  --glow: 0;
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -112,13 +113,14 @@
   --shadow: 0 1px 2px rgba(30, 20, 80, 0.05);
   --card-shadow: 0 1px 2px rgba(30, 20, 80, 0.04), 0 8px 24px rgba(30, 20, 80, 0.06);
   --float: 0 6px 20px rgba(30, 20, 80, 0.1);
-  --focus: 0 0 0 4px rgba(108, 92, 231, 0.12);
-  --c-violet: 108 92 231;
+  --focus: 0 0 0 4px rgba(91, 91, 214, 0.14);
+  --accent: #5b5bd6;
+  --c-violet: 79 79 200;
   --c-green: 16 163 112;
   --c-orange: 232 121 34;
   --c-blue: 37 117 235;
   --c-pink: 214 74 170;
-  --glow: 0.09;
+  --glow: 0;
   color-scheme: light;
 }
 
@@ -178,9 +180,9 @@ button:disabled {
 /* Carte colorée : --tone donne la couleur (lueur en haut à gauche, pastille d'icône, jauges). */
 .card {
   --tone: var(--c-violet);
-  background: radial-gradient(120% 90% at 0% 0%, rgb(var(--tone) / var(--glow)) 0%, transparent 55%), var(--card);
+  background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: var(--card-shadow);
   overflow: hidden;
 }
@@ -194,22 +196,30 @@ button:disabled {
   color: rgb(var(--tone));
 }
 .bar-fill {
-  background: linear-gradient(90deg, rgb(var(--tone) / 0.75), rgb(var(--tone)));
+  background: rgb(var(--tone));
 }
 .bar-low {
-  background: linear-gradient(90deg, #f6b25b, #f08a3c);
+  background: rgb(var(--c-orange));
 }
 .tone-text {
   color: rgb(var(--tone));
 }
-.grad-btn {
-  background: linear-gradient(135deg, #b65cf0 0%, #7c6cf6 55%, #6c5ce7 100%);
+/* Bouton principal : indigo plat (pas de dégradé ; le dégradé est réservé à l'orbe et au logo) */
+.btn-accent {
+  background: var(--accent);
   color: #fff;
+}
+.btn-accent:hover {
+  filter: brightness(1.08);
 }
 /* Envoyer : lavande claire, jamais foncée (retour du 11/12) */
 .send-btn {
-  background: linear-gradient(135deg, #e4dcff 0%, #c7b8ff 100%);
-  color: #3b2a8f;
+  background: #ececf1;
+  color: #18181b;
+}
+[data-theme="light"] .send-btn {
+  background: var(--accent);
+  color: #fff;
 }
 .send-btn:disabled {
   background: var(--raised);

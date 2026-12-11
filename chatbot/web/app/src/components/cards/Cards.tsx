@@ -50,15 +50,16 @@ function listLook(title: string): [ToneName, PhIcon] {
   return ["violet", Package];
 }
 
+/** En-tête compact (référence « Reporting ») : icône teintée, titre, détail gris, information à droite. */
 function Head({ Icon, title, right, children }: { Icon: PhIcon; title: React.ReactNode; right?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2.5 px-4 pb-3 pt-3.5">
-      <Icon size={20} weight="duotone" className="shrink-0 tone-text" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[14.5px] font-semibold leading-tight text-ink">{title}</div>
-        {children && <div className="mt-0.5 truncate text-[12px] text-muted">{children}</div>}
+    <div className="flex min-h-[44px] items-center gap-2 border-b border-line-soft px-3.5 py-2.5">
+      <Icon size={17} weight="duotone" className="shrink-0 tone-text" aria-hidden />
+      <div className="min-w-0 flex-1 truncate text-[13.5px] leading-tight">
+        <span className="font-semibold text-ink">{title}</span>
+        {children && <span className="text-[12.5px] text-muted"> · {children}</span>}
       </div>
-      {right && <div className="shrink-0">{right}</div>}
+      {right && <div className="shrink-0 text-[12.5px] text-muted">{right}</div>}
     </div>
   );
 }
@@ -98,7 +99,7 @@ export function Button({ a, ctx, kind = "line" }: { a: Action; ctx: Ctx; kind?: 
   const once = useRef(false);
   const cls =
     kind === "primary"
-      ? "h-9 grad-btn px-3.5 font-semibold shadow-float"
+      ? "h-9 btn-accent px-3.5 font-semibold"
       : kind === "line"
         ? "h-9 border border-line-btn bg-card px-3 font-medium text-ink-2 hover:bg-raised"
         : "h-8 px-2 font-medium tone-text hover:underline";
@@ -122,8 +123,8 @@ export function Button({ a, ctx, kind = "line" }: { a: Action; ctx: Ctx; kind?: 
 
 function Gauge({ ratio, low, className = "" }: { ratio: number; low: boolean; className?: string }) {
   return (
-    <span className={`block h-1.5 overflow-hidden rounded-full bg-gauge ${className}`} aria-hidden>
-      <span className={`block h-1.5 rounded-full ${low ? "bar-low" : "bar-fill"}`} style={{ width: `${Math.max(ratio * 100, ratio > 0 ? 5 : 0)}%` }} />
+    <span className={`block h-1 overflow-hidden rounded-full bg-gauge ${className}`} aria-hidden>
+      <span className={`block h-1 rounded-full ${low ? "bar-low" : "bar-fill"}`} style={{ width: `${Math.max(ratio * 100, ratio > 0 ? 5 : 0)}%` }} />
     </span>
   );
 }
@@ -151,26 +152,19 @@ function Chiffres({ card }: { card: Extract<Card, { type: "chiffres" }> }) {
   const Icon = card.title === "Bénéfice" ? TrendUp : card.accent === "violet" ? Wrench : ChartBar;
   return (
     <section aria-label={card.title} className={`card tone-${t}`}>
-      <Head Icon={Icon} title={card.title}>
-        {[card.date, card.unit && `en ${card.unit}`].filter(Boolean).join(" · ")}
+      <Head Icon={Icon} title={card.title} right={card.unit ? `en ${card.unit}` : undefined}>
+        {card.date}
       </Head>
-      <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:grid-cols-3">
-        {card.items.map((it, i) => {
+      <div className="grid grid-cols-1 gap-x-6 px-3.5 py-1.5 sm:grid-cols-2">
+        {card.items.map((it) => {
           const [ItemIcon, itemTone] = itemLook(it.label);
           return (
-            <div
-              key={it.label}
-              className={`tone-${itemTone} flex flex-col gap-2 rounded-[12px] border px-3 py-2.5 ${
-                i === 0 ? "border-violet/45 bg-violet/10" : "border-line-2 bg-surface/50"
-              }`}
-            >
-              <ItemIcon size={18} className="tone-text" aria-hidden />
-              <div>
-                <div className={`num font-display text-[20px] font-semibold leading-tight ${it.tone === "done" ? "text-ok" : it.tone === "wait" ? "text-warn" : "text-ink"}`}>
-                  {it.value}
-                </div>
-                <div className="mt-0.5 truncate text-[12px] text-ink-3">{it.label}</div>
-              </div>
+            <div key={it.label} className={`tone-${itemTone} flex min-h-[38px] items-center gap-2.5`}>
+              <ItemIcon size={16} className="shrink-0 tone-text" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink-2">{it.label}</span>
+              <span className={`num shrink-0 text-[14.5px] font-semibold ${it.tone === "done" ? "text-ok" : it.tone === "wait" ? "text-warn" : "text-ink"}`}>
+                {it.value}
+              </span>
             </div>
           );
         })}
@@ -194,25 +188,24 @@ function Stock({ card, ctx }: { card: Extract<Card, { type: "stock" }>; ctx: Ctx
           </Opener>
         }
         right={
-          <span className="flex items-baseline gap-1">
-            <span className="num font-display text-[28px] font-bold leading-none tone-text">{card.total}</span>
-            {card.unit && <span className="text-[12px] text-muted">{card.unit.toLowerCase()}</span>}
+          <span className="text-ink">
+            <span className="num font-display text-[17px] font-bold">{card.total}</span>
+            {card.unit && <span className="ml-1 text-[12px] text-muted">{card.unit.toLowerCase()}</span>}
           </span>
         }
       >
         <span className="font-mono text-[11.5px]">{code}</span>
-        {card.alert && <span className="ml-2 font-medium text-warn">· {card.alert}</span>}
       </Head>
-      <div className="flex flex-col gap-3 px-4 pb-4">
+      <div className="flex flex-col gap-2.5 px-3.5 py-3">
         {card.rows.map((r) => {
           const lowRow = Boolean(r.alert);
           return (
             <div key={r.location} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between text-[13.5px]">
+              <div className="flex items-center justify-between gap-2 text-[13.5px]">
                 <span className="text-ink-2">{r.location}</span>
-                <span className="flex items-baseline gap-2">
-                  {lowRow && <span className="rounded-full bg-orange/15 px-2 py-px text-[11.5px] font-medium text-warn">{r.alert === "rupture" ? "rupture" : "faible"}</span>}
-                  <span className={`num font-display text-[16px] font-semibold ${r.alert === "rupture" ? "text-err" : "text-ink"}`}>{r.qty}</span>
+                <span className="flex items-center gap-2">
+                  {lowRow && <Chip tone={r.alert === "rupture" ? "alert" : "wait"}>{r.alert === "rupture" ? "rupture" : "stock faible"}</Chip>}
+                  <span className={`num w-8 text-right text-[14.5px] font-semibold ${r.alert === "rupture" ? "text-err" : "text-ink"}`}>{r.qty}</span>
                 </span>
               </div>
               <Gauge ratio={r.ratio} low={lowRow} />
@@ -220,12 +213,25 @@ function Stock({ card, ctx }: { card: Extract<Card, { type: "stock" }>; ctx: Ctx
           );
         })}
         {card.rows.length === 0 && <p className="text-[13px] text-muted">Aucun stock dans les emplacements.</p>}
-        <div className="flex justify-between border-t border-line-soft pt-2.5 text-[12px] text-muted">
-          <span>Prévu après livraisons et réceptions</span>
-          <span className="num font-medium text-ink-3">{future || "–"}</span>
-        </div>
+        {future > 0 && future !== card.total && (
+          <p className="text-[12px] text-muted">
+            Prévu après livraisons et réceptions : <span className="num font-medium text-ink-3">{future}</span>
+          </p>
+        )}
       </div>
     </section>
+  );
+}
+
+/** Pastille d'état (référence « Inventaires ») : fond discret, icône et texte colorés. */
+function Chip({ tone: t, children }: { tone: "ok" | "wait" | "alert"; children: React.ReactNode }) {
+  const cls = t === "ok" ? "text-ok" : t === "wait" ? "text-warn" : "text-err";
+  const I = t === "ok" ? Check : t === "wait" ? Warning : WarningCircle;
+  return (
+    <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-[6px] border border-line-2 bg-surface px-2 text-[12px] font-medium ${cls}`}>
+      <I size={12} weight="bold" aria-hidden />
+      {children}
+    </span>
   );
 }
 
@@ -241,7 +247,7 @@ function Liste({ card, ctx }: { card: Extract<Card, { type: "liste" }>; ctx: Ctx
         {card.subtitle}
       </Head>
       {card.rows.length === 0 ? (
-        <p className="px-4 pb-4 text-[13px] text-muted">{card.empty || "Rien à afficher."}</p>
+        <p className="px-3.5 py-3 text-[13.5px] text-muted">{card.empty || "Rien à afficher."}</p>
       ) : (
         <ul className="mx-2 mb-2">
           {rows.map((r, i) => (
@@ -260,9 +266,9 @@ function Liste({ card, ctx }: { card: Extract<Card, { type: "liste" }>; ctx: Ctx
               <div className="flex shrink-0 items-center gap-1.5">
                 {r.value &&
                   (r.tone === "alert" || r.tone === "wait" ? (
-                    <span className={`num rounded-full px-2 py-0.5 text-[12px] font-medium ${r.tone === "alert" ? "bg-[rgb(248_113_113/0.14)] text-err" : "bg-orange/15 text-warn"}`}>{r.value}</span>
+                    <Chip tone={r.tone === "alert" ? "alert" : "wait"}>{r.value}</Chip>
                   ) : (
-                    <span className={`num font-display text-[14px] font-semibold ${tone(r.tone)}`}>{r.value}</span>
+                    <span className={`num text-[14px] font-semibold ${tone(r.tone)}`}>{r.value}</span>
                   ))}
                 {r.action && <Button a={r.action} ctx={ctx} kind="link" />}
               </div>
@@ -276,7 +282,7 @@ function Liste({ card, ctx }: { card: Extract<Card, { type: "liste" }>; ctx: Ctx
         </button>
       )}
       {card.footer && (
-        <div className="num flex justify-end border-t border-line-soft bg-[rgb(var(--tone)/0.06)] px-4 py-3 font-display text-[15px] font-semibold">{card.footer}</div>
+        <div className="num flex justify-end border-t border-line-soft px-3.5 py-2.5 text-[14px] font-semibold text-ink">{card.footer}</div>
       )}
     </section>
   );
@@ -357,7 +363,7 @@ function Confirmation({ card, ctx }: { card: Extract<Card, { type: "confirmation
           type="button"
           disabled={off}
           onClick={() => act("confirmed", "Oui, je confirme.")}
-          className="grad-btn h-10 rounded-[11px] px-4 text-[13.5px] font-semibold shadow-float transition duration-150 disabled:opacity-40"
+          className="btn-accent h-10 rounded-[11px] px-4 text-[13.5px] font-semibold transition duration-150 disabled:opacity-40"
         >
           {card.confirm_label}
         </button>
