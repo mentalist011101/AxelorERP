@@ -342,8 +342,19 @@ def generer_facture(s: UserSession, numero: str, confirmer: bool = False):
     o = _order(s, numero)
     if o["statusSelect"] < 3:
         raise AxelorError("La commande doit d'abord être confirmée.")
+    seq = o.get("saleOrderSeq")
+    # Un second appel (modèle qui répète l'outil, double clic) ne doit pas créer une seconde facture :
+    # Axelor l'accepterait et la commande serait facturée deux fois.
+    deja = s.search(M["invoice"], [("saleOrder.id", "=", o["id"]), ("statusSelect", "!=", 4)],
+                    ["invoiceId", "statusSelect", "inTaxTotal"], 1, sort=["id"])
+    if deja:
+        f = deja[0]
+        return {"fait": True, "deja_facturee": True, "commande": seq, "montant": _money(f.get("inTaxTotal")),
+                "facture": f.get("invoiceId") or f"brouillon de la commande {seq}",
+                "suite": "Cette commande a déjà sa facture : rien n'a été créé." +
+                         (f" La caisse la valide avec valider_facture numero={seq}." if f.get("statusSelect") == 1 else "")}
     if not confirmer:
-        return _preview(f"Générer la facture de {o.get('saleOrderSeq')}, {_money(o.get('inTaxTotal'))} TTC")
+        return _preview(f"Générer la facture de {seq}, {_money(o.get('inTaxTotal'))} TTC")
     # Comme l'interface : le bouton ouvre l'assistant « Invoicing » (même modèle SaleOrder), dont le
     # chargement (wizard-onload) prépare les lignes à facturer ; puis « Générer » avec operationSelect=1
     # (facture complète). Sans l'onload, Axelor répond « Please enter amount to invoice ».
