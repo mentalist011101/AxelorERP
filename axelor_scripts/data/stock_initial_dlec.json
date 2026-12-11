@@ -1,0 +1,27 @@
+{
+  "company": "DLEC TEST",
+  "inventories": [
+    {
+      "location": "Réserve",
+      "description": "Stock de départ – Réserve",
+      "lines": {
+        "VEL-001": 12, "VEL-002": 40,
+        "GEM-001": 10, "GEM-003": 6,
+        "ELE-001": 15, "ELE-002": 30,
+        "VAI-001": 60, "VAI-002": 45,
+        "MEU-001": 40, "BEB-001": 8
+      }
+    },
+    {
+      "location": "Boutique",
+      "description": "Stock de départ – Boutique",
+      "lines": {
+        "VEL-001": 3, "VEL-002": 10,
+        "GEM-001": 2, "GEM-003": 1,
+        "ELE-001": 3, "ELE-002": 8,
+        "VAI-001": 15, "VAI-002": 12,
+        "MEU-001": 10, "BEB-001": 2
+      }
+    }
+  ]
+}

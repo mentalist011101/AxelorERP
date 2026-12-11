@@ -11,7 +11,7 @@ Projet : analyse, conception et implémentation d'une solution de gestion de la 
 | `.env.example` | Modèle de configuration (le vrai `.env` n'est jamais versionné) |
 | `.devcontainer/devcontainer.json` | Configuration du GitHub Codespace |
 | `scripts/init-env.sh` | Crée `.env` avec un mot de passe PostgreSQL aléatoire |
-| `scripts/start.sh` | Démarre Axelor (lancé automatiquement dans le Codespace) |
+| `scripts/start.sh` | Démarre Axelor, puis le chatbot si `chatbot/.env` existe (lancé automatiquement dans le Codespace) |
 | `scripts/backup.sh` / `scripts/restore.sh` | Sauvegarde et restauration de la base et des fichiers joints |
 | `docker-compose.prod.yml` + `Caddyfile.example` | Déploiement sur un vrai serveur avec HTTPS |
 
@@ -25,13 +25,18 @@ Projet : analyse, conception et implémentation d'une solution de gestion de la 
    docker compose logs -f app
    ```
    C'est prêt quand apparaît `Server startup in [...] milliseconds`.
-5. Onglet **Ports** → clic droit sur 8080 → **Port Visibility → Public** (si ce n'est pas déjà fait), puis copier l'URL.
+5. Onglet **Ports** : copier l'URL du port 8080. Les ports 8080 (Axelor) et 8090 (chatbot) restent en **Private** : seul le propriétaire du Codespace y accède, et aucun script ne les rend publics.
 6. Se connecter avec `admin` / `admin` et **changer immédiatement le mot de passe**.
+7. **Chatbot DLEC** (facultatif) :
+   - copier `chatbot/.env.example` en `chatbot/.env` et le remplir (clés du modèle de langage) ;
+   - lancer `bash chatbot/web/run.sh --detach`. Ensuite, il démarre tout seul avec le Codespace, sur le port 8090.
+
+   Voir [chatbot/web/README.md](chatbot/web/README.md).
 
 ## 2. Séances de travail
 
-- **Ouvrir** : github.com/codespaces → **…** → **Start codespace**. Axelor redémarre automatiquement (1 à 3 min).
-- **Partager** : envoyer l'URL du port 8080 au groupe (vérifier qu'il est bien en *Public*).
+- **Ouvrir** : github.com/codespaces → **…** → **Start codespace**. Axelor et le chatbot redémarrent automatiquement (1 à 3 min).
+- **Ports** : 8080 et 8090 restent en *Private* (consigne de sécurité) ; ne pas les passer en *Public*.
 - **Fermer** : github.com/codespaces → **…** → **Stop codespace**, pour économiser le quota (60 h/mois).
 
 Chaque membre a son propre compte Axelor (créé par l'administrateur).

@@ -1,0 +1,226 @@
+﻿code;name;accountType.name;parentAccount.code;reconcileOk;classe_syscohada
+10;Capital;Equity;;false;1
+101;Capital social;Equity;10;false;1
+1011;Capital souscrit, non appelé;Equity;101;false;1
+1012;Capital souscrit, appelé, non versé;Equity;101;false;1
+1013;Capital souscrit, appelé, versé, non amorti;Equity;101;false;1
+104;Compte de l'exploitant;Equity;10;false;1
+105;Primes liées au capital social;Equity;10;false;1
+106;Écarts de réévaluation;Equity;10;false;1
+109;Apporteurs, capital souscrit, non appelé;Equity;10;false;1
+11;Réserves;Equity;;false;1
+111;Réserve légale;Equity;11;false;1
+112;Réserves statutaires ou contractuelles;Equity;11;false;1
+118;Autres réserves;Equity;11;false;1
+12;Report à nouveau;Equity;;false;1
+121;Report à nouveau créditeur;Equity;12;false;1
+129;Report à nouveau débiteur;Equity;12;false;1
+13;Résultat net de l'exercice;Equity;;false;1
+131;Résultat net : Bénéfice;Equity;13;false;1
+139;Résultat net : Perte;Equity;13;false;1
+14;Subventions d'investissement;Equity;;false;1
+141;Subventions d'équipement;Equity;14;false;1
+15;Provisions réglementées et fonds assimilés;Equity;;false;1
+16;Emprunts et dettes assimilées;Liability;;false;1
+161;Emprunts obligataires;Liability;16;false;1
+162;Emprunts et dettes auprès des établissements de crédit;Liability;16;false;1
+165;Dépôts et cautionnements reçus;Liability;16;false;1
+17;Dettes de location-acquisition;Liability;;false;1
+172;Emprunts équivalents de crédit-bail immobilier;Liability;17;false;1
+173;Emprunts équivalents de crédit-bail mobilier;Liability;17;false;1
+18;Dettes liées à des participations et comptes de liaison;Liability;;false;1
+19;Provisions pour risques et charges;Liability;;false;1
+191;Provisions pour litiges;Liability;19;false;1
+20;Charges immobilisées (anciens soldes);Asset;;false;2
+21;Immobilisations incorporelles;Asset;;false;2
+211;Frais de développement;Asset;21;false;2
+212;Brevets, licences, concessions et droits similaires;Asset;21;false;2
+213;Logiciels et sites internet;Asset;21;false;2
+215;Fonds commercial;Asset;21;false;2
+22;Terrains;Asset;;false;2
+222;Terrains nus;Asset;22;false;2
+223;Terrains bâtis;Asset;22;false;2
+23;Bâtiments, installations techniques et agencements;Asset;;false;2
+231;Bâtiments industriels, agricoles, administratifs et commerciaux;Asset;23;false;2
+234;Aménagements, agencements et installations techniques;Asset;23;false;2
+24;Matériel, mobilier et actifs biologiques;Asset;;false;2
+241;Matériel et outillage industriel et commercial;Asset;24;false;2
+244;Matériel et mobilier;Asset;24;false;2
+2441;Matériel de bureau;Asset;244;false;2
+2442;Matériel informatique;Asset;244;false;2
+2444;Mobilier de bureau;Asset;244;false;2
+245;Matériel de transport;Asset;24;false;2
+25;Avances et acomptes versés sur immobilisations;Asset;;false;2
+26;Titres de participation;Asset;;false;2
+27;Autres immobilisations financières;Asset;;false;2
+275;Dépôts et cautionnements versés;Asset;27;false;2
+28;Amortissements;Asset;;false;2
+281;Amortissements des immobilisations incorporelles;Asset;28;false;2
+283;Amortissements des bâtiments, installations et agencements;Asset;28;false;2
+284;Amortissements du matériel;Asset;28;false;2
+29;Dépréciations des immobilisations;Asset;;false;2
+31;Marchandises;Asset;;false;3
+311;Marchandises A;Asset;31;false;3
+32;Matières premières et fournitures liées;Asset;;false;3
+33;Autres approvisionnements;Asset;;false;3
+331;Matières consommables;Asset;33;false;3
+334;Fournitures de bureau;Asset;33;false;3
+335;Emballages;Asset;33;false;3
+34;Produits en cours;Asset;;false;3
+35;Services en cours;Asset;;false;3
+36;Produits finis;Asset;;false;3
+37;Produits intermédiaires et résiduels;Asset;;false;3
+38;Stocks en cours de route, en consignation ou en dépôt;Asset;;false;3
+39;Dépréciations des stocks et en-cours de production;Asset;;false;3
+40;Fournisseurs et comptes rattachés;Payable;;true;4
+401;Fournisseurs, dettes en compte;Payable;40;true;4
+4011;Fournisseurs ordinaires;Payable;401;true;4
+402;Fournisseurs, effets à payer;Payable;40;true;4
+408;Fournisseurs, factures non parvenues;Payable;40;true;4
+409;Fournisseurs débiteurs;Asset;40;true;4
+4091;Fournisseurs, avances et acomptes versés;Asset;409;true;4
+41;Clients et comptes rattachés;Receivable;;true;4
+411;Clients;Receivable;41;true;4
+4111;Clients ordinaires;Receivable;411;true;4
+412;Clients, effets à recevoir;Receivable;41;true;4
+416;Créances clients litigieuses ou douteuses;Receivable;41;true;4
+418;Clients, produits à recevoir;Receivable;41;true;4
+419;Clients créditeurs;Liability;41;true;4
+4191;Clients, avances et acomptes reçus;Liability;419;true;4
+42;Personnel;Liability;;true;4
+421;Personnel, avances et acomptes;Asset;42;true;4
+422;Personnel, rémunérations dues;Liability;42;true;4
+43;Organismes sociaux;Liability;;true;4
+431;Sécurité sociale;Liability;43;true;4
+432;Caisses de retraite obligatoire;Liability;43;true;4
+44;État et collectivités publiques;Liability;;false;4
+441;État, impôt sur les bénéfices;Liability;44;false;4
+442;État, autres impôts et taxes;Liability;44;false;4
+443;État, TVA facturée;Liability;44;false;4
+4431;TVA facturée sur ventes;Liability;443;false;4
+4432;TVA facturée sur prestations de services;Liability;443;false;4
+444;État, TVA due ou crédit de TVA;Liability;44;false;4
+4441;État, TVA due;Liability;444;false;4
+4449;État, crédit de TVA à reporter;Asset;444;false;4
+445;État, TVA récupérable;Asset;44;false;4
+4451;TVA récupérable sur immobilisations;Asset;445;false;4
+4452;TVA récupérable sur achats;Asset;445;false;4
+4454;TVA récupérable sur services extérieurs et autres charges;Asset;445;false;4
+447;État, impôts retenus à la source;Liability;44;false;4
+4472;Impôts sur salaires;Liability;447;false;4
+45;Organismes internationaux;Liability;;false;4
+46;Apporteurs, associés et groupe;Liability;;true;4
+461;Apporteurs, opérations sur le capital;Liability;46;true;4
+462;Associés, comptes courants;Liability;46;true;4
+465;Associés, dividendes à payer;Liability;46;true;4
+47;Débiteurs et créditeurs divers;Asset;;true;4
+471;Débiteurs et créditeurs divers;Asset;47;true;4
+476;Charges constatées d'avance;Asset;47;false;4
+477;Produits constatés d'avance;Liability;47;false;4
+48;Créances et dettes hors activités ordinaires (H.A.O.);Liability;;true;4
+481;Fournisseurs d'investissements;Payable;48;true;4
+49;Dépréciations et provisions pour risques à court terme (Tiers);Asset;;false;4
+491;Dépréciations des comptes clients;Asset;49;false;4
+50;Titres de placement;Asset;;false;5
+51;Valeurs à encaisser;Asset;;false;5
+511;Effets à encaisser;Asset;51;false;5
+513;Chèques à encaisser;Asset;51;false;5
+52;Banques;Liquidity;;false;5
+521;Banques locales;Liquidity;52;false;5
+5211;Banque principale;Liquidity;521;false;5
+53;Établissements financiers et assimilés;Liquidity;;false;5
+531;Chèques postaux;Liquidity;53;false;5
+54;Instruments de trésorerie;Liquidity;;false;5
+55;Instruments de monnaie électronique;Liquidity;;false;5
+551;Monnaie électronique - Mobile Money;Liquidity;55;false;5
+56;Banques, crédits de trésorerie et d'escompte;Liability;;false;5
+57;Caisse;Liquidity;;false;5
+571;Caisse siège social;Liquidity;57;false;5
+5711;Caisse en monnaie nationale;Liquidity;571;false;5
+58;Régies d'avances, accréditifs et virements internes;Liquidity;;false;5
+585;Virements de fonds;Liquidity;58;true;5
+59;Dépréciations et provisions pour risques à court terme (Trésorerie);Asset;;false;5
+60;Achats et variations de stocks;Expense;;false;6
+601;Achats de marchandises;Expense;60;false;6
+602;Achats de matières premières et fournitures liées;Expense;60;false;6
+603;Variations des stocks de biens achetés;Expense;60;false;6
+604;Achats stockés de matières et fournitures consommables;Expense;60;false;6
+605;Autres achats;Expense;60;false;6
+6051;Fournitures non stockables - Eau;Expense;605;false;6
+6052;Fournitures non stockables - Électricité;Expense;605;false;6
+6053;Fournitures non stockables - Autres énergies;Expense;605;false;6
+6055;Fournitures de bureau non stockables;Expense;605;false;6
+608;Achats d'emballages;Expense;60;false;6
+61;Transports;Expense;;false;6
+612;Transports sur ventes;Expense;61;false;6
+613;Transports pour le compte de tiers;Expense;61;false;6
+614;Transports du personnel;Expense;61;false;6
+618;Autres frais de transport;Expense;61;false;6
+62;Services extérieurs;Expense;;false;6
+621;Sous-traitance générale;Expense;62;false;6
+622;Locations et charges locatives;Expense;62;false;6
+623;Redevances de location-acquisition;Expense;62;false;6
+624;Entretien, réparations, remise en état et maintenance;Expense;62;false;6
+625;Primes d'assurance;Expense;62;false;6
+626;Études, recherches et documentation;Expense;62;false;6
+627;Publicité, publications, relations publiques;Expense;62;false;6
+628;Frais de télécommunications;Expense;62;false;6
+63;Autres services extérieurs;Expense;;false;6
+631;Frais bancaires;Expense;63;false;6
+632;Rémunérations d'intermédiaires et de conseils;Expense;63;false;6
+6324;Honoraires des professions réglementées;Expense;632;false;6
+633;Frais de formation du personnel;Expense;63;false;6
+637;Rémunérations de personnel extérieur à l'entreprise;Expense;63;false;6
+638;Autres charges externes;Expense;63;false;6
+64;Impôts et taxes;Expense;;false;6
+641;Impôts et taxes directs;Expense;64;false;6
+645;Impôts et taxes indirects;Expense;64;false;6
+646;Droits d'enregistrement;Expense;64;false;6
+65;Autres charges;Expense;;false;6
+651;Pertes sur créances clients et autres débiteurs;Expense;65;false;6
+658;Charges diverses;Expense;65;false;6
+66;Charges de personnel;Expense;;false;6
+661;Rémunérations directes versées au personnel national;Expense;66;false;6
+662;Rémunérations directes versées au personnel non national;Expense;66;false;6
+664;Charges sociales;Expense;66;false;6
+67;Frais financiers et charges assimilées;Expense;;false;6
+671;Intérêts des emprunts;Expense;67;false;6
+674;Autres intérêts;Expense;67;false;6
+676;Pertes de change financières;Expense;67;false;6
+68;Dotations aux amortissements;Expense;;false;6
+681;Dotations aux amortissements d'exploitation;Expense;68;false;6
+69;Dotations aux provisions et aux dépréciations;Expense;;false;6
+691;Dotations aux provisions et aux dépréciations d'exploitation;Expense;69;false;6
+70;Ventes;Income;;false;7
+701;Ventes de marchandises;Income;70;false;7
+702;Ventes de produits finis;Income;70;false;7
+703;Ventes de produits intermédiaires;Income;70;false;7
+704;Ventes de produits résiduels;Income;70;false;7
+705;Travaux facturés;Income;70;false;7
+706;Services vendus;Income;70;false;7
+707;Produits accessoires;Income;70;false;7
+71;Subventions d'exploitation;Income;;false;7
+72;Production immobilisée;Income;;false;7
+73;Variations des stocks de biens et de services produits;Income;;false;7
+75;Autres produits;Income;;false;7
+758;Produits divers;Income;75;false;7
+77;Revenus financiers et produits assimilés;Income;;false;7
+771;Intérêts de prêts et créances diverses;Income;77;false;7
+776;Gains de change financiers;Income;77;false;7
+78;Transferts de charges;Income;;false;7
+781;Transferts de charges d'exploitation;Income;78;false;7
+79;Reprises de provisions, de dépréciations et autres;Income;;false;7
+791;Reprises de provisions et dépréciations d'exploitation;Income;79;false;7
+81;Valeurs comptables des cessions d'immobilisations;Expense;;false;8
+812;Valeurs comptables des cessions d'immobilisations corporelles;Expense;81;false;8
+82;Produits des cessions d'immobilisations;Income;;false;8
+822;Produits des cessions d'immobilisations corporelles;Income;82;false;8
+83;Charges hors activités ordinaires;Expense;;false;8
+84;Produits hors activités ordinaires;Income;;false;8
+85;Dotations hors activités ordinaires;Expense;;false;8
+86;Reprises hors activités ordinaires;Income;;false;8
+87;Participation des travailleurs;Expense;;false;8
+88;Subventions d'équilibre;Income;;false;8
+89;Impôts sur le résultat;Expense;;false;8
+891;Impôts sur les bénéfices de l'exercice;Expense;89;false;8
+895;Impôt minimum forfaitaire (I.M.F.);Expense;89;false;8

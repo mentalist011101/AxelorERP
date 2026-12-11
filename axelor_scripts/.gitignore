@@ -1,0 +1,5 @@
+.env
+discovery/
+reports/
+__pycache__/
+.axelor.lock

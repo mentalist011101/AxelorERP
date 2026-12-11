@@ -9,11 +9,17 @@
     "memory": "8gb"
   },
   "forwardPorts": [
-    8080
+    8080,
+    8090
   ],
   "portsAttributes": {
     "8080": {
       "label": "Axelor",
+      "onAutoForward": "notify",
+      "protocol": "http"
+    },
+    "8090": {
+      "label": "Chatbot DLEC",
       "onAutoForward": "notify",
       "protocol": "http"
     }

@@ -1,0 +1,410 @@
+/* Polices auto-hébergées, licence SIL OFL 1.1 (assets/fonts/OFL-*.txt) :
+ * Google Sans (texte, 400 à 600), Space Grotesk (affichage : gros chiffres, rangs, titres), Geist Mono (codes). */
+@font-face {
+  font-family: "Google Sans";
+  src: url("./assets/fonts/GoogleSans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("./assets/fonts/SpaceGrotesk-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./assets/fonts/GeistMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Jetons (DESIGN.md, révision du 11/12). Sombre par défaut sur ordinateur, clair sur téléphone. */
+:root,
+[data-theme="dark"] {
+  --bg: #19191c;
+  --app: #19191c; /* fond du téléphone */
+  --pill: #26262a; /* saisie en pilule */
+  --side: #141416;
+  --surface: #1e1e22;
+  --raised: #27272c;
+  --field: #1f1f23;
+  --card: #202024;
+  --seg: #1d1d21;
+  --seg-on: #303036;
+  --chip: #26262b;
+  --avatar: #2e2e34;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --line-soft: rgba(255, 255, 255, 0.06);
+  --line-btn: rgba(255, 255, 255, 0.12);
+  --ink: #ededf0;
+  --ink-2: #c9c9cf;
+  --ink-3: #a1a1aa;
+  --muted: #8a8a94;
+  --faint: #6f6f79;
+  --sep: #3f3f46;
+  --btn: #f1f1f3;
+  --btn-ink: #0c0c0e;
+  --warn: #f5a524;
+  --warn-bar: #f5a524;
+  --warn-line: rgba(245, 165, 36, 0.35);
+  --ok: #34d399;
+  --err: #f87171;
+  --gauge: rgba(255, 255, 255, 0.08);
+  --gauge-on: #a1a1aa;
+  --scroll: rgba(255, 255, 255, 0.12);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --shadow: none;
+  --card-shadow: none;
+  --float: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --focus: 0 0 0 4px rgba(99, 102, 241, 0.18);
+  /* accent indigo (plat) et couleurs des icônes (triplets RVB) */
+  --accent: #5b5bd6;
+  --c-violet: 140 140 250;
+  --c-green: 74 222 128;
+  --c-orange: 251 146 60;
+  --c-blue: 96 165 250;
+  --c-pink: 244 114 182;
+  --c-red: 248 113 113;
+  --glow: 0;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #ffffff;
+  --app: #f4f4f8;
+  --pill: #ffffff;
+  --side: #f8f8fa;
+  --surface: #f5f5f8;
+  --raised: #efeff3;
+  --field: #ffffff;
+  --card: #ffffff;
+  --seg: #efeff3;
+  --seg-on: #ffffff;
+  --chip: #efeff3;
+  --avatar: #e6e5ee;
+  --line: rgba(20, 20, 50, 0.08);
+  --line-2: rgba(20, 20, 50, 0.13);
+  --line-soft: rgba(20, 20, 50, 0.06);
+  --line-btn: rgba(20, 20, 50, 0.12);
+  --ink: #15151a;
+  --ink-2: #3a3a45;
+  --ink-3: #555562;
+  --muted: #6b6b78;
+  --faint: #7a7a86;
+  --sep: #d4d4dc;
+  --btn: #15151a;
+  --btn-ink: #ffffff;
+  --warn: #b4520b;
+  --warn-bar: #f08a3c;
+  --warn-line: rgba(180, 82, 11, 0.3);
+  --ok: #0f8a5f;
+  --err: #c0362c;
+  --gauge: rgba(20, 20, 60, 0.07);
+  --gauge-on: #a1a1aa;
+  --scroll: rgba(0, 0, 0, 0.16);
+  --scrim: rgba(20, 20, 40, 0.3);
+  --shadow: 0 1px 2px rgba(30, 20, 80, 0.05);
+  --card-shadow: 0 1px 2px rgba(30, 20, 80, 0.04), 0 8px 24px rgba(30, 20, 80, 0.06);
+  --float: 0 6px 20px rgba(30, 20, 80, 0.1);
+  --focus: 0 0 0 4px rgba(91, 91, 214, 0.14);
+  --accent: #5b5bd6;
+  --c-violet: 79 79 200;
+  --c-green: 16 163 112;
+  --c-orange: 232 121 34;
+  --c-blue: 37 117 235;
+  --c-pink: 214 74 170;
+  --c-red: 192 54 44;
+  --glow: 0;
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Google Sans", "Google Sans Flex", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-text="grand"] body {
+  font-size: 15.5px;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 1px solid var(--line-2);
+  outline-offset: 0;
+  box-shadow: var(--focus);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+/* Valeur principale d'une tuile de fiche : gras + contour de 0,5 px qui l'épaissit */
+.stroke-value {
+  -webkit-text-stroke: 0.5px currentColor;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Carte colorée : --tone donne la couleur (lueur en haut à gauche, pastille d'icône, jauges). */
+.card {
+  --tone: var(--c-violet);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+.tone-violet { --tone: var(--c-violet); }
+.tone-green { --tone: var(--c-green); }
+.tone-orange { --tone: var(--c-orange); }
+.tone-blue { --tone: var(--c-blue); }
+.tone-pink { --tone: var(--c-pink); }
+.tone-red { --tone: var(--c-red); }
+.badge-icon {
+  background: rgb(var(--tone) / 0.16);
+  color: rgb(var(--tone));
+}
+.bar-fill {
+  background: rgb(var(--tone));
+}
+.bar-low {
+  background: rgb(var(--c-orange));
+}
+.tone-text {
+  color: rgb(var(--tone));
+}
+/* Bouton principal : indigo plat (pas de dégradé ; le dégradé est réservé à l'orbe et au logo) */
+.btn-accent {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-accent:hover {
+  filter: brightness(1.08);
+}
+/* Envoyer : lavande claire, jamais foncée (retour du 11/12) */
+.send-btn {
+  background: #ececf1;
+  color: #18181b;
+}
+[data-theme="light"] .send-btn {
+  background: var(--accent);
+  color: #fff;
+}
+.send-btn:disabled {
+  background: var(--raised);
+  color: var(--muted);
+}
+/* Fond pointillé discret (accueil) */
+.dots {
+  background-image: radial-gradient(rgb(128 128 150 / 0.16) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.grad-text {
+  background: linear-gradient(100deg, #f27bc7 0%, #b65cf0 45%, #6c5ce7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Ascenseurs : 6 px, piste transparente, curseur visible seulement au survol. */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+:hover::-webkit-scrollbar-thumb {
+  background: var(--scroll);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover {
+    scrollbar-color: var(--scroll) transparent;
+  }
+}
+
+/* L'orbe de l'assistant */
+.orb {
+  background: radial-gradient(circle at 30% 28%, #ffd1e8 0%, #f27bc7 26%, #b65cf0 50%, #6c5ce7 72%, #ff9e57 100%);
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.orb-glow {
+  box-shadow: 0 30px 60px rgba(182, 92, 240, 0.35);
+}
+.orb-eye {
+  background: #fff;
+  border-radius: 50% 50% 40% 40%;
+}
+.orb-thinking {
+  animation: orb-pulse 1.4s ease-out infinite;
+}
+.orb-thinking .orb-eyes {
+  animation: orb-look 2.4s ease-in-out infinite;
+}
+@keyframes orb-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.9);
+  }
+}
+@keyframes orb-look {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(12%);
+  }
+  70% {
+    transform: translateX(-12%);
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--ink-2) 50%, var(--muted) 60%, var(--muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+/* Ondes de la lecture à voix haute */
+.wave span {
+  animation: wave 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+.wave span:nth-child(2n) {
+  animation-delay: 0.15s;
+}
+.wave span:nth-child(3n) {
+  animation-delay: 0.3s;
+}
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.rise {
+  animation: rise 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.sheet-up {
+  animation: sheet 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes sheet {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+}
+.slide-in {
+  animation: slide 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes slide {
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+.pop {
+  animation: pop 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+.msg-actions {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+article:hover .msg-actions,
+.msg-actions:focus-within {
+  opacity: 1;
+}
+@media (hover: none), (max-width: 767px) {
+  .msg-actions {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html[data-motion="reduite"] *,
+html[data-motion="reduite"] *::before,
+html[data-motion="reduite"] *::after {
+  animation: none !important;
+  transition: none !important;
+}

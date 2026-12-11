@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Assistant DLEC – accueil du gérant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5B4BD6}a:hover{color:#3F31B0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F4F8; font-family: Inter, sans-serif; color: #15151A; display: flex; flex-direction: column; padding: 48px 18px 18px; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div><h1 style="margin: 0; font-size: 26px; font-weight: 700">Bonjour, Paul</h1><div style="font-size: 14px; color: #6B6B78; margin-top: 4px">Comment puis-je vous aider ?</div></div>
+<button aria-label="Notifications" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(30,20,80,.06)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15151A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+</div>
+<section aria-label="Alerte du jour" style="display: flex; gap: 14px; align-items: center; background: #fff; border-radius: 20px; padding: 14px; box-shadow: 0 6px 20px rgba(30,20,80,.06)">
+<div style="flex-shrink: 0; width: 92px; height: 92px; border-radius: 18px; background: radial-gradient(circle at 30% 28%, #FFD1E8 0%, #F27BC7 26%, #B65CF0 52%, #6C5CE7 74%, #FF9E57 100%); display: flex; align-items: center; justify-content: center; gap: 12px">
+<div style="width: 11px; height: 17px; border-radius: 50% 50% 40% 40%; background: #fff"></div><div style="width: 11px; height: 17px; border-radius: 50% 50% 40% 40%; background: #fff"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; font-weight: 600; color: #6C5CE7">3 articles à surveiller</div>
+<div style="font-size: 15px; font-weight: 600; line-height: 1.3">Le vélo adulte est presque épuisé en boutique</div>
+<button style="align-self: flex-start; padding: 6px 12px; border-radius: 999px; border: 1px solid #C9C2FA; background: #fff; color: #5B4BD6; font-size: 12px; font-weight: 600">Voir le stock</button>
+</div>
+</section>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button style="text-align: left; padding: 14px; border-radius: 18px; border: 0; background: #fff; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 4px 14px rgba(30,20,80,.05)"><span style="width: 32px; height: 32px; border-radius: 10px; background: #EDEAFF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6C5CE7" stroke-width="2" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/></svg></span><span style="font-size: 14px; font-weight: 600; color: #15151A">Stock</span></button>
+<button style="text-align: left; padding: 14px; border-radius: 18px; border: 0; background: #fff; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 4px 14px rgba(30,20,80,.05)"><span style="width: 32px; height: 32px; border-radius: 10px; background: #E3F7EE; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F9D6B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><span style="font-size: 14px; font-weight: 600; color: #15151A">Ventes du jour</span></button>
+<button style="text-align: left; padding: 14px; border-radius: 18px; border: 0; background: #fff; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 4px 14px rgba(30,20,80,.05)"><span style="width: 32px; height: 32px; border-radius: 10px; background: #FFEEDF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C2570C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span style="font-size: 14px; font-weight: 600; color: #15151A">Factures</span></button>
+<button style="text-align: left; padding: 14px; border-radius: 18px; border: 0; background: #6C5CE7; display: flex; flex-direction: column; gap: 18px"><span style="width: 32px; height: 32px; border-radius: 10px; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span style="font-size: 14px; font-weight: 600; color: #fff">Nouvelle vente</span></button>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 17px; font-weight: 700">Historique</h2><a href="MobileChat.dc.html" style="font-size: 13px">Tout voir</a></div>
+<div style="display: flex; gap: 8px">
+<span style="padding: 7px 14px; border-radius: 999px; background: #6C5CE7; color: #fff; font-size: 13px; font-weight: 600">Tout</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #E9E8F0; color: #4A4A57; font-size: 13px">Stock</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #E9E8F0; color: #4A4A57; font-size: 13px">Ventes</span>
+<span style="padding: 7px 14px; border-radius: 999px; background: #E9E8F0; color: #4A4A57; font-size: 13px">Factures</span>
+</div>
+<a href="MobileChat.dc.html" style="display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: #15151A; padding-bottom: 12px; border-bottom: 1px solid #E4E3EC"><span style="font-size: 14px; font-weight: 600">Stock des vélos</span><span style="font-size: 13px; color: #6B6B78">Combien de vélos il me reste ?</span></a>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 24px; padding: 8px 8px 8px 18px; box-shadow: 0 6px 20px rgba(30,20,80,.08)">
+<label for="mh" style="position: absolute; left: -9999px">Message</label>
+<input id="mh" placeholder="Message" style="flex: 1; min-width: 0; border: 0; outline: none; font-size: 15px; font-family: inherit; background: transparent">
+<button aria-label="Dicter" style="width: 48px; height: 48px; border-radius: 50%; border: 0; background: radial-gradient(circle at 30% 28%, #F27BC7 0%, #B65CF0 50%, #6C5CE7 85%); display: flex; align-items: center; justify-content: center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
