@@ -8,7 +8,6 @@ import {
   PaintBrush,
   ShieldCheck,
   SignOut,
-  SpeakerHigh,
   UserCircle,
   X,
 } from "@phosphor-icons/react";
@@ -25,11 +24,10 @@ type Props = {
   mobile: boolean;
 };
 
-const TONES: Record<string, string> = { apparence: "tone-violet", conversation: "tone-blue", voix: "tone-pink", compte: "tone-green", apropos: "tone-orange" };
+const TONES: Record<string, string> = { apparence: "tone-violet", conversation: "tone-blue", compte: "tone-green", apropos: "tone-orange" };
 const SECTIONS = [
   { key: "apparence", label: "Apparence", Icon: PaintBrush },
   { key: "conversation", label: "Conversation", Icon: ChatCircleText },
-  { key: "voix", label: "Voix", Icon: SpeakerHigh },
   { key: "compte", label: "Compte et sécurité", Icon: UserCircle },
   { key: "apropos", label: "À propos", Icon: Info },
 ] as const;
@@ -122,33 +120,11 @@ function ThemeCard({ kind, active, onClick }: { kind: "systeme" | "clair" | "som
 
 export function SettingsDialog({ profile, settings, onChange, onLogout, onClose, mobile }: Props) {
   const [section, setSection] = useState<Section | null>(mobile ? null : "apparence");
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-
-  useEffect(() => {
-    if (!canSpeak) return;
-    const load = () => setVoices(window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("fr")));
-    load();
-    window.speechSynthesis.addEventListener("voiceschanged", load);
-    return () => window.speechSynthesis.removeEventListener("voiceschanged", load);
-  }, [canSpeak]);
-
   useEffect(() => {
     const on = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
   }, [onClose]);
-
-  const test = () => {
-    if (!canSpeak) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance("Il reste vingt vélos adultes, dont trois en boutique.");
-    u.lang = "fr-FR";
-    u.rate = settings.rate;
-    const v = voices.find((x) => x.name === settings.voice);
-    if (v) u.voice = v;
-    window.speechSynthesis.speak(u);
-  };
 
   const providers = profile.assistant?.providers || [];
   const body = (s: Section) => {
@@ -201,41 +177,6 @@ export function SettingsDialog({ profile, settings, onChange, onLogout, onClose,
               </Row>
             )}
           </>
-        );
-      case "voix":
-        return canSpeak ? (
-          <>
-            <Row title="Lire les réponses à voix haute" hint="Chaque réponse est lue dès qu'elle est terminée.">
-              <Toggle label="Lire les réponses à voix haute" checked={settings.autoRead} onChange={(v) => onChange({ autoRead: v })} />
-            </Row>
-            <Row title="Voix">
-              <select
-                aria-label="Voix"
-                value={settings.voice}
-                onChange={(e) => onChange({ voice: e.target.value })}
-                className="h-9 max-w-[220px] rounded-[10px] border border-line-2 bg-field px-3 text-[13px] outline-none focus:shadow-focus"
-              >
-                <option value="">Voix française par défaut</option>
-                {voices.map((v) => (
-                  <option key={v.name} value={v.name}>
-                    {v.name}
-                  </option>
-                ))}
-              </select>
-            </Row>
-            <Row title="Vitesse">
-              <Segmented label="Vitesse" value={String(settings.rate)} onChange={(v) => onChange({ rate: Number(v) })}
-                options={[{ value: "0.85", label: "Lente" }, { value: "1", label: "Normale" }, { value: "1.2", label: "Rapide" }]} />
-            </Row>
-            <div className="pt-3">
-              <button type="button" onClick={test} className="flex h-9 items-center gap-2 rounded-[10px] border border-line-btn px-3 text-[13px] text-ink-2 hover:bg-raised">
-                <SpeakerHigh size={15} aria-hidden />
-                Écouter un exemple
-              </button>
-            </div>
-          </>
-        ) : (
-          <p className="py-4 text-[13px] text-muted">Ce navigateur ne sait pas lire à voix haute.</p>
         );
       case "compte":
         return (

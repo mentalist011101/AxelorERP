@@ -1,6 +1,11 @@
 import { useRef, useState } from "react";
 import {
   ArrowsLeftRight,
+  Basket,
+  Coins,
+  CreditCard,
+  DeviceMobile,
+  Money,
   ChartBar,
   Check,
   Package,
@@ -47,10 +52,8 @@ function listLook(title: string): [ToneName, PhIcon] {
 
 function Head({ Icon, title, right, children }: { Icon: PhIcon; title: React.ReactNode; right?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 px-4 pb-3 pt-4">
-      <span className="badge-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]">
-        <Icon size={17} weight="duotone" aria-hidden />
-      </span>
+    <div className="flex items-center gap-2.5 px-4 pb-3 pt-3.5">
+      <Icon size={20} weight="duotone" className="shrink-0 tone-text" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[14.5px] font-semibold leading-tight text-ink">{title}</div>
         {children && <div className="mt-0.5 truncate text-[12px] text-muted">{children}</div>}
@@ -125,31 +128,52 @@ function Gauge({ ratio, low, className = "" }: { ratio: number; low: boolean; cl
   );
 }
 
-// ------------------------------------------------------------------ chiffres clés (tuiles « InfoTile »)
+// ------------------------------------------------------------------ chiffres clés (tuiles « InfoTile » : icône teintée, valeur 20 px, libellé 12 px)
+const ITEM_LOOK: [RegExp, PhIcon, ToneName][] = [
+  [/commande|devis/i, ShoppingCart, "violet"],
+  [/encaiss|paiement/i, Money, "green"],
+  [/mtn|momo|orange money|mobile/i, DeviceMobile, "orange"],
+  [/espèce|liquide/i, Money, "green"],
+  [/carte|chèque|virement/i, CreditCard, "blue"],
+  [/panier/i, Basket, "blue"],
+  [/marge|bénéfice/i, TrendUp, "green"],
+  [/coût|achat/i, Coins, "orange"],
+  [/factur|impay|dû/i, Receipt, "orange"],
+  [/ca |chiffre|ttc|ht/i, ChartBar, "blue"],
+];
+function itemLook(label: string): [PhIcon, ToneName] {
+  const hit = ITEM_LOOK.find(([re]) => re.test(label + " "));
+  return hit ? [hit[1], hit[2]] : [ChartBar, "violet"];
+}
+
 function Chiffres({ card }: { card: Extract<Card, { type: "chiffres" }> }) {
   const t: ToneName = card.accent === "vert" ? "green" : card.accent === "orange" ? "orange" : "violet";
   const Icon = card.title === "Bénéfice" ? TrendUp : card.accent === "violet" ? Wrench : ChartBar;
-  const [first, ...rest] = card.items;
   return (
     <section aria-label={card.title} className={`card tone-${t}`}>
       <Head Icon={Icon} title={card.title}>
         {[card.date, card.unit && `en ${card.unit}`].filter(Boolean).join(" · ")}
       </Head>
-      <div className="grid grid-cols-2 gap-2 px-4 pb-4 sm:grid-cols-3">
-        {first && (
-          <div className="col-span-2 rounded-[12px] bg-[rgb(var(--tone)/0.1)] px-3.5 py-3 sm:col-span-1">
-            <div className="text-[12px] text-ink-3">{first.label}</div>
-            <div className="num mt-0.5 font-display text-[20px] font-semibold tone-text">{first.value}</div>
-          </div>
-        )}
-        {rest.map((it) => (
-          <div key={it.label} className="rounded-[12px] border border-line-soft bg-surface/60 px-3.5 py-3">
-            <div className="truncate text-[12px] text-ink-3">{it.label}</div>
-            <div className={`num mt-0.5 font-display text-[20px] font-semibold ${it.tone === "done" ? "text-ok" : it.tone === "wait" ? "text-warn" : "text-ink"}`}>
-              {it.value}
+      <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:grid-cols-3">
+        {card.items.map((it, i) => {
+          const [ItemIcon, itemTone] = itemLook(it.label);
+          return (
+            <div
+              key={it.label}
+              className={`tone-${itemTone} flex flex-col gap-2 rounded-[12px] border px-3 py-2.5 ${
+                i === 0 ? "border-violet/45 bg-violet/10" : "border-line-2 bg-surface/50"
+              }`}
+            >
+              <ItemIcon size={18} className="tone-text" aria-hidden />
+              <div>
+                <div className={`num font-display text-[20px] font-semibold leading-tight ${it.tone === "done" ? "text-ok" : it.tone === "wait" ? "text-warn" : "text-ink"}`}>
+                  {it.value}
+                </div>
+                <div className="mt-0.5 truncate text-[12px] text-ink-3">{it.label}</div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

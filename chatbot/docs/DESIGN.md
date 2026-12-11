@@ -29,25 +29,27 @@ Retour de Luciano sur la V3 : l'ordinateur est « déjà pas mal », mais le té
   - le gros chiffre dans la teinte.
   - Correspondances : stock et articles en violet, ventes en vert, factures et confirmation en orange, mouvements et clients en bleu, installation en rose, vente terminée en vert.
   - Le violet n'est donc plus réservé à l'orbe. Les boutons principaux des cartes passent au dégradé de l'orbe.
-- **Téléphone : on suit les maquettes `Accueil`, `MobileHome` et `MobileChat`** (fond `#F4F4F8` en clair).
-  - **Accueil avant connexion :** titre de 34 px avec « assistant » en dégradé, orbe de 200 px avec la bulle « Bonjour ! », bouton « Commencer » en pilule blanche.
+- **Téléphone : la priorité** (environ 80 % de l'usage, selon Luciano). Second retour du 11/12 : on suit les captures de référence qu'il a montrées, plus épurées que les maquettes `MobileHome` et `MobileChat`. On ne commite pas ces captures.
+  - **Accueil avant connexion** (maquette `Accueil`) : titre de 34 px avec « assistant » en dégradé, orbe de 200 px avec la bulle « Bonjour ! », bouton « Commencer » en pilule.
+  - **En-tête** (le même sur l'accueil et en conversation) : menu ☰, logo « DLEC » en dégradé (retour à l'accueil), titre de la conversation en discret, bouclier vert quand Axelor est connecté (orange si les réponses sont lentes).
   - **Accueil connecté :**
-    - « Bonjour, prénom » et un bouton rond Paramètres ;
-    - la carte d'alerte avec la tuile orbe ;
-    - les tuiles 2×2 de l'espace du rôle, avec une icône teintée et un compteur, plus l'action principale du rôle en tuile pleine (Nouvelle vente, Encaisser une facture…) ;
-    - l'historique avec ses filtres (Tout, Stock, Ventes, Factures) et « Tout voir », qui ouvre le tiroir.
+    - fond pointillé discret, petit orbe, « Bonjour, prénom » et une accroche au centre ;
+    - en bas, juste au-dessus de la saisie, une liste de suggestions : icône, libellé, compteur en pastille et chevron. Elle contient l'alerte de stock, les espaces du rôle et l'action principale du rôle (Nouvelle vente, Encaisser une facture…).
   - **Conversation :**
-    - bouton rond « Retour à l'accueil » et titre centré ;
-    - bulles blanches (18 18 4 18) ;
-    - « Assistant DLEC · heure » avec l'orbe de 26 px ;
-    - la pilule « Écouter » avec ses ondes, sur la dernière réponse.
-  - **Saisie en pilule :**
-    - « + » pour le contexte et les actions `/` ;
-    - bouton rond de 48 px au dégradé de l'orbe, qui dicte quand le champ est vide et envoie dès qu'il y a du texte.
-- **Paramètres** (menu « … » de la barre latérale ; bouton rond sur l'accueil du téléphone). C'est un dialogue sur ordinateur et une page plein écran sur téléphone, avec cinq rubriques :
+    - bulles de l'utilisateur grises (18 18 4 18) ;
+    - trace discrète (« ✓ Lecture du stock… · 17 ms › ») ;
+    - bouton « Aller en bas » quand on remonte.
+  - **Saisie en pilule :** « + » discret pour le contexte et les actions `/`, micro en simple icône. Le bouton envoyer est **lavande claire, jamais foncé** (`.send-btn`).
+  - **Tiroir :**
+    - rubriques « ESPACE » et « RÉCENTS » en petites capitales ;
+    - point vert sur la conversation en cours ;
+    - en bas, le bouton « Nouvelle conversation » violet et une roue dentée (Paramètres) ;
+    - puis le compte : initiales sur fond violet, nom, rôle et le menu « … » (Paramètres, Thème en trois icônes, Se déconnecter).
+  - **Pas de lecture à voix haute** (ni bouton « Écouter », ni lecture automatique) : jugée sans intérêt. La dictée au micro reste.
+- **Tuiles de chiffres** (comme la capture Entra) : icône teintée selon le libellé (commandes, encaissé, espèces, MTN MoMo, panier…), gros chiffre, libellé ; la première tuile est mise en avant en violet.
+- **Paramètres** (menu « … » ou roue dentée du tiroir). C'est un dialogue sur ordinateur et une page plein écran sur téléphone, avec quatre rubriques :
   - **Apparence :** thème automatique, clair ou sombre ; taille du texte ; animations.
   - **Conversation :** contexte par défaut ; Entrée envoie ; suites proposées ; panneau ouvert de lui-même.
-  - **Voix :** lecture automatique, voix française, vitesse.
   - **Compte et sécurité :** rôle, société, état de la double authentification, déconnexion.
   - **À propos :** modèles utilisés, sans aucune clé.
   - Les réglages restent dans le navigateur (`localStorage`). Rien de secret n'y est gardé.
@@ -195,8 +197,8 @@ Il s'ouvre quand la conversation porte sur un objet : article, commande, facture
 
 ### Téléphone (390 px)
 
-- Une seule colonne ; la barre latérale devient un tiroir (« Tout voir »).
-- Écrans d'après les maquettes `Accueil`, `MobileHome` et `MobileChat` : voir la révision du 11/12 (section 0).
+- Une seule colonne ; la barre latérale devient un tiroir (menu ☰).
+- Écrans : voir la section 0 (accueil épuré, suggestions au-dessus de la saisie, pilule de saisie).
 - **Thème clair par défaut** sur téléphone, sombre par défaut sur ordinateur (réglage « Automatique » des Paramètres).
 
 ## 4. Contrôle avant livraison
@@ -206,5 +208,5 @@ Il s'ouvre quand la conversation porte sur un objet : article, commande, facture
 - [ ] Cartes teintées lisibles dans les deux thèmes ; tuiles conformes aux règles « Tile » et « InfoTile ».
 - [ ] La saisie : bouton d'envoi désactivé quand le champ est vide, commandes `/`, sélecteur de contexte, Entrée et Maj+Entrée.
 - [ ] Le panneau de contexte s'ouvre sur un article et sur une commande, et respecte les droits du vendeur.
-- [ ] Téléphone conforme aux maquettes `Accueil`, `MobileHome` et `MobileChat` ; Paramètres ouverts depuis les deux tailles.
+- [ ] Téléphone vérifié en premier, à 390 px, clair et sombre (section 0) ; Paramètres ouverts depuis les deux tailles ; aucune lecture à voix haute.
 - [ ] Les captures avant et après, côte à côte, dans `chatbot/web/docs/captures/v3/`.

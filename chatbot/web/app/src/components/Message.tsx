@@ -1,7 +1,6 @@
 import { Fragment, useState } from "react";
-import { ArrowRight, CaretDown, Check, Copy, Info, Pause, Play, SpeakerHigh, SpeakerSlash, WarningCircle } from "@phosphor-icons/react";
+import { ArrowRight, CaretDown, CaretRight, Check, Copy, Info, WarningCircle } from "@phosphor-icons/react";
 import type { Action, BotMsg, Step } from "../types";
-import { speak as say, type Settings } from "../settings";
 import { CardView, type Ctx } from "./cards/Cards";
 import { Orb } from "./Orb";
 
@@ -50,70 +49,48 @@ const plain = (t: string) => t.replace(/\*\*/g, "").replace(/^\s*[-*•]\s+/gm, 
 const secs = (ms: number) =>
   ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s`;
 
-/** Ligne de trace (12 px) : orbe, coche, étape, durée. Plusieurs étapes se replient.
- *  Téléphone (maquette MobileChat) : orbe de 26 px et « Assistant DLEC · heure ». */
-function Trace({ msg, running, mobile }: { msg: BotMsg; running: boolean; mobile: boolean }) {
+/** Ligne de trace (12,5 px, discrète) : orbe, étape en cours ou faite, durée. Plusieurs étapes se replient. */
+function Trace({ msg, running }: { msg: BotMsg; running: boolean }) {
   const [open, setOpen] = useState(false);
   const steps = msg.steps;
   const pending = msg.pending;
   const total = steps.reduce((s, x) => s + (x.ms || 0), 0);
   const time = new Date(msg.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const mark = (s: Step) =>
-    s.ok === false ? <WarningCircle size={12} className="text-err" aria-hidden /> : <Check size={12} className="text-ok" aria-hidden />;
+    s.ok === false ? <WarningCircle size={12} className="shrink-0 text-err" aria-hidden /> : <Check size={12} className="shrink-0 text-ok" aria-hidden />;
   let line: React.ReactNode;
   if (running) {
-    line = (
-      <>
-        {steps.length > 0 && (
-          <span className="text-muted">
-            {steps.length} étape{steps.length > 1 ? "s" : ""} ·
-          </span>
-        )}
-        <span className="shimmer">{pending || (steps.length ? "Rédaction de la réponse" : "Réflexion")}</span>
-      </>
-    );
-  } else if (steps.length === 1) {
-    line = (
-      <>
-        {mark(steps[0])}
-        <span className="truncate">{steps[0].label}</span>
-        <span className="text-sep">·</span>
-        <span className="num shrink-0">{secs(steps[0].ms || 0)}</span>
-      </>
-    );
-  } else if (steps.length > 1) {
+    line = <span className="shimmer truncate">{pending || (steps.length ? "Rédaction de la réponse" : "Réflexion")}</span>;
+  } else if (steps.length > 0) {
     line = (
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-[5px] hover:text-ink-3"
+        className="flex min-w-0 items-center gap-1.5 rounded-[5px] hover:text-ink-2"
       >
-        <Check size={12} className="text-ok" aria-hidden />
-        {steps.length} étapes
-        <span className="text-sep">·</span>
-        <span className="num">{secs(total)}</span>
-        <CaretDown size={11} className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`} aria-hidden />
+        {steps.length === 1 ? mark(steps[0]) : <Check size={12} className="shrink-0 text-ok" aria-hidden />}
+        <span className="truncate">{steps.length === 1 ? steps[0].label : `${steps.length} étapes`}</span>
+        <span className="num shrink-0 text-faint">· {secs(steps.length === 1 ? steps[0].ms || 0 : total)}</span>
+        {steps.length > 1 ? (
+          <CaretDown size={11} className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`} aria-hidden />
+        ) : (
+          <CaretRight size={11} className="shrink-0 text-faint" aria-hidden />
+        )}
       </button>
     );
   } else {
-    line = mobile ? null : <span className="num">{time}</span>;
+    line = <span className="num">{time}</span>;
   }
   return (
     <div className="flex flex-col gap-1">
-      <div className={`flex min-w-0 items-center gap-2 text-[12px] text-muted ${mobile ? "h-[26px]" : "h-4"}`}>
-        <Orb size={mobile ? 26 : 16} thinking={running} />
-        {mobile && (
-          <span className="shrink-0">
-            <span className="font-semibold text-ink">Assistant DLEC</span> · <span className="num">{time}</span>
-            {line ? " ·" : ""}
-          </span>
-        )}
+      <div className="flex h-5 min-w-0 items-center gap-2 text-[12.5px] text-muted">
+        <Orb size={16} thinking={running} />
         {line}
         {running && <span className="sr-only">L'assistant travaille</span>}
       </div>
       {open && steps.length > 1 && (
-        <ul className={`flex flex-col gap-1 text-[12px] text-muted ${mobile ? "ml-[34px]" : "ml-6"}`}>
+        <ul className="ml-6 flex flex-col gap-1 text-[12px] text-muted">
           {steps.map((s, i) => (
             <li key={i} className="flex items-center gap-1.5">
               {mark(s)}
@@ -128,7 +105,7 @@ function Trace({ msg, running, mobile }: { msg: BotMsg; running: boolean; mobile
   );
 }
 
-/** Suites possibles : la première mise en avant, les suivantes en pastilles discrètes. */
+/** Suites possibles : pastilles bordées, la première avec une flèche. */
 function Suggestions({ items, ctx }: { items: Action[]; ctx: Ctx }) {
   const go = (a: Action) => (a.prefill ? ctx.onEdit(a.message) : ctx.onSend(a.message));
   return (
@@ -139,10 +116,8 @@ function Suggestions({ items, ctx }: { items: Action[]; ctx: Ctx }) {
           type="button"
           disabled={!ctx.live}
           onClick={() => go(a)}
-          className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition duration-150 ease-out disabled:opacity-50 ${
-            i === 0
-              ? "border border-violet/30 bg-violet/10 font-medium text-violet hover:bg-violet/15"
-              : "border border-line-btn bg-card text-ink-2 hover:text-ink"
+          className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition duration-150 ease-out disabled:opacity-50 ${
+            i === 0 ? "border-violet/35 bg-violet/10 font-medium text-violet hover:bg-violet/15" : "border-line-btn text-ink-2 hover:bg-raised hover:text-ink"
           }`}
         >
           {i === 0 && <ArrowRight size={13} aria-hidden />}
@@ -153,90 +128,28 @@ function Suggestions({ items, ctx }: { items: Action[]; ctx: Ctx }) {
   );
 }
 
-/** Pilule « Écouter » (maquette MobileChat) : bouton lecture, ondes animées pendant la lecture. */
-function Listen({ speaking, onClick }: { speaking: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={speaking ? "Arrêter la lecture" : "Lire à voix haute"}
-      className="flex items-center gap-2.5 rounded-full bg-card py-1.5 pl-1.5 pr-3.5 shadow-card"
-    >
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet/15 text-violet">
-        {speaking ? <Pause size={13} weight="fill" aria-hidden /> : <Play size={13} weight="fill" aria-hidden />}
-      </span>
-      <span className={`flex h-6 items-center gap-[3px] ${speaking ? "wave" : ""}`} aria-hidden>
-        {[10, 18, 24, 14, 20, 8, 16, 22, 12].map((h, i) => (
-          <span key={i} className={`w-[3px] rounded-full ${i % 3 === 1 ? "bg-violet" : "bg-[#b65cf0]"} ${speaking ? "" : "opacity-60"}`} style={{ height: h }} />
-        ))}
-      </span>
-      <span className="text-[12px] text-muted">{speaking ? "Lecture…" : "Écouter"}</span>
-    </button>
-  );
-}
-
 export function AssistantMessage({
   msg,
   ctx,
   running,
   mobile = false,
-  latest = false,
-  voice,
   showSuggestions = true,
-  speaking,
-  onSpeak,
 }: {
   msg: BotMsg;
   ctx: Ctx;
   running: boolean;
   mobile?: boolean;
-  /** dernière réponse : sur téléphone, elle seule porte la pilule « Écouter » */
-  latest?: boolean;
-  voice: Pick<Settings, "voice" | "rate">;
   showSuggestions?: boolean;
-  /** lecture en cours de ce message (lecture automatique comprise) */
-  speaking: boolean;
-  onSpeak: (on: boolean) => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-
-  const toggleSpeak = () => {
-    if (speaking) {
-      window.speechSynthesis.cancel();
-      onSpeak(false);
-      return;
-    }
-    if (say(plain(msg.text), voice, () => onSpeak(false))) onSpeak(true);
-  };
-
-  const iconBtn = "flex h-7 w-7 items-center justify-center rounded-[6px] text-muted hover:bg-raised hover:text-ink-2";
-  const copy = (
-    <button
-      type="button"
-      aria-label={copied ? "Copié" : "Copier la réponse"}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(plain(msg.text));
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        } catch {
-          /* presse-papiers refusé */
-        }
-      }}
-      className={iconBtn}
-    >
-      {copied ? <Check size={15} /> : <Copy size={15} />}
-    </button>
-  );
   return (
     <article className="rise flex flex-col gap-3" aria-label="Réponse de l'assistant">
-      <Trace msg={msg} running={running} mobile={mobile} />
+      <Trace msg={msg} running={running} />
       {msg.cards.map((c) => (
         <CardView key={c.id} card={c} ctx={{ ...ctx, suppressActions: msg.cards.some((x) => x.type === "confirmation") }} />
       ))}
       {msg.text && (
-        <div className={`leading-[1.65] text-ink-2 ${mobile ? "text-[15px]" : "text-[14.5px]"}`}>
+        <div className={`leading-[1.6] text-ink-2 ${mobile ? "text-[15px]" : "text-[14.5px]"}`}>
           <RichText text={msg.text} />
         </div>
       )}
@@ -254,21 +167,24 @@ export function AssistantMessage({
       )}
       {msg.done && showSuggestions && msg.suggestions.length > 0 && <Suggestions items={msg.suggestions} ctx={ctx} />}
       {msg.done && msg.text && (
-        mobile && (latest || speaking) ? (
-          <div className="flex items-center gap-1">
-            {canSpeak && <Listen speaking={speaking} onClick={toggleSpeak} />}
-            {copy}
-          </div>
-        ) : (
-          <div className="msg-actions -ml-1 -mt-1 flex gap-0.5">
-            {copy}
-            {canSpeak && (
-              <button type="button" aria-label={speaking ? "Arrêter la lecture" : "Lire à voix haute"} onClick={toggleSpeak} className={iconBtn}>
-                {speaking ? <SpeakerSlash size={15} /> : <SpeakerHigh size={15} />}
-              </button>
-            )}
-          </div>
-        )
+        <div className="msg-actions -ml-1 -mt-1.5 flex">
+          <button
+            type="button"
+            aria-label={copied ? "Copié" : "Copier la réponse"}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(plain(msg.text));
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              } catch {
+                /* presse-papiers refusé */
+              }
+            }}
+            className="flex h-7 w-7 items-center justify-center rounded-[6px] text-faint hover:bg-raised hover:text-ink-2"
+          >
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+          </button>
+        </div>
       )}
     </article>
   );
@@ -277,8 +193,8 @@ export function AssistantMessage({
 export function UserMessage({ text, mobile = false }: { text: string; mobile?: boolean }) {
   return (
     <div
-      className={`rise self-end whitespace-pre-wrap break-words rounded-[18px_18px_4px_18px] bg-card px-3.5 py-2.5 leading-[1.45] text-ink shadow-card ${
-        mobile ? "max-w-[82%] text-[15px]" : "max-w-[75%] border border-line text-[14.5px]"
+      className={`rise self-end whitespace-pre-wrap break-words rounded-[18px_18px_4px_18px] bg-raised px-3.5 py-2.5 leading-[1.45] text-ink ${
+        mobile ? "max-w-[85%] text-[15px]" : "max-w-[75%] text-[14.5px]"
       }`}
     >
       {text}

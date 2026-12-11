@@ -10,9 +10,6 @@ export type Settings = {
   enterSends: boolean; // Entrée envoie (sinon Ctrl+Entrée)
   suggestions: boolean; // suites proposées sous les réponses
   autoPanel: boolean; // panneau de contexte ouvert de lui-même (ordinateur)
-  autoRead: boolean; // lecture à voix haute de chaque réponse
-  voice: string; // nom de la voix (vide : voix française par défaut)
-  rate: number; // vitesse de lecture
 };
 
 const KEY = "dlec-settings";
@@ -26,15 +23,13 @@ export const DEFAULTS: Settings = {
   enterSends: true,
   suggestions: true,
   autoPanel: true,
-  autoRead: false,
-  voice: "",
-  rate: 1,
 };
 
 export function loadSettings(): Settings {
   let s = { ...DEFAULTS };
   try {
     s = { ...s, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    for (const k of Object.keys(s)) if (!(k in DEFAULTS)) delete (s as Record<string, unknown>)[k]; // anciens réglages (lecture à voix haute)
     const legacy = localStorage.getItem(LEGACY_THEME);
     if (legacy === "dark" || legacy === "light") s.theme = legacy === "dark" ? "sombre" : "clair";
   } catch {
@@ -82,17 +77,3 @@ export function useSettings() {
   return [settings, update] as const;
 }
 
-/** Lecture à voix haute selon les réglages (voix française choisie, vitesse). Renvoie false si le navigateur ne sait pas lire. */
-export function speak(text: string, s: Pick<Settings, "voice" | "rate">, onEnd?: () => void): boolean {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "fr-FR";
-  u.rate = s.rate || 1;
-  const v = s.voice ? window.speechSynthesis.getVoices().find((x) => x.name === s.voice) : undefined;
-  if (v) u.voice = v;
-  u.onend = () => onEnd?.();
-  u.onerror = () => onEnd?.();
-  window.speechSynthesis.speak(u);
-  return true;
-}

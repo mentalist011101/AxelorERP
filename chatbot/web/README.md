@@ -29,13 +29,13 @@ On se connecte avec son compte Axelor (vendeur2, caisse, gerant, admin…) : le 
 
 ### Design et police
 
-Les règles sont dans `chatbot/docs/DESIGN.md` : maquette `docs/maquette/MainV3.dc.html` sur ordinateur ; `Accueil`, `MobileHome` et `MobileChat` sur téléphone ; révision du 11/12 (section 0).
+Les règles sont dans `chatbot/docs/DESIGN.md` : maquette `docs/maquette/MainV3.dc.html` sur ordinateur  ; téléphone (prioritaire) décrit dans la section 0 (révisions du 11/12).
 - **Polices** (toutes sous licence SIL OFL 1.1, redistribution permise, woff2 commités dans `app/src/assets/fonts/` avec leur licence, rien n'est téléchargé au build) :
   - **Google Sans** (variable 400 à 700, sous-ensemble latin), réglée sur `body`. Si elle manque : Google Sans Flex, puis la police système. « Google Sans » est une marque de Google, voir `TRADEMARKS-GoogleSans.md`.
   - **Space Grotesk** (400 à 700) via `font-display`, pour les gros chiffres et les rangs.
   - **Geist Mono** pour les codes.
 - **Cartes :** classe `.card` et une teinte `tone-*` (`src/index.css`). Les couleurs sont des variables CSS redéfinies par thème.
-- **Paramètres** (`src/settings.ts`, `components/SettingsDialog.tsx`) : thème, taille du texte, animations, contexte par défaut, Entrée envoie, suites, panneau automatique, lecture à voix haute. Ils sont gardés dans le navigateur (`localStorage`, clé `dlec-settings` ; `dlec-theme` reste lu pour les tests). Le profil (`/api/me`) ajoute `security.mfa` et `assistant.providers` (nom du fournisseur et modèle, jamais de clé).
+- **Paramètres** (`src/settings.ts`, `components/SettingsDialog.tsx`) : thème, taille du texte, animations, contexte par défaut, Entrée envoie, suites, panneau automatique. Ils sont gardés dans le navigateur (`localStorage`, clé `dlec-settings` ; `dlec-theme` reste lu pour les tests). Le profil (`/api/me`) ajoute `security.mfa` et `assistant.providers` (nom du fournisseur et modèle, jamais de clé).
 
 ## Ce que fait le serveur
 

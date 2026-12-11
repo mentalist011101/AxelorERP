@@ -31,6 +31,7 @@
 [data-theme="dark"] {
   --bg: #0c0c0e;
   --app: #0c0c0e; /* fond du téléphone */
+  --pill: #222227; /* saisie en pilule (téléphone) */
   --side: #0f0f11;
   --surface: #131317;
   --raised: #1c1c21;
@@ -77,6 +78,7 @@
 [data-theme="light"] {
   --bg: #ffffff;
   --app: #f4f4f8;
+  --pill: #ffffff;
   --side: #f8f8fa;
   --surface: #f5f5f8;
   --raised: #efeff3;
@@ -204,10 +206,19 @@ button:disabled {
   background: linear-gradient(135deg, #b65cf0 0%, #7c6cf6 55%, #6c5ce7 100%);
   color: #fff;
 }
-.orb-btn {
-  background: radial-gradient(circle at 30% 28%, #f27bc7 0%, #b65cf0 50%, #6c5ce7 85%);
-  color: #fff;
-  box-shadow: 0 8px 20px rgba(182, 92, 240, 0.3);
+/* Envoyer : lavande claire, jamais foncée (retour du 11/12) */
+.send-btn {
+  background: linear-gradient(135deg, #e4dcff 0%, #c7b8ff 100%);
+  color: #3b2a8f;
+}
+.send-btn:disabled {
+  background: var(--raised);
+  color: var(--muted);
+}
+/* Fond pointillé discret (accueil) */
+.dots {
+  background-image: radial-gradient(rgb(128 128 150 / 0.16) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 .grad-text {
   background: linear-gradient(100deg, #f27bc7 0%, #b65cf0 45%, #6c5ce7 100%);

@@ -8,7 +8,7 @@ export default {
     extend: {
       colors: {
         bg: v("bg"), app: v("app"), side: v("side"), surface: v("surface"), raised: v("raised"), field: v("field"),
-        card: v("card"), seg: v("seg"), "seg-on": v("seg-on"), chip: v("chip"), avatar: v("avatar"),
+        card: v("card"), pill: v("pill"), seg: v("seg"), "seg-on": v("seg-on"), chip: v("chip"), avatar: v("avatar"),
         line: v("line"), "line-2": v("line-2"), "line-soft": v("line-soft"), "line-btn": v("line-btn"),
         ink: v("ink"), "ink-2": v("ink-2"), "ink-3": v("ink-3"), muted: v("muted"), faint: v("faint"), sep: v("sep"),
         btn: v("btn"), "btn-ink": v("btn-ink"), warn: v("warn"), "warn-bar": v("warn-bar"), "warn-line": v("warn-line"),

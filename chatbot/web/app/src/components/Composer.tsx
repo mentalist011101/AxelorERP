@@ -67,7 +67,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   useEffect(() => {
     const el = area.current;
     if (!el) return;
-    const [min, max, pad] = mobile ? [1, 5, 24] : [2, 8, 16];
+    const [min, max, pad] = mobile ? [1, 5, 19] : [2, 8, 16];
     el.style.height = "auto";
     el.style.height = `${Math.min(Math.max(el.scrollHeight, LINE * min + pad), LINE * max + pad)}px`;
   }, [text, mobile]);
@@ -117,7 +117,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   };
 
   const examples = commands.slice(0, 3).map((c) => c.cmd).join(", ");
-  const placeholder = mobile ? `Message · ${(CONTEXTS.find((c) => c.key === context) || CONTEXTS[2]).label}` : `Demandez, ou tapez / pour une action${examples ? ` : ${examples}` : ""}`;
+  const placeholder = mobile ? "Demandez à l'assistant" : `Demandez, ou tapez / pour une action${examples ? ` : ${examples}` : ""}`;
   const current = CONTEXTS.find((c) => c.key === context) || CONTEXTS[2];
   const ghost = "flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-ink-3 hover:bg-raised hover:text-ink-2";
   const hasText = Boolean(text.trim());
@@ -187,7 +187,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           }
         }}
         className={`block resize-none bg-transparent text-ink outline-none placeholder:text-faint focus-visible:shadow-none focus-visible:outline-none ${
-          mobile ? "min-w-0 flex-1 py-3 text-[15px] leading-[21px]" : "w-full px-3.5 pb-1 pt-3 text-[14px] leading-[21px]"
+          mobile ? "min-w-0 flex-1 px-1 py-[9.5px] text-[15.5px] leading-[21px]" : "w-full px-3.5 pb-1 pt-3 text-[14px] leading-[21px]"
         }`}
       />
     </>
@@ -213,7 +213,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   ));
 
   const listeningPill = listening && (
-    <div className="pop absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2.5 rounded-full bg-card px-3.5 py-2 text-[12.5px] text-ink-3 shadow-float" role="status">
+    <div className="pop absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-line-2 bg-side px-3.5 py-2 text-[12.5px] text-ink-3 shadow-float" role="status">
       <span className="wave flex h-5 items-center gap-[3px]" aria-hidden>
         {[10, 18, 24, 14, 20, 8, 16].map((h, i) => (
           <span key={i} className={`w-[3px] rounded-full ${i % 2 ? "bg-violet" : "bg-[#b65cf0]"}`} style={{ height: h }} />
@@ -225,10 +225,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
 
   // ------------------------------------------------------------------ téléphone : pilule (maquettes MobileHome / MobileChat)
   if (mobile) {
-    const big = "flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white transition duration-150";
+    const round = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition duration-150";
     return (
       <form
-        className="relative flex w-full items-end gap-1 rounded-[24px] bg-card p-2 pl-1.5 shadow-float"
+        className="relative flex w-full items-end gap-0.5 rounded-[26px] border border-line-2 bg-pill p-1.5 shadow-card"
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -243,20 +243,20 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             aria-expanded={menu === "ctx"}
             aria-label={`Contexte : ${current.label}`}
             onClick={() => setMenu(menu ? null : "ctx")}
-            className="flex h-12 w-10 items-center justify-center rounded-full text-ink-3"
+            className={`${round} text-ink-3`}
           >
-            <Plus size={20} aria-hidden />
+            <Plus size={19} aria-hidden />
           </button>
           {menu === "ctx" && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setMenu(null)} aria-hidden />
-              <div role="menu" className="rise absolute bottom-full left-0 z-20 mb-3 w-[270px] rounded-[16px] border border-line-2 bg-card p-1.5 shadow-float">
-                <div className="px-2 pb-1 pt-1.5 text-[11.5px] font-medium text-muted">Contexte</div>
+              <div role="menu" className="rise absolute bottom-full left-0 z-20 mb-3 w-[280px] rounded-[16px] border border-line-2 bg-side p-1.5 shadow-float">
+                <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-faint">Contexte</div>
                 {contextItems}
                 {commands.length > 0 && (
                   <>
                     <div className="mx-2 my-1.5 border-t border-line" />
-                    <div className="px-2 pb-1 text-[11.5px] font-medium text-muted">Actions</div>
+                    <div className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-faint">Actions</div>
                     {commands.map((c) => (
                       <button
                         key={c.cmd}
@@ -266,9 +266,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                           setMenu(null);
                           choose(c);
                         }}
-                        className="flex h-9 w-full items-center gap-2.5 rounded-[8px] px-2 text-left text-[13.5px] text-ink-2 hover:bg-raised"
+                        className="flex h-10 w-full items-center gap-2.5 rounded-[8px] px-2 text-left text-[14px] text-ink-2 hover:bg-raised"
                       >
-                        <span className="w-[78px] shrink-0 font-mono text-[11.5px] text-muted">{c.cmd}</span>
+                        <span className="w-[82px] shrink-0 font-mono text-[11.5px] text-muted">{c.cmd}</span>
                         <span className="truncate">{c.label}</span>
                       </button>
                     ))}
@@ -280,12 +280,12 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         </div>
         {field}
         {busy ? (
-          <button type="button" onClick={onStop} aria-label="Arrêter la réponse" className={`${big} bg-raised !text-ink`}>
-            <Stop size={15} weight="fill" aria-hidden />
+          <button type="button" onClick={onStop} aria-label="Arrêter la réponse" className={`${round} send-btn`}>
+            <Stop size={14} weight="fill" aria-hidden />
           </button>
         ) : hasText || !Speech ? (
-          <button type="submit" aria-label="Envoyer" disabled={!hasText} className={`${big} orb-btn disabled:opacity-50`}>
-            <ArrowUp size={19} weight="bold" aria-hidden />
+          <button type="submit" aria-label="Envoyer" disabled={!hasText} className={`${round} send-btn`}>
+            <ArrowUp size={18} weight="bold" aria-hidden />
           </button>
         ) : (
           <button
@@ -293,9 +293,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             onClick={toggleMic}
             aria-label={listening ? "Arrêter la dictée" : "Dicter"}
             aria-pressed={listening}
-            className={`${big} orb-btn ${listening ? "orb-thinking" : ""}`}
+            className={`${round} ${listening ? "send-btn" : "text-ink-2"}`}
           >
-            {listening ? <MicrophoneSlash size={19} aria-hidden /> : <Microphone size={19} aria-hidden />}
+            {listening ? <MicrophoneSlash size={20} aria-hidden /> : <Microphone size={21} aria-hidden />}
           </button>
         )}
       </form>
@@ -377,7 +377,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             aria-label="Envoyer"
             disabled={!hasText}
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] transition duration-150 ease-out ${
-              hasText ? "grad-btn" : "bg-raised text-muted"
+              hasText ? "send-btn" : "bg-raised text-muted"
             }`}
           >
             <ArrowUp size={14} weight="bold" aria-hidden />
