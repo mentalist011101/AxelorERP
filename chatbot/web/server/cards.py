@@ -86,7 +86,8 @@ def build(tool, args, raw, session, conv):
         return [confirmation(tool, res)]
     if "precision_demandee" in res:
         return [{"id": _id(), "type": "liste", "title": res["precision_demandee"], "rows": [
-            {"primary": c, "action": {"label": "Choisir", "message": f"Stock de {c.split(' – ')[0]}"}}
+            {"primary": c, "action": {"label": "Choisir", "message": f"Chez {c}" if res.get("parametre") == "fournisseur"
+                                      else f"Stock de {c.split(' – ')[0]}"}}
             for c in res.get("choix", [])]}]
     fn = BUILDERS.get(tool)
     cards = fn(res, session, conv) if fn else []
@@ -262,11 +263,22 @@ def install_card(conv):
             "done": done, "total": len(steps), "steps": steps}
 
 
+def _transfert(res, s, conv):
+    """Après un transfert : le stock de l'article relu dans Axelor, par emplacement."""
+    from dlec_tools.lecture import stock_article
+    code = str(res.get("article") or "").split(" – ")[0]
+    try:
+        return _stock(stock_article(s, code), s, conv) if code else []
+    except AxelorError:
+        return []
+
+
 BUILDERS = {"ventes_du_jour": _ventes, "marge_periode": _marge, "meilleures_ventes": _meilleures,
             "stock_article": _stock, "articles_en_rupture": _ruptures, "factures_impayees": _impayees,
             "rechercher_article": _articles, "rechercher_client": _clients, "mouvements_stock": _mouvements,
             "detail_commande": _detail, "etat_installation": _installation, "simuler_installation": _installation,
-            "appliquer_etape": _appliquer, "valider_inventaires": _inventaires}
+            "appliquer_etape": _appliquer, "valider_inventaires": _inventaires,
+            "transferer_stock": _transfert}
 
 
 # ------------------------------------------------------------------ suivi de vente

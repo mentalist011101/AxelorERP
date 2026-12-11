@@ -480,5 +480,138 @@ def enregistrer_paiement(s: UserSession, facture: str, mode: str = "especes", mo
             "reste_a_payer": _money(inv.get("amountRemaining"))}
 
 
+
+# ------------------------------------------------------------------ 19
+def _location(s, nom):
+    """Emplacement interne de la société par son nom (Réserve, Boutique)."""
+    rows = s.search(M["location"], [("name", "like", nom.strip()), ("typeSelect", "=", 1), _own(s)], ["name"], 5)
+    exact = [r for r in rows if r["name"].lower() == nom.strip().lower()]
+    rows = exact or rows
+    if len(rows) != 1:
+        noms = ", ".join(r["name"] for r in rows) or "aucun"
+        raise AxelorError(f"Emplacement « {nom} » introuvable ou ambigu ({noms}).")
+    return rows[0]
+
+
+def transferer_stock(s: UserSession, article: str, quantite: float, depuis: str = "Réserve", vers: str = "Boutique",
+                     confirmer: bool = False):
+    """Déplace des pièces d'un emplacement à l'autre de la société (par défaut de la Réserve vers la Boutique).
+    Mouvement interne : le stock total et sa valeur ne changent pas, aucune écriture comptable."""
+    from .lecture import _stock_by_product
+    found = _find_product(s, article)
+    if len(found) > 1:
+        raise AxelorError(f"« {article} » est ambigu : " + ", ".join(f"{p['code']} ({p['name']})" for p in found)
+                          + ". Précise le code.")
+    p = found[0]
+    qty = float(quantite or 0)
+    if qty <= 0:
+        raise AxelorError("La quantité à transférer doit être positive.")
+    src, dst = _location(s, depuis), _location(s, vers)
+    if src["id"] == dst["id"]:
+        raise AxelorError("L'emplacement de départ et celui d'arrivée sont identiques.")
+    per = _stock_by_product(s, [p["id"]], per_location=True).get(p["id"], {})
+    dispo = per.get(src["name"], {}).get("actuel", 0)
+    if qty > dispo:
+        raise AxelorError(f"Seulement {_num(dispo)} {p['code']} en {src['name']} : impossible d'en transférer {_num(qty)}.")
+    avant = per.get(dst["name"], {}).get("actuel", 0)
+    if not confirmer:
+        return _preview(f"Transférer {_num(qty)} × {p['code']} {p['name']} de la {src['name']} vers la {dst['name']}",
+                        [f"{src['name']} : {_num(dispo)} → {_num(dispo - qty)}",
+                         f"{dst['name']} : {_num(avant)} → {_num(avant + qty)}",
+                         "Le stock total ne change pas."])
+    company = _company(s)
+    model = M["move"]
+    # Comme l'interface : formulaire neuf (onnew), type « interne », emplacements, puis la ligne avec
+    # l'action de l'article (unité, nom, prix) et celle de la quantité, enfin « Planifier » et « Réaliser ».
+    ctx = {k: v for k, v in _values(s.action("action-group-stock-stockmove-onnew", model, {"typeSelect": 1})).items()
+           if not k.startswith("$")}
+    ctx.update({"company": {"id": company["id"]}, "typeSelect": 1, "statusSelect": 1,
+                "fromStockLocation": {"id": src["id"]}, "toStockLocation": {"id": dst["id"]},
+                "stockMoveLineList": []})
+    line = {"product": {"id": p["id"]}, "qty": qty, "realQty": qty, "productName": p["name"],
+            "fromStockLocation": {"id": src["id"]}, "toStockLocation": {"id": dst["id"]},
+            "_parent": {**ctx, "_model": model}}
+    line.update(_values(s.action("action-group-stock-stockmoveline-product-onchange", M["move_line"],
+                                 {**line, "_source": "product"})))
+    line.update({"qty": qty, "realQty": qty})  # l'action de l'article remet la quantité à 1
+    line.update(_values(s.action("action-stock-move-line-group-qty-onchange", M["move_line"], {**line, "_source": "qty"})))
+    line.update({"qty": qty, "realQty": qty})
+    ctx["stockMoveLineList"] = [{k: v for k, v in line.items() if k != "_parent"}]
+    mv = s.save(model, _clean(ctx))
+    msgs = _button(s, model, mv["id"], "action-group-stock-stockmove-plan-click", "planBtn")
+    msgs += _button(s, model, mv["id"], "action-group-stock-stockmove-realize-click", "realizeBtn")
+    mv = s.read(model, mv["id"])
+    if mv.get("statusSelect") != 3:
+        raise AxelorError(f"Le transfert {mv.get('stockMoveSeq') or '#' + str(mv['id'])} est créé mais pas réalisé "
+                          f"(statut {mv.get('statusSelect')}) : à vérifier dans Axelor.")
+    per = _stock_by_product(s, [p["id"]], per_location=True).get(p["id"], {})
+    return {"fait": True, "transfert": mv.get("stockMoveSeq"), "article": f"{p['code']} – {p['name']}",
+            "quantite": _num(qty), "depuis": src["name"], "vers": dst["name"],
+            "stock_apres": {k: v["actuel"] for k, v in per.items()}, "messages": msgs}
+
+
+
+# ------------------------------------------------------------------ 20
+PO, POL = "com.axelor.apps.purchase.db.PurchaseOrder", "com.axelor.apps.purchase.db.PurchaseOrderLine"
+
+
+def commander_fournisseur(s: UserSession, article: str, quantite: float, fournisseur: str = None,
+                          confirmer: bool = False):
+    """Prépare une commande fournisseur (statut « demandée ») pour réapprovisionner un article. Sans fournisseur,
+    reprend celui de la dernière commande de l'article ; sinon demande lequel. La validation (engagement auprès
+    du fournisseur, création de la réception) se fait ensuite dans Axelor, prix confirmé."""
+    from .agent import MARGIN_ROLES
+    found = _find_product(s, article)
+    if len(found) > 1:
+        raise AxelorError(f"« {article} » est ambigu : " + ", ".join(f"{p['code']} ({p['name']})" for p in found)
+                          + ". Précise le code.")
+    p = found[0]
+    qty = float(quantite or 0)
+    if qty <= 0:
+        raise AxelorError("La quantité à commander doit être positive.")
+    suppliers = s.search(M["partner"], [("isSupplier", "=", True), _own(s, "companySet.id")], ["fullName", "name"], 50)
+    if fournisseur:
+        sup = [x for x in suppliers if fournisseur.strip().lower() in (x.get("fullName") or "").lower()]
+    else:
+        last = s.search(POL, [("product.id", "=", p["id"]), ("purchaseOrder.statusSelect", "!=", 5)],
+                        ["purchaseOrder.supplierPartner.id"], 1, sort=["-id"])
+        sid = last[0].get("purchaseOrder.supplierPartner.id") if last else None
+        sup = [x for x in suppliers if x["id"] == sid]
+    if len(sup) != 1:
+        return {"precision_demandee": f"Chez quel fournisseur commander {p['code']} {p['name']} ?",
+                "choix": [x.get("name") or x.get("fullName") for x in suppliers], "parametre": "fournisseur"}
+    sup = sup[0]
+    if not confirmer:
+        details = [f"Fournisseur : {sup.get('name') or sup.get('fullName')}"]
+        if s.role in MARGIN_ROLES:
+            info = s.search(M["product"], [("id", "=", p["id"])], ["purchasePrice"], 1)
+            pa = float((info[0].get("purchasePrice") if info else 0) or 0)
+            if pa:
+                details.append(f"Prix d'achat de la fiche : {_money(pa)} HT, soit {_money(pa * qty)} HT")
+        details.append("La commande sera « demandée » : à valider dans Axelor une fois le prix confirmé.")
+        return _preview(f"Commander {_num(qty)} × {p['code']} {p['name']}", details)
+    company = _company(s)
+    # Comme l'interface (relevé de tests/flux_achat.py) : formulaire neuf, fournisseur, ligne (l'action de
+    # l'article remet la quantité à 1), recalcul des totaux, puis « Demander ».
+    ctx = {k: v for k, v in _values(s.action("action-group-purchase-order-on-new-actions", PO, {})).items()
+           if not k.startswith("$")}
+    ctx.update({"company": {"id": company["id"]}, "supplierPartner": {"id": sup["id"]}, "purchaseOrderLineList": []})
+    ctx.update(_values(s.action("action-group-purchase-order-partner-onchange", PO, {**ctx, "_source": "supplierPartner"})))
+    line = {"product": {"id": p["id"]}, "qty": qty, "productName": p["name"], "_parent": {**ctx, "_model": PO}}
+    line.update(_values(s.action("action-group-purchase-purchase-orderline-product-onchange", POL,
+                                 {**line, "_source": "product"})))
+    line["qty"] = qty
+    line.update(_values(s.action("action-group-purchase-purchase-orderline-qty-onchange", POL, {**line, "_source": "qty"})))
+    ctx["purchaseOrderLineList"] = [{k: v for k, v in line.items() if k != "_parent"}]
+    ctx.update(_values(s.action("action-purchase-order-method-compute", PO, {**ctx, "_source": "purchaseOrderLineList"})))
+    po = s.save(PO, _clean(ctx))
+    msgs = _button(s, PO, po["id"], "action-purchase-order-method-requested", "requestedBtn")
+    o = s.read(PO, po["id"])
+    return {"fait": True, "commande_fournisseur": o.get("purchaseOrderSeq") or f"brouillon #{o['id']}",
+            "article": f"{p['code']} – {p['name']}", "quantite": _num(qty),
+            "fournisseur": sup.get("name") or sup.get("fullName"), "statut": "demandée",
+            "suite": "À valider dans Axelor (Achats) une fois le prix confirmé avec le fournisseur.", "messages": msgs}
+
+
 OUTILS = [creer_client, creer_devis, confirmer_commande, reserver_articles, realiser_livraison,
-          generer_facture, valider_facture, enregistrer_paiement]
+          generer_facture, valider_facture, enregistrer_paiement, transferer_stock, commander_fournisseur]
