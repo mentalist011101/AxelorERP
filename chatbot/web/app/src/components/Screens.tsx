@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, CaretRight, Desktop, GearSix, MagnifyingGlass, Moon, NotePencil, SignOut, Sun, Trash, Warning, X } from "@phosphor-icons/react";
+import { ArrowRight, CaretRight, ChartLineUp, Desktop, GearSix, MagnifyingGlass, Moon, NotePencil, SignOut, Sun, Trash, Warning, X } from "@phosphor-icons/react";
 import { api, ApiError } from "../api";
 import type { Action, Home, Profile, Recent, Space } from "../types";
 import type { ThemePref } from "../settings";
@@ -239,6 +239,8 @@ export function Sidebar({
   onTheme,
   onSettings,
   onClose,
+  reportingActive = false,
+  onReporting,
 }: {
   profile: Profile;
   recents: Recent[];
@@ -255,6 +257,9 @@ export function Sidebar({
   onTheme: (t: ThemePref) => void;
   onSettings: () => void;
   onClose?: () => void;
+  /** écran Reportings affiché (ligne active) ; onReporting absent : rôle sans reportings */
+  reportingActive?: boolean;
+  onReporting?: () => void;
 }) {
   const [search, setSearch] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -323,7 +328,14 @@ export function Sidebar({
         />
       )}
       <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1">
-        {profile.spaces.length > 0 && <div className={section}>Espace</div>}
+        {(profile.spaces.length > 0 || onReporting) && <div className={section}>Espace</div>}
+        {onReporting && (
+          <button type="button" onClick={onReporting} aria-current={reportingActive ? "page" : undefined}
+            className={`${row} ${reportingActive ? "bg-raised !text-ink font-medium" : ""}`}>
+            <ChartLineUp size={drawer ? 19 : 16} className={reportingActive ? "text-violet" : "text-ink-3"} aria-hidden />
+            Reportings
+          </button>
+        )}
         {profile.spaces.map((s) => {
           const n = s.counter ? counters[s.counter] : undefined;
           return (
@@ -450,7 +462,7 @@ export function Empty({ profile, home, onAction, children }: { profile: Profile;
 }
 
 // ------------------------------------------------------------------ accueil du téléphone : accroche au centre, suggestions au-dessus de la saisie
-export function MobileHome({ profile, home, onAction }: { profile: Profile; home: Home | null; onAction: (a: Action) => void }) {
+export function MobileHome({ profile, home, onAction, onReporting }: { profile: Profile; home: Home | null; onAction: (a: Action) => void; onReporting?: () => void }) {
   const first = profile.user.name.split(/\s+/)[0];
   const items = homeSuggestions(profile, home);
   return (
@@ -463,6 +475,15 @@ export function MobileHome({ profile, home, onAction }: { profile: Profile; home
         <p className="mt-1.5 text-[14px] text-muted">Stock, ventes et factures, en direct d'Axelor.</p>
       </div>
       <ul className="flex flex-col" aria-label="Suggestions">
+        {onReporting && (
+          <li className="border-b border-line">
+            <button type="button" onClick={onReporting} className="flex h-[52px] w-full items-center gap-3.5 px-1 text-left">
+              <ChartLineUp size={18} className="text-violet" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-[15px] text-ink">Reportings · le point du jour</span>
+              <CaretRight size={15} className="text-faint" aria-hidden />
+            </button>
+          </li>
+        )}
         {items.map((s) => (
           <li key={s.key} className="border-b border-line last:border-0">
             <button type="button" onClick={() => onAction(s.action)} className="flex h-[52px] w-full items-center gap-3.5 px-1 text-left">

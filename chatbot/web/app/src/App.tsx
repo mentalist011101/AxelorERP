@@ -5,10 +5,11 @@ import { Composer, type ComposerHandle, type ContextKey } from "./components/Com
 import { ContextPanel } from "./components/ContextPanel";
 import { AssistantMessage, UserMessage } from "./components/Message";
 import { Orb } from "./components/Orb";
+import { PERIODES, Reporting } from "./components/Reporting";
 import { Empty, Login, MobileHome, Sidebar, Welcome } from "./components/Screens";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { useSettings } from "./settings";
-import type { Action, BotMsg, Home, Msg, Profile, Recent, Ref, Space } from "./types";
+import type { Action, BotMsg, Home, Msg, Periode, Profile, Recent, Ref, Space } from "./types";
 
 const DISCLAIMER = "Les chiffres viennent d'Axelor. Vérifiez avant une décision importante.";
 const SLOW_MS = 3000; // un outil Axelor plus lent que cela : le point de connexion passe à l'orange
@@ -69,6 +70,8 @@ export default function App() {
   const [context, setContext] = useState<ContextKey>("societe");
   const [panel, setPanel] = useState<NonNullable<Ref> | null>(null);
   const [panelClosed, setPanelClosed] = useState(false); // fermé à la main : plus d'ouverture automatique
+  const [view, setView] = useState<"chat" | "reporting">("chat");
+  const [periode, setPeriode] = useState<Periode>("jour");
   const busyRef = useRef(false);
   const abort = useRef<AbortController | null>(null);
   const composer = useRef<ComposerHandle>(null);
@@ -116,14 +119,21 @@ export default function App() {
       return copy;
     });
 
-  const send = async (text: string) => {
+  /** opts.fresh : nouvelle conversation (question posée depuis les Reportings) ; opts.context : période ou emplacement */
+  const send = async (text: string, opts?: { fresh?: boolean; context?: string }) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setNotice(null);
     setDrawer(false);
+    setView("chat");
+    if (opts?.fresh) {
+      setConvId(null);
+      setTitle("Nouvelle conversation");
+      setPanel(null);
+    }
     setMessages((ms) => [
-      ...ms,
+      ...(opts?.fresh ? [] : ms),
       { role: "user", text },
       { role: "assistant", text: "", cards: [], status: [], steps: [], suggestions: [], done: false, ts: Date.now() },
     ]);
@@ -131,9 +141,9 @@ export default function App() {
     abort.current = ctrl;
     try {
       await chat(
-        convId,
+        opts?.fresh ? null : convId,
         text,
-        context,
+        opts?.context || context,
         (e) => {
           if (e.type === "meta") {
             setConvId(e.conversation_id);
@@ -199,6 +209,7 @@ export default function App() {
 
   const newConversation = useCallback(() => {
     if (busyRef.current) return;
+    setView("chat");
     setConvId(null);
     setMessages([]);
     setTitle("Nouvelle conversation");
@@ -220,6 +231,7 @@ export default function App() {
           : m,
       );
       setConvId(id);
+      setView("chat");
       setMessages(ms);
       setTitle(recents.find((r) => r.id === id)?.title || "Conversation");
       setNotice(null);
@@ -253,6 +265,12 @@ export default function App() {
     return <Login onLogged={welcome} />;
   }
 
+  const openReporting = () => {
+    setDrawer(false);
+    setPanel(null);
+    setView("reporting");
+  };
+  const reporting = view === "reporting";
   const lastBot = messages.length - 1;
   const ctx = {
     live: !busy,
@@ -285,6 +303,8 @@ export default function App() {
       theme={settings.theme}
       onTheme={(t) => updateSettings({ theme: t })}
       busyId={busy ? convId : null}
+      reportingActive={view === "reporting"}
+      onReporting={profile.reporting ? openReporting : undefined}
       onSettings={() => {
         setDrawer(false);
         setSettingsOpen(true);
@@ -296,7 +316,7 @@ export default function App() {
   const roundBtn = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-2";
   const panelTarget = panel || cited;
   const axelorLabel = slow ? "Axelor connecté · réponses lentes" : "Axelor connecté · données en direct";
-  const mobileHome = mobile && messages.length === 0;
+  const mobileHome = mobile && messages.length === 0 && !reporting;
   const deskHome = !mobile && messages.length === 0; // ordinateur : saisie au centre de l'accueil, suggestions dessous
   const composerEl = (
     <Composer
@@ -350,7 +370,7 @@ export default function App() {
             <button type="button" onClick={newConversation} aria-label="Retour à l'accueil" className="grad-text px-1 font-display text-[17px] font-bold tracking-[0.14em]">
               DLEC
             </button>
-            <span className="min-w-0 flex-1 truncate px-1 text-[13px] text-muted">{messages.length ? title : ""}</span>
+            <span className="min-w-0 flex-1 truncate px-1 text-[13px] text-muted">{reporting ? "Reportings" : messages.length ? title : ""}</span>
             {panelToggle}
             <span className={roundBtn} role="img" aria-label={axelorLabel} title={axelorLabel}>
               <ShieldCheck size={20} weight="duotone" className={slow ? "text-warn" : "text-ok"} aria-hidden />
@@ -359,11 +379,11 @@ export default function App() {
         ) : (
           <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-5">
             <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-2.5">
-              <span className="shrink-0 text-muted">{messages.length ? area : "Assistant"}</span>
+              <span className="shrink-0 text-muted">{reporting ? "Reportings" : messages.length ? area : "Assistant"}</span>
               <span className="text-sep" aria-hidden>
                 /
               </span>
-              <span className="truncate font-medium">{title}</span>
+              <span className="truncate font-medium">{reporting ? PERIODES.find((p) => p.key === periode)?.label : title}</span>
             </nav>
             <div className="ml-auto flex items-center gap-1">
               {panelToggle}
@@ -373,6 +393,11 @@ export default function App() {
             </div>
           </header>
         )}
+        {reporting ? (
+          <Reporting periode={periode} onPeriode={setPeriode} mobile={mobile}
+            onAsk={(t) => send(t, { fresh: true, context: `periode-${periode}` })} />
+        ) : (
+        <>
         <div
           ref={scroller}
           onScroll={(e) => {
@@ -389,7 +414,7 @@ export default function App() {
             )}
             {messages.length === 0 ? (
               mobile ? (
-                <MobileHome profile={profile} home={home} onAction={act} />
+                <MobileHome profile={profile} home={home} onAction={act} onReporting={profile.reporting ? openReporting : undefined} />
               ) : (
                 <Empty profile={profile} home={home} onAction={act}>
                   {composerEl}
@@ -443,6 +468,8 @@ export default function App() {
           {!deskHome && composerEl}
           {!mobileHome && <div className="text-center text-[11.5px] text-muted">{DISCLAIMER}</div>}
         </footer>
+        </>
+        )}
         <div className="sr-only" aria-live="polite">
           {live}
         </div>

@@ -1,7 +1,7 @@
 """Tests de bout en bout du front DLEC (Playwright, Chromium), à 1440 et 390 px, dans les deux thèmes.
 
 Lancer : bash chatbot/web/tests/run_e2e.sh [scénario …]   (serveur du chatbot déjà lancé sur le port 8090)
-Scénarios : ecrans, vente, refus, caisse_mtn, caisse_especes, gerant, admin (par défaut : tous, dans cet ordre).
+Scénarios : ecrans, vente, refus, caisse_mtn, caisse_especes, gerant, admin, reporting (par défaut : tous, dans cet ordre).
 Les mots de passe viennent de axelor_scripts/.env et chatbot/.env (jamais affichés). Captures : web/docs/captures/.
 Le modèle répond différemment d'une fois à l'autre : les tests suivent les cartes (aperçu, suivi), pas le texte."""
 import json
@@ -359,6 +359,67 @@ def sc_admin(browser):
     ui.ctx.close()
 
 
+def sc_reporting(b):
+    """Reportings sans écriture : point du gérant (ordinateur et téléphone), aperçu d'une commande fournisseur
+    annulé, clôture de caisse, et vendeur sans boutons d'action."""
+    print("▶ gérant · reportings (1440, sombre puis 390, clair)")
+    ui = UI(b, DESKTOP, "dark")
+    ui.login("gerant")
+    p = ui.page
+    p.get_by_role("button", name="Reportings", exact=True).click()
+    expect(p.get_by_role("heading", name="L'essentiel")).to_be_visible(timeout=30_000)
+    check("gérant : indicateurs du jour", p.locator("[data-kpi]").count() == 4, f"{p.locator('[data-kpi]').count()} indicateurs")
+    check("gérant : marge visible", p.locator('[data-kpi="marge"]').count() == 1)
+    ui.shot("60-gerant-reporting-1440-sombre")
+    cmd = p.get_by_role("button", name="Commander").first
+    if cmd.count():
+        cmd.click()
+        dlg = p.get_by_role("dialog")
+        choix = dlg.get_by_role("button", name=re.compile("Fournisseur local"))
+        choix.or_(dlg.get_by_text(re.compile("demandée"))).first.wait_for(timeout=30_000)
+        if choix.count():
+            choix.click()
+        expect(dlg.get_by_text(re.compile("demandée"))).to_be_visible(timeout=30_000)
+        check("gérant : aperçu de commande fournisseur", dlg.get_by_role("button", name="Commander").count() == 1)
+        ui.shot("61-gerant-commande-apercu-1440-sombre")
+        dlg.get_by_role("button", name="Annuler").click()
+    ui.resize(MOBILE, "light")
+    p.get_by_role("button", name="Ouvrir le menu").click()
+    p.get_by_role("button", name="Reportings", exact=True).click()
+    expect(p.get_by_role("heading", name="L'essentiel")).to_be_visible(timeout=30_000)
+    over = p.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+    check("gérant : pas de débordement sur téléphone", over <= 0, f"{over} px")
+    ui.shot("62-gerant-reporting-390-clair")
+    ui.ctx.close()
+
+    print("▶ caisse · clôture (390, sombre)")
+    ui = UI(b, MOBILE, "dark")
+    ui.login("caisse")
+    p = ui.page
+    p.get_by_role("button", name=re.compile("Reportings")).first.click()
+    expect(p.get_by_role("heading", name="L'essentiel")).to_be_visible(timeout=30_000)
+    clo = p.get_by_role("button", name="Clôturer").first
+    if clo.count():
+        clo.click()
+        p.get_by_label("Espèces comptées dans la caisse").fill("1000")
+        check("caisse : écart de caisse calculé", p.get_by_text(re.compile("Écart de|La caisse est juste")).count() == 1)
+        ui.shot("63-caisse-cloture-390-sombre")
+    else:
+        check("caisse : bouton Clôturer", False, "absent (aucun encaissement en espèces aujourd'hui ?)")
+    ui.ctx.close()
+
+    print("▶ vendeur2 · reportings sans action (1440, clair)")
+    ui = UI(b, DESKTOP, "light")
+    ui.login("vendeur2")
+    p = ui.page
+    p.get_by_role("button", name="Reportings", exact=True).click()
+    expect(p.get_by_role("heading", name="L'essentiel")).to_be_visible(timeout=30_000)
+    n = p.get_by_role("button", name=re.compile(r"^(Transférer|Commander)")).count()
+    check("vendeur : ni transfert ni commande proposés", n == 0, f"{n} bouton(s)")
+    check("vendeur : pas de marge", p.locator('[data-kpi="marge"]').count() == 0)
+    ui.ctx.close()
+
+
 SCENARIOS = {
     "ecrans": sc_ecrans,
     "vente": sc_vente,
@@ -367,6 +428,7 @@ SCENARIOS = {
     "caisse_especes": lambda b: sc_caisse(b, "vente_b", "espèces", MOBILE, "dark", "390-sombre"),
     "gerant": sc_gerant,
     "admin": sc_admin,
+    "reporting": sc_reporting,
 }
 
 

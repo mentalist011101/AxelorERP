@@ -14,7 +14,7 @@ export default {
         btn: v("btn"), "btn-ink": v("btn-ink"), warn: v("warn"), "warn-bar": v("warn-bar"), "warn-line": v("warn-line"),
         ok: v("ok"), err: v("err"), gauge: v("gauge"), "gauge-on": v("gauge-on"), scrim: v("scrim"),
         violet: tone("c-violet"), green: tone("c-green"), orange: tone("c-orange"), blue: tone("c-blue"),
-        pink: tone("c-pink"), tone: tone("tone"),
+        pink: tone("c-pink"), red: tone("c-red"), tone: tone("tone"),
       },
       fontFamily: {
         sans: ['"Google Sans"', '"Google Sans Flex"', "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],

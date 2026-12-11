@@ -1,4 +1,4 @@
-import type { Action, Card, ContextData, Home, Profile, Recent, Step } from "./types";
+import type { Action, ActionResult, Card, ContextData, Home, Periode, Profile, Recent, Report, Step } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public restart = false) {
@@ -32,6 +32,10 @@ export const api = {
   home: () => json<Home>("/api/home"),
   context: (kind: string, code: string) =>
     json<ContextData>(`/api/context?kind=${encodeURIComponent(kind)}&code=${encodeURIComponent(code)}`),
+  reporting: (p: Periode, fresh = false) => json<Report>(`/api/reporting?periode=${p}${fresh ? "&frais=1" : ""}`),
+  /** Bouton d'action des Reportings : aperçu (confirmer=false), puis exécution. */
+  action: (tool: string, args: Record<string, string | number>, confirmer: boolean) =>
+    json<ActionResult>("/api/actions", { method: "POST", body: JSON.stringify({ tool, args, confirmer }) }),
 };
 
 export type ChatEvent =

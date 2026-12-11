@@ -46,8 +46,49 @@ export type Profile = {
   starters: Action[];
   axelor_url?: string | null;
   security?: { mfa: boolean };
+  reporting?: boolean;
   assistant?: { providers: { name: string; model: string }[] };
 };
+// ------------------------------------------------------------------ Reportings (GET /api/reporting)
+export type Periode = "jour" | "semaine" | "mois";
+export type RepTone = "green" | "orange" | "red" | "violet" | "blue";
+export type RepAction =
+  | { type: "outil"; tool: "transferer_stock" | "commander_fournisseur"; label: string; args: Record<string, string | number> }
+  | { type: "relancer"; label: string }
+  | { type: "cloture"; label: string }
+  | { type: "voir"; label: string; bloc: string };
+export type Kpi = { key: string; label: string; icon: string; tone: RepTone; value: number; unit?: string;
+  delta?: number | null; spark?: number[]; note?: string | null; restreint?: boolean };
+export type Facture = { facture: string; client: string; telephone?: string | null; reste: number; echeance?: string | null;
+  retard: number; commande?: string | null; action?: RepAction | null };
+export type Report = {
+  periode: { code: Periode; titre: string; sous_titre: string; debut: string; fin: string } | null;
+  role?: string;
+  blocs: string[];
+  indisponible?: string;
+  essentiel?: { tone: RepTone; icon: string; titre: string; texte: string; action?: RepAction | null }[];
+  kpis?: Kpi[];
+  serie?: { titre: string; labels: string[]; cur: number[]; prev: number[]; meilleur: number | null; info: string };
+  encaissements?: { modes: { mode: string; montant: number }[]; total: number; paiements: number; decaisse: number;
+    caisse?: { encaisse_especes: number; paye_especes: number; attendu: number; par_mode: { mode: string; montant: number }[];
+      action?: RepAction | null } };
+  factures?: { total: number; nombre: number; tranches: { label: string; montant: number; nombre: number; tone: "ok" | "wait" | "alert" }[];
+    lignes: Facture[] };
+  top?: { code: string; nom: string; qte: number; ca_ht: number; boutique?: number | null }[];
+  stock?: { code: string; nom: string; boutique: number; reserve: number; total: number; statut: string;
+    tone: "alert" | "wait"; action?: RepAction | null }[];
+  stock_total?: number;
+  vendeurs?: { nom: string; commandes: number; montant: number }[];
+  mouvements?: { nombre: number; lignes: { date: string; document: string; type: string; article: string; quantite: number;
+    de?: string | null; vers?: string | null; tiers?: string | null }[] };
+};
+export type ActionResult = {
+  a_confirmer?: boolean; resume?: string; details?: string[];
+  precision_demandee?: string; choix?: string[]; parametre?: string;
+  fait?: boolean; erreur?: { titre: string; texte: string; conseil?: string | null };
+  [k: string]: unknown;
+};
+
 export type Recent = { id: string; title: string; updated: string };
 export type Home = {
   alert: { count: number; headline: string; message: string } | null;

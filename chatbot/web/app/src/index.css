@@ -73,6 +73,7 @@
   --c-orange: 251 146 60;
   --c-blue: 96 165 250;
   --c-pink: 244 114 182;
+  --c-red: 248 113 113;
   --glow: 0;
   color-scheme: dark;
 }
@@ -120,6 +121,7 @@
   --c-orange: 232 121 34;
   --c-blue: 37 117 235;
   --c-pink: 214 74 170;
+  --c-red: 192 54 44;
   --glow: 0;
   color-scheme: light;
 }
@@ -191,6 +193,7 @@ button:disabled {
 .tone-orange { --tone: var(--c-orange); }
 .tone-blue { --tone: var(--c-blue); }
 .tone-pink { --tone: var(--c-pink); }
+.tone-red { --tone: var(--c-red); }
 .badge-icon {
   background: rgb(var(--tone) / 0.16);
   color: rgb(var(--tone));

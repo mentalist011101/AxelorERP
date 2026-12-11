@@ -60,6 +60,23 @@ Retour de Luciano sur la V3 : l'ordinateur est « déjà pas mal », mais le té
   - **Compte et sécurité :** rôle, société, état de la double authentification, déconnexion.
   - **À propos :** modèles utilisés, sans aucune clé.
   - Les réglages restent dans le navigateur (`localStorage`). Rien de secret n'y est gardé.
+- **Reportings** (« le point », première entrée de l'ESPACE ; sur téléphone, aussi en tête de l'accueil). L'écran répond à « que dois-je faire maintenant ? ». Il n'appelle pas le modèle : chiffres exacts, affichage immédiat, aucun quota.
+  - **Période :** Aujourd'hui, 7 jours ou Mois, toujours comparée à la période d'avant (même jour la semaine précédente, 7 jours d'avant, même période du mois précédent).
+  - **Ordre sur téléphone :** L'essentiel, indicateurs (2 × 2), graphique, encaissements, à encaisser, meilleures ventes, stock à surveiller, par vendeur ou mouvements.
+  - **Ordre sur ordinateur :** indicateurs sur une ligne, puis L'essentiel (4 colonnes) à côté du graphique (8 colonnes), puis les blocs deux par deux.
+  - **L'essentiel :** trois ou quatre constats tirés de règles, jamais du texte généré. Chacun a son action, en petit bouton sous le texte. La première action d'outil est en indigo.
+    - *Transférer N* : la Boutique est presque vide alors que la Réserve est garnie ; on la remplit jusqu'au seuil de 5.
+    - *Commander* : rupture ou stock faible. La commande fournisseur est créée « demandée » et se valide dans Axelor, prix confirmé.
+    - *Relancer* : message WhatsApp préparé, modifiable, envoyé par l'utilisateur lui-même.
+    - *Clôturer* : comptage de la caisse et écart, partagé au gérant ; rien n'est écrit dans Axelor.
+  - **Actions d'outil :** aperçu puis confirmation dans une feuille, en bas sur téléphone et au centre sur ordinateur. Ce sont les mêmes outils que la conversation (`POST /api/actions`), avec les droits Axelor de l'utilisateur.
+  - **Selon le rôle :**
+    - le vendeur voit ses ventes et sa part, sans bouton de transfert ni de commande ;
+    - la caisse voit les encaissements, la clôture et les factures ;
+    - le magasinier voit les ruptures, les transferts et les mouvements ;
+    - le gérant voit tout, marge comprise (marquée « gérant »).
+  - **Partager le point :** texte simple pour WhatsApp, **sans la marge**.
+  - **Saisie en bas :** « Une question sur aujourd'hui ? » ouvre une conversation qui porte sur la période affichée ; les dates sont imposées aux outils, sauf si la question nomme une autre période.
 
 ## 1. Principes
 
