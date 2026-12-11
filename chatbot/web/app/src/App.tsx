@@ -10,7 +10,7 @@ import { initialTheme, setTheme, type Theme } from "./theme";
 import type { Action, BotMsg, Home, Msg, Profile, Recent, Ref, Space } from "./types";
 
 const DISCLAIMER = "Les chiffres viennent d'Axelor. Vérifiez avant une décision importante.";
-const SLOW_MS = 8000; // au-delà, le point de connexion Axelor passe à l'orange
+const SLOW_MS = 3000; // un outil Axelor plus lent que cela : le point de connexion passe à l'orange
 
 function useMedia(q: string) {
   const [on, setOn] = useState(() => window.matchMedia(q).matches);
@@ -121,7 +121,6 @@ export default function App() {
     setBusy(true);
     setNotice(null);
     setDrawer(false);
-    const t0 = Date.now();
     setMessages((ms) => [
       ...ms,
       { role: "user", text },
@@ -139,7 +138,10 @@ export default function App() {
             setConvId(e.conversation_id);
             setTitle(e.title);
           } else if (e.type === "status") updateBot((m) => ({ ...m, status: [...m.status, e.label], pending: e.label }));
-          else if (e.type === "step") updateBot((m) => ({ ...m, steps: [...m.steps, e], pending: null }));
+          else if (e.type === "step") {
+            updateBot((m) => ({ ...m, steps: [...m.steps, e], pending: null }));
+            setSlow(e.ms > SLOW_MS);
+          }
           else if (e.type === "card") updateBot((m) => ({ ...m, cards: [...m.cards, e.card] }));
           else if (e.type === "text") updateBot((m) => ({ ...m, text: m.text + e.delta }));
           else if (e.type === "text_reset") updateBot((m) => ({ ...m, text: e.text }));
@@ -167,7 +169,6 @@ export default function App() {
       abort.current = null;
       busyRef.current = false;
       setBusy(false);
-      setSlow(Date.now() - t0 > SLOW_MS);
       loadRecents();
     }
   };

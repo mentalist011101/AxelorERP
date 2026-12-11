@@ -44,7 +44,8 @@ function CodeName({ text }: { text: string }) {
   if (!m) return <>{text}</>;
   return (
     <>
-      <span className="font-mono text-[11.5px] text-muted">{m[1]}</span> <span>{m[2]}</span>
+      <span className="mr-1.5 font-mono text-[11.5px] text-muted">{m[1]}</span>
+      <span>{m[2]}</span>
     </>
   );
 }
