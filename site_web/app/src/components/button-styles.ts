@@ -36,3 +36,20 @@ export function buttonClasses(
   }
   return parts.join(' ')
 }
+
+/**
+ * Contour de focus des boutons posés sur une photo ou une vidéo (critique 7, m72) : un anneau
+ * blanc collé au bouton, puis le contour encre autour. L'un des deux tranche toujours, que
+ * l'image dessous soit claire ou sombre (le contour terre cuite seul se perdait sur du rouge).
+ */
+export const MEDIA_FOCUS_RING =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:ring-2 focus-visible:ring-white'
+
+/**
+ * Même double anneau, dessiné à l'intérieur : pour un bouton qui remplit un cadre à bords
+ * coupés (overflow-hidden), où un contour extérieur serait invisible. Il est porté par un
+ * pseudo-élément posé au-dessus de la photo (une ombre du bouton lui-même passerait dessous).
+ * Le bouton doit être positionné (relative ou absolute).
+ */
+export const MEDIA_FOCUS_RING_INSET =
+  'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_3px_var(--color-ink),inset_0_0_0_6px_var(--color-white)]'

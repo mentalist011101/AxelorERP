@@ -26,7 +26,7 @@ export function HeaderSearch() {
   }
 
   return (
-    <form role="search" onSubmit={handleSubmit} className="relative hidden md:block">
+    <form role="search" onSubmit={handleSubmit} className="relative hidden shrink-0 md:block">
       <label htmlFor="recherche-entete" className="sr-only">
         Rechercher un article
       </label>
@@ -38,7 +38,7 @@ export function HeaderSearch() {
         placeholder="Rechercher"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="h-11 w-56 rounded-full border border-line-strong bg-surface pr-12 pl-4 text-sm placeholder:text-ink-muted xl:w-40"
+        className="h-11 w-56 rounded-full border border-line-strong bg-surface pr-12 pl-4 text-sm placeholder:text-ink-muted"
       />
       <button
         type="submit"

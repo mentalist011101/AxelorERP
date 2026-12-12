@@ -5,7 +5,7 @@ import { extractMeasure } from '../lib/measure'
 import { familyTone } from './illustrations/family-tone'
 import { FamilyPattern } from './illustrations/FamilyPattern'
 import { ObjectIllustration } from './illustrations/ObjectIllustration'
-import { Photo } from './Photo'
+import { Photo, type PhotoLoad } from './Photo'
 
 // Visuel d'un article, du plus précis au plus général :
 // 1. sa photo, si public/produits/<code>.webp existait au build (srcset, width, height) ;
@@ -18,8 +18,13 @@ type Props = {
   product: Product
   /** « square » pour les cartes, « wide » (4:3) pour la fiche ; une photo reste toujours carrée. */
   shape?: 'square' | 'wide'
-  /** Photo chargée tout de suite (visuel principal de la fiche). */
-  eager?: boolean
+  /** Chargement de la photo : « priority » pour le visuel de la fiche (voir Photo.tsx). */
+  load?: PhotoLoad
+  /**
+   * Photo décorative (alt="") : dans une carte ou une ligne du panier, le nom de l'article
+   * est écrit juste à côté, un lecteur d'écran l'entendrait deux fois (critique 7, m74).
+   */
+  decorative?: boolean
   /** Largeur affichée de la photo (attribut sizes), selon la place du visuel. */
   sizes?: ImageSizesKey
   /** Agrandit le visuel au survol de la carte parente (classe « group »). */
@@ -54,7 +59,16 @@ function Illustration({ product, className }: { product: Product; className: str
   )
 }
 
-export function ProductVisual({ product, shape = 'square', eager = false, sizes = 'card', liftOnHover = false, showMeasure = true, className = '' }: Props) {
+export function ProductVisual({
+  product,
+  shape = 'square',
+  load = 'lazy',
+  decorative = false,
+  sizes = 'card',
+  liftOnHover = false,
+  showMeasure = true,
+  className = '',
+}: Props) {
   const photo = productPhoto(product)
   // Une photo est recadrée en carré par « npm run photos » : la fiche l'affiche carrée aussi,
   // pour ne jamais couper le haut ou le bas de l'article.
@@ -78,9 +92,9 @@ export function ProductVisual({ product, shape = 'square', eager = false, sizes 
       ) : (
         <Photo
           image={photo}
-          alt={product.name}
+          alt={decorative ? '' : product.name}
           sizes={sizes}
-          priority={eager}
+          load={load}
           className={`absolute inset-0 size-full object-cover ${liftOnHover ? PHOTO_ZOOM_CLASSES : ''}`}
         />
       )}

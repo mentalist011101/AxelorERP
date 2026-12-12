@@ -10,6 +10,7 @@ import { Button, ButtonLink, ExternalButton } from './Button'
 import { DeliveryNote } from './DeliveryNote'
 import { FamilyBadge } from './FamilyBadge'
 import { ChatBubbleIcon, PlusIcon } from './icons'
+import type { PhotoLoad } from './Photo'
 import { Price } from './Price'
 import { ProductVisual } from './ProductVisual'
 
@@ -64,15 +65,18 @@ type Props = {
   headingLevel?: 'h2' | 'h3'
   /** Largeur affichée de la photo (grille ou rangée défilante). */
   imageSizes?: ImageSizesKey
+  /** Chargement de la photo : « eager » ou « priority » pour la première rangée du catalogue. */
+  photoLoad?: PhotoLoad
 }
 
-export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card' }: Props) {
+export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card', photoLoad = 'lazy' }: Props) {
   const { addItem } = useCart()
   const Heading = headingLevel
 
   return (
     <article className="group relative flex h-full flex-col rounded-card border border-line bg-surface p-2 transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-raised">
-      <ProductVisual product={product} sizes={imageSizes} liftOnHover />
+      {/* Photo décorative : le nom de l'article, lien de la carte, suit juste dessous (m74). */}
+      <ProductVisual product={product} sizes={imageSizes} load={photoLoad} decorative liftOnHover />
       <div className="flex flex-1 flex-col gap-2 px-1 pt-3 pb-1 sm:px-2">
         <FamilyBadge familyCode={product.category} />
         <Heading className="line-clamp-2 text-base leading-snug font-semibold sm:text-lg">

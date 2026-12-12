@@ -13,8 +13,8 @@ import type { ResponsiveImage } from '../data/types'
 export const IMAGE_SIZES = {
   /** Carte d'article : 2 colonnes, 3 dès 768 px, 4 dès 1024 px. */
   card: '(min-width: 80rem) 290px, (min-width: 64rem) 23vw, (min-width: 48rem) 31vw, 47vw',
-  /** Carte de la rangée « Notre sélection » (un peu plus large qu'une colonne sur mobile). */
-  rail: '(min-width: 80rem) 290px, (min-width: 64rem) 23vw, (min-width: 48rem) 31vw, 45vw',
+  /** Carte de la rangée « Notre sélection » (un peu plus large qu'une colonne sur mobile, 4,25 par rangée dès 1024 px). */
+  rail: '(min-width: 80rem) 275px, (min-width: 64rem) 22vw, (min-width: 48rem) 31vw, 45vw',
   /** Visuel principal de la fiche : colonne de gauche dès 768 px. */
   product: '(min-width: 80rem) 660px, (min-width: 48rem) 50vw, 100vw',
   /** Vignette du panier. */
@@ -24,11 +24,11 @@ export const IMAGE_SIZES = {
   /** Photo d'en-tête : colonne de droite dès 1024 px, pleine largeur avant. */
   hero: '(min-width: 80rem) 620px, (min-width: 64rem) 52vw, 100vw',
   /**
-   * Vignette TikTok (TikTokSection.tsx) : 290 px au plus dès 1024 px, environ 31 % à 768 px,
-   * 40 % à 640 px, 62 % de la rangée sur mobile (222 px à 390 px).
+   * Vignette TikTok (TikTokSection.tsx) : une colonne de la grille dès 1024 px (222 à 286 px),
+   * environ 31 % à 768 px, 40 % à 640 px, 62 % de la rangée sur mobile (222 px à 390 px).
    * À 390 px, densité 2 : 452 px demandés, la variante 480w suffit (critique 7, M12).
    */
-  tiktok: '(min-width: 64rem) 290px, (min-width: 48rem) 31vw, (min-width: 40rem) 40vw, 58vw',
+  tiktok: '(min-width: 80rem) 290px, (min-width: 64rem) 23vw, (min-width: 48rem) 31vw, (min-width: 40rem) 40vw, 58vw',
 } as const
 
 export type ImageSizesKey = keyof typeof IMAGE_SIZES

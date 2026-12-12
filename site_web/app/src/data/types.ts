@@ -80,6 +80,7 @@ export type TikTokVideo = {
   /** Identifiant numérique de la vidéo, tiré de son adresse. */
   id: string
   url: string
+  /** Titre court affiché sous la vignette ; '' si boutique.json n'en donne pas. */
   title: string
   thumbnail: ResponsiveImage
 }

@@ -40,7 +40,7 @@ export function CartLine({ item, fallbackFocusId }: Props) {
 
   return (
     <li className="flex gap-3 py-3">
-      <ProductVisual product={product} sizes="thumbnail" showMeasure={false} className="w-16 shrink-0 self-start rounded-field [--line-art-width:1.75px]" />
+      <ProductVisual product={product} sizes="thumbnail" decorative showMeasure={false} className="w-16 shrink-0 self-start rounded-field [--line-art-width:1.75px]" />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
           <Link

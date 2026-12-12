@@ -74,10 +74,9 @@ function cleanVideo(raw: unknown, position: number, findImage: FindImage): TikTo
     warn(position, `la vignette public/${thumbnailPath} n’existe pas (lancer npm run photos).`)
     return null
   }
+  // Sans titre, aucun texte de remplissage : la carte n'affiche rien sous la vignette, et
+  // le site donne un nom accessible générique au bouton de lecture (critique 7, m68).
   let title = asText(record.titre)
-  if (title === '') {
-    title = 'Vidéo TikTok'
-  }
   if (title.length > MAX_TITLE_LENGTH) {
     console.warn(`[dlec] Vidéo TikTok n° ${position} : titre de plus de ${MAX_TITLE_LENGTH} caractères, raccourci.`)
     title = title.slice(0, MAX_TITLE_LENGTH - 1).trimEnd() + '…'

@@ -6,6 +6,8 @@
 // 3. Après le build : une copie de index.html par page (catalogue.html,
 //    article/<code>.html) avec son titre et sa description, plus 404.html.
 //    GitHub Pages sert ainsi chaque URL directement (code 200), sans réécriture.
+// 4. Après le build : retrait de dist/ des photos que le site ne référence pas
+//    (plugins/media-publish.ts).
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -22,6 +24,7 @@ import {
   readJson,
 } from './clean-data'
 import { loadMedia } from './media'
+import { keepCatalogueMedia, pruneUnusedMedia } from './media-publish'
 import {
   catalogueMeta,
   homeMeta,
@@ -66,10 +69,13 @@ function loadSiteData(options: Options): SiteData {
   const catalogueFile = pickCatalogueFile(path.join(options.siteDir, 'data'))
   const shopFile = shopFilePath(options)
   const rawShop = readJson(shopFile)
+  const catalogue = cleanCatalogue(readJson(catalogueFile))
+  const allMedia = loadMedia(options.publicDir, rawTikTokVideos(rawShop))
   return {
-    catalogue: cleanCatalogue(readJson(catalogueFile)),
+    catalogue,
     shop: cleanShop(rawShop),
-    media: loadMedia(options.publicDir, rawTikTokVideos(rawShop)),
+    // Seules les photos d'articles et de familles du catalogue sont gardées (critique 7, m71).
+    media: keepCatalogueMedia(allMedia, catalogue),
     catalogueFile,
   }
 }
@@ -272,6 +278,7 @@ export function dlecSite(options: Options): Plugin {
     },
     writeBundle() {
       writeRoutePages(outDir, data, options.siteUrl, base)
+      pruneUnusedMedia(outDir, data.media)
     },
   }
 }

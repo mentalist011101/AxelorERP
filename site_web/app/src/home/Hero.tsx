@@ -101,8 +101,9 @@ export function Hero() {
           />
         </div>
       </div>
-      {/* Sur mobile, le visuel suit directement les boutons ; sur ordinateur, il occupe la colonne de droite. */}
-      <HeroVisual className="h-[22rem] sm:h-[26rem] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[32rem] lg:self-center" />
+      {/* Sur mobile, le visuel suit directement les boutons ; sur ordinateur, il occupe la colonne
+          de droite. Sa hauteur dépend du visuel (HeroVisual) : 4:3 pour la photo. */}
+      <HeroVisual className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center" />
       <HeroFacts />
     </section>
   )

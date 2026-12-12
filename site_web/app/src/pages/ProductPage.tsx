@@ -95,7 +95,7 @@ function ProductView({ product }: { product: Product }) {
           product={product}
           shape="wide"
           sizes="product"
-          eager
+          load="priority"
           className="max-h-[60vh] md:sticky md:top-24 md:max-h-none md:self-start"
         />
         <div>

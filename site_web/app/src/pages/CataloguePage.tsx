@@ -19,6 +19,13 @@ import { findExactCode, isSortKey, matchesQuery, sortProducts, type SortKey } fr
 // Catalogue : recherche instantanée, filtre par famille, tri. L'état est dans l'URL
 // (?famille=VEL&q=velo&tri=prix-croissant) pour pouvoir partager un lien filtré.
 
+/**
+ * Cartes dont la photo se charge tout de suite : la première rangée à 1024 px et plus
+ * (4 colonnes), les deux premières rangées sur mobile (la seconde y affleure l'écran).
+ * Les suivantes restent en lazy (critique 7, m63).
+ */
+const FIRST_ROW_COUNT = 4
+
 function filterProducts(familyCode: string | null, query: string): Product[] {
   // Une référence exacte prime sur la recherche par mots.
   const exactMatch = findExactCode(catalogue.products, query)
@@ -168,7 +175,12 @@ export function CataloguePage() {
         {products.length === 0 ? (
           <NoResults query={deferredSearch} onClear={clearSearch} />
         ) : (
-          <ProductGrid key={`${familyCode ?? 'tout'}-${sort}`} products={visibleProducts} headingLevel="h2" />
+          <ProductGrid
+            key={`${familyCode ?? 'tout'}-${sort}`}
+            products={visibleProducts}
+            headingLevel="h2"
+            eagerCount={FIRST_ROW_COUNT}
+          />
         )}
       </div>
       {products.length > firstCount ? (

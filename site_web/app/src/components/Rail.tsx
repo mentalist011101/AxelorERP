@@ -15,6 +15,11 @@ type Props = {
   nextLabel: string
   /** Éléments <li> de la rangée (cartes). */
   children: ReactNode
+  /**
+   * Débord de la rangée jusqu'au bord de l'écran, dès 1024 px : des deux côtés (par défaut),
+   * ou à droite seulement, quand une colonne de texte est à sa gauche (« Vu sur TikTok »).
+   */
+  bleed?: 'both' | 'end'
 }
 
 type Ends = { atStart: boolean; atEnd: boolean }
@@ -36,10 +41,23 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+/** Rangée : jusqu'au bord de l'écran sur mobile et tablette (marges négatives). */
+const LIST_BASE =
+  'no-scrollbar relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:gap-6'
+
+/**
+ * Dès 1024 px. « end » : à gauche, 8 px de marge seulement (pour le contour de focus), pris
+ * sur l'écart de 24 px entre les colonnes : la rangée ne passe jamais sous le texte voisin.
+ */
+const LIST_BLEED = {
+  both: 'lg:-mx-8 lg:scroll-px-8 lg:px-8',
+  end: 'lg:mr-[-2rem] lg:ml-[-0.5rem] lg:pr-8 lg:pl-2 lg:scroll-pl-2 lg:scroll-pr-8',
+} as const
+
 const ARROW_BUTTON =
   'grid size-11 place-items-center rounded-full border-[1.5px] border-ink text-ink transition-colors hover:bg-ink hover:text-bg aria-disabled:cursor-not-allowed aria-disabled:border-line-strong aria-disabled:text-ink-muted aria-disabled:hover:bg-transparent'
 
-export function Rail({ previousLabel, nextLabel, children }: Props) {
+export function Rail({ previousLabel, nextLabel, children, bleed = 'both' }: Props) {
   const listRef = useRef<HTMLUListElement>(null)
   const [ends, setEnds] = useState<Ends>({ atStart: true, atEnd: false })
 
@@ -105,7 +123,7 @@ export function Rail({ previousLabel, nextLabel, children }: Props) {
       <ul
         ref={listRef}
         onScroll={handleScroll}
-        className="no-scrollbar relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:gap-6 lg:px-8"
+        className={`${LIST_BASE} ${LIST_BLEED[bleed]}`}
       >
         {children}
       </ul>
@@ -113,5 +131,11 @@ export function Rail({ previousLabel, nextLabel, children }: Props) {
   )
 }
 
-/** Largeur d'une carte : 2 cartes et un bout de la 3ᵉ sur mobile, 3 et un bout dès 768 px, 4 dès 1024 px. */
-export const RAIL_ITEM = 'w-[45%] shrink-0 snap-start md:w-[31%] lg:w-[calc((100%-4.5rem)/4)]'
+/**
+ * Largeur d'une carte : 2 cartes et un bout de la 3ᵉ sur mobile, 3 et un bout dès 768 px,
+ * 4 et un quart dès 1024 px. Le quart de carte (50 à 70 px) annonce franchement la suite ;
+ * avec 4 cartes exactes, il ne restait qu'une tranche de 8 px, prise pour un débordement
+ * (critique 7, m67). Calcul : 4,25 cartes et 4 écarts de 24 px remplissent la largeur
+ * visible, marge droite de 32 px comprise (100 % + 2 rem − 6 rem = 100 % − 4 rem).
+ */
+export const RAIL_ITEM = 'w-[45%] shrink-0 snap-start md:w-[31%] lg:w-[calc((100%-4rem)/4.25)]'

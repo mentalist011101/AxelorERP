@@ -11,6 +11,28 @@ import { SearchIcon } from '../icons'
 /** Au-delà de 6 familles, la barre deviendrait illisible : seul « Catalogue » reste. */
 const MAX_FAMILIES_IN_NAV = 6
 
+/**
+ * Longueur totale des noms de familles au-delà de laquelle ils ne tiennent plus à côté du
+ * champ de recherche de 224 px (1 216 px utiles dès 1280 px ; les 6 familles de l'exemple
+ * font 91 caractères). Au-delà, seul « Catalogue » reste, et la recherche garde sa largeur
+ * (critique 7, m73 : elle ne rétrécit plus sur grand écran).
+ */
+const MAX_NAV_CHARACTERS = 96
+
+/** Vrai si les liens de familles tiennent dans l'en-tête (nombre et longueur des noms). */
+function familiesFitInNav(): boolean {
+  if (families.length > MAX_FAMILIES_IN_NAV) {
+    return false
+  }
+  let characterCount = 0
+  for (const family of families) {
+    characterCount += family.name.length
+  }
+  return characterCount <= MAX_NAV_CHARACTERS
+}
+
+const FAMILIES_IN_NAV = familiesFitInNav()
+
 const NAV_LINK =
   'relative inline-flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap transition-colors hover:text-accent-strong'
 const ACTIVE_MARK =
@@ -22,7 +44,7 @@ function FamilyLinks() {
   const onCatalogue = location.pathname === '/catalogue'
   const activeFamily = onCatalogue ? searchParams.get('famille') : null
 
-  if (families.length > MAX_FAMILIES_IN_NAV) {
+  if (!FAMILIES_IN_NAV) {
     return null
   }
   return (
@@ -53,7 +75,7 @@ function CatalogueLink() {
   const location = useLocation()
   const [searchParams] = useSearchParams()
   const onCatalogue = location.pathname === '/catalogue'
-  const familyInNav = searchParams.get('famille') !== null && families.length <= MAX_FAMILIES_IN_NAV
+  const familyInNav = searchParams.get('famille') !== null && FAMILIES_IN_NAV
   const isCurrent = onCatalogue && !familyInNav
   // Sous 1280 px, les liens de familles sont masqués : « Catalogue » garde alors le trait.
   const markBelowXl = onCatalogue && familyInNav ? `${ACTIVE_MARK} xl:after:hidden` : ''
@@ -70,8 +92,9 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur supports-[backdrop-filter]:bg-bg/85">
       <div className="page-x mx-auto flex h-14 max-w-content items-center gap-2 lg:h-16">
         <Logo />
-        <nav aria-label="Navigation principale" className="ml-auto lg:ml-8">
-          <ul className="flex items-center gap-3">
+        {/* Écarts resserrés dès 1280 px (liens de familles visibles) : la recherche garde ses 224 px. */}
+        <nav aria-label="Navigation principale" className="ml-auto lg:ml-8 xl:ml-6">
+          <ul className="flex items-center gap-3 xl:gap-1.5">
             <li>
               <CatalogueLink />
             </li>
