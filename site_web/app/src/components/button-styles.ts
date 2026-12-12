@@ -47,9 +47,11 @@ export const MEDIA_FOCUS_RING =
 
 /**
  * Même double anneau, dessiné à l'intérieur : pour un bouton qui remplit un cadre à bords
- * coupés (overflow-hidden), où un contour extérieur serait invisible. Il est porté par un
- * pseudo-élément posé au-dessus de la photo (une ombre du bouton lui-même passerait dessous).
- * Le bouton doit être positionné (relative ou absolute).
+ * coupés (overflow-hidden), où un contour extérieur serait invisible. Le contour encre de
+ * 3 px est le vrai contour du bouton, rentré de 3 px (il passe au-dessus de la photo) ;
+ * l'anneau blanc, juste à l'intérieur, est l'ombre d'un pseudo-élément posé sur la photo
+ * (une ombre du bouton lui-même passerait dessous). Le bouton doit être positionné et
+ * arrondi en rounded-card (16 px ; l'anneau blanc, rentré de 3 px, prend 13 px).
  */
 export const MEDIA_FOCUS_RING_INSET =
-  'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_3px_var(--color-ink),inset_0_0_0_6px_var(--color-white)]'
+  'after:pointer-events-none after:absolute after:inset-[3px] after:rounded-[13px] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ink focus-visible:after:shadow-[inset_0_0_0_3px_var(--color-white)]'
