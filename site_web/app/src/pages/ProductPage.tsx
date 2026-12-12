@@ -5,6 +5,7 @@ import { ChevronLeftIcon } from '../components/icons'
 import { ProductGrid } from '../components/ProductGrid'
 import { BuyBox } from '../components/product/BuyBox'
 import { ProductReassurance } from '../components/product/ProductReassurance'
+import { ResellerLink } from '../components/product/ResellerLink'
 import { StickyBuyBar } from '../components/product/StickyBuyBar'
 import { Price } from '../components/Price'
 import { ProductVisual } from '../components/ProductVisual'
@@ -93,13 +94,15 @@ function ProductView({ product }: { product: Product }) {
         <ProductVisual
           product={product}
           shape="wide"
+          sizes="product"
           eager
           className="max-h-[60vh] md:sticky md:top-24 md:max-h-none md:self-start"
         />
         <div>
           <ProductDetails product={product} />
           <BuyBox product={product} id={BUY_BOX_ID} quantity={quantity} onQuantityChange={setQuantity} />
-          <ProductReassurance />
+          <ResellerLink product={product} />
+          <ProductReassurance product={product} />
           {product.description === null ? null : (
             <section aria-labelledby="description-titre" className="mt-8 border-t border-line pt-6">
               <h2 id="description-titre" className="font-display text-xl font-bold">

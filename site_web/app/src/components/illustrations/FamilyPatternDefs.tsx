@@ -376,12 +376,13 @@ export function FamilyPatternDefs() {
             </g>
           )
         })}
-        {/* Voiles : le sable des cartes dessinées au centre, transparent sur les bords. */}
+        {/* Voiles : une lumière blanche au centre, transparente sur les bords. Blanche et non
+            plus sable : elle éclaircit la teinte de chaque famille sans la ternir. */}
         {VEIL_CENTERS.map((center, index) => (
           <radialGradient key={index} id={veilId(index)} cx={center.cx} cy={center.cy} r="0.5">
-            <stop offset="0" stopColor="var(--color-surface-muted)" stopOpacity="0.8" />
-            <stop offset="0.55" stopColor="var(--color-surface-muted)" stopOpacity="0.45" />
-            <stop offset="1" stopColor="var(--color-surface-muted)" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--color-surface)" stopOpacity="0.6" />
+            <stop offset="0.55" stopColor="var(--color-surface)" stopOpacity="0.3" />
+            <stop offset="1" stopColor="var(--color-surface)" stopOpacity="0" />
           </radialGradient>
         ))}
       </defs>

@@ -4,9 +4,10 @@ import { WhatsAppButton } from '../components/WhatsAppButton'
 import { catalogue, families, shop } from '../data/catalogue'
 import { formatPrice } from '../lib/format'
 import { buildContactMessage } from '../lib/whatsapp'
-import { HeroOrderScene } from './HeroOrderScene'
+import { HeroVisual } from './HeroVisual'
 
-// Héros : promesse, deux actions, une scène de commande et trois repères courts.
+// Héros : promesse, deux actions, un visuel (photo d'accueil, boucle vidéo, ou à défaut la
+// scène de commande illustrée) et trois repères courts.
 // « Paiement à la livraison » n'est dit qu'une fois dans le premier écran, par le bandeau.
 // Aucune animation au chargement (inspiration.md, 2.5).
 
@@ -100,8 +101,8 @@ export function Hero() {
           />
         </div>
       </div>
-      {/* Sur mobile, la scène suit directement les boutons ; sur ordinateur, elle occupe la colonne de droite. */}
-      <HeroOrderScene className="h-[22rem] sm:h-[26rem] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[32rem] lg:self-center" />
+      {/* Sur mobile, le visuel suit directement les boutons ; sur ordinateur, il occupe la colonne de droite. */}
+      <HeroVisual className="h-[22rem] sm:h-[26rem] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[32rem] lg:self-center" />
       <HeroFacts />
     </section>
   )

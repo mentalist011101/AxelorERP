@@ -1,16 +1,18 @@
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { families } from '../../data/catalogue'
 import { CartButton } from './CartButton'
+import { HeaderSearch } from './HeaderSearch'
 import { Logo } from './Logo'
 import { SearchIcon } from '../icons'
 
 // En-tête collant : logo, navigation (rubrique courante soulignée), recherche, panier.
+// Dès 768 px, la recherche est un vrai champ (HeaderSearch) ; avant, une loupe.
 
 /** Au-delà de 6 familles, la barre deviendrait illisible : seul « Catalogue » reste. */
 const MAX_FAMILIES_IN_NAV = 6
 
 const NAV_LINK =
-  'relative inline-flex min-h-11 items-center px-1 text-sm font-semibold transition-colors hover:text-accent-strong'
+  'relative inline-flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap transition-colors hover:text-accent-strong'
 const ACTIVE_MARK =
   'after:absolute after:inset-x-1 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-accent'
 
@@ -69,7 +71,7 @@ export function Header() {
       <div className="page-x mx-auto flex h-14 max-w-content items-center gap-2 lg:h-16">
         <Logo />
         <nav aria-label="Navigation principale" className="ml-auto lg:ml-8">
-          <ul className="flex items-center gap-3 xl:gap-5">
+          <ul className="flex items-center gap-3">
             <li>
               <CatalogueLink />
             </li>
@@ -77,10 +79,11 @@ export function Header() {
           </ul>
         </nav>
         <div className="flex items-center gap-1 lg:ml-auto">
+          <HeaderSearch />
           <Link
             to="/catalogue"
             state={{ focusSearch: true }}
-            className="grid size-11 place-items-center rounded-full hover:bg-surface-muted"
+            className="grid size-11 place-items-center rounded-full hover:bg-surface-muted md:hidden"
             aria-label="Rechercher un article"
           >
             <SearchIcon />

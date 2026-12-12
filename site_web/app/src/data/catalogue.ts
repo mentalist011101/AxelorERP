@@ -1,10 +1,10 @@
 // Accès au catalogue dans le site. Les données sont figées au build (module virtuel).
-import { catalogue, photoCodes, shop } from 'virtual:dlec-data'
+import { catalogue, media, shop } from 'virtual:dlec-data'
 import { resolveFamilyKey } from './family-key'
 import { detectObjectType, type ObjectType } from './object-types'
-import type { Product } from './types'
+import type { Product, ResponsiveImage } from './types'
 
-export { catalogue, shop }
+export { catalogue, media, shop }
 
 export type Family = {
   code: string
@@ -15,7 +15,6 @@ export type Family = {
 /** Famille de repli pour un article dont la famille n'est pas déclarée. */
 const OTHER_FAMILY_NAME = 'Autres articles'
 
-const photoSet = new Set(photoCodes)
 
 function countByCategory(products: Product[]): Map<string, number> {
   const counts = new Map<string, number>()
@@ -91,12 +90,25 @@ export function hasPrice(product: Product): boolean {
   return product.price > 0
 }
 
-/** Adresse de la photo si public/produits/<code>.webp existe, sinon null. */
-export function productPhotoUrl(product: Product): string | null {
-  if (!photoSet.has(product.code)) {
+/** Photo de l'article si public/produits/<code>.webp existait au build, sinon null. */
+export function productPhoto(product: Product): ResponsiveImage | null {
+  return media.products[product.code] ?? null
+}
+
+/**
+ * Photo d'une famille (public/familles/<CODE>.webp), cherchée par son code, puis par la
+ * famille reconnue (VEL, GEM…) si le vrai catalogue utilise un autre code ; null sinon.
+ */
+export function familyPhoto(familyCode: string): ResponsiveImage | null {
+  const byCode = media.families[familyCode]
+  if (byCode !== undefined) {
+    return byCode
+  }
+  const familyKey = resolveFamilyKey(familyCode, familyName(familyCode))
+  if (familyKey === null) {
     return null
   }
-  return `${import.meta.env.BASE_URL}produits/${encodeURIComponent(product.code)}.webp`
+  return media.families[familyKey] ?? null
 }
 
 /** Autres articles de la même famille (4 au plus). */
@@ -109,7 +121,7 @@ export function relatedProducts(product: Product): Product[] {
 
 /** Vrai si l'article a une photo ou un dessin précis : il se lit d'un coup d'œil. */
 export function hasPreciseVisual(product: Product): boolean {
-  if (photoSet.has(product.code)) {
+  if (productPhoto(product) !== null) {
     return true
   }
   return productObjectType(product) !== null

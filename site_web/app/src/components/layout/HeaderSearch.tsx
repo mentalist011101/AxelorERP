@@ -1,0 +1,52 @@
+import { useState, type FormEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import { SearchIcon } from '../icons'
+
+// Recherche bien en évidence dans l'en-tête (RETOURS.md, 2026-12-10, idée Amazon) : dès
+// 768 px, un vrai champ, et non plus une simple loupe. L'envoi ouvre le catalogue filtré
+// (?q=…). Sur la page Catalogue, qui a déjà son grand champ, il n'est pas répété.
+// Sous 768 px, la loupe de l'en-tête reste (place limitée) : elle ouvre le catalogue,
+// curseur dans le champ.
+
+export function HeaderSearch() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [text, setText] = useState('')
+
+  if (location.pathname === '/catalogue') {
+    return null
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = text.trim()
+    const destination = query === '' ? '/catalogue' : `/catalogue?q=${encodeURIComponent(query)}`
+    navigate(destination, { state: { focusSearch: query === '' } })
+    setText('')
+  }
+
+  return (
+    <form role="search" onSubmit={handleSubmit} className="relative hidden md:block">
+      <label htmlFor="recherche-entete" className="sr-only">
+        Rechercher un article
+      </label>
+      <input
+        id="recherche-entete"
+        type="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        placeholder="Rechercher"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        className="h-11 w-56 rounded-full border border-line-strong bg-surface pr-12 pl-4 text-sm placeholder:text-ink-muted xl:w-40"
+      />
+      <button
+        type="submit"
+        aria-label="Lancer la recherche"
+        className="absolute top-0 right-0 grid size-11 place-items-center rounded-full text-ink hover:bg-surface-muted"
+      >
+        <SearchIcon className="size-5" />
+      </button>
+    </form>
+  )
+}

@@ -3,6 +3,9 @@ import { formatPrice } from './format'
 
 // Construction des messages et des liens WhatsApp (https://wa.me/<numéro>?text=<message>).
 
+/** Mention affichée sous un bouton WhatsApp désactivé (numéro absent de boutique.json). */
+export const WHATSAPP_MISSING_TEXT = 'Numéro WhatsApp bientôt disponible'
+
 export type OrderLine = {
   code: string
   name: string
@@ -107,4 +110,19 @@ export function buildProductQuestion(shopName: string, subject: string): string 
 export function buildPriceRequest(shopName: string, product: Product): string {
   const article = `${product.name} (réf. ${product.code})`
   return `${greeting(shopName)} quel est le prix de : ${article} ? Merci.`
+}
+
+/**
+ * Demande de prix revendeur ou en lot (RETOURS.md, 2026-12-10, idée Alibaba) : DLEC vend aussi
+ * aux revendeurs. Le message cite l'article et son code, et se termine par la quantité
+ * envisagée, laissée à compléter : le curseur de WhatsApp est déjà au bon endroit.
+ */
+export function buildResellerRequest(shopName: string, product: Product): string {
+  const lines = [
+    `${greeting(shopName)} je suis revendeur.`,
+    `Article : ${product.name} (réf. ${product.code})`,
+    'Pouvez-vous m’indiquer votre prix revendeur ou en lot ?',
+    'Quantité envisagée : ',
+  ]
+  return lines.join('\n')
 }

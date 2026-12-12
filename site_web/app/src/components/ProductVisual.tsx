@@ -1,22 +1,28 @@
-import { familyName, productObjectType, productPhotoUrl } from '../data/catalogue'
+import { familyName, productObjectType, productPhoto } from '../data/catalogue'
 import type { Product } from '../data/types'
+import type { ImageSizesKey } from '../lib/responsive-image'
 import { extractMeasure } from '../lib/measure'
+import { familyTone } from './illustrations/family-tone'
 import { FamilyPattern } from './illustrations/FamilyPattern'
 import { ObjectIllustration } from './illustrations/ObjectIllustration'
+import { Photo } from './Photo'
 
 // Visuel d'un article, du plus précis au plus général :
-// 1. sa photo, si public/produits/<code>.webp existe ;
+// 1. sa photo, si public/produits/<code>.webp existait au build (srcset, width, height) ;
 // 2. le dessin de son type d'objet, reconnu dans le nom (data/object-types.ts) ;
 // 3. sinon le motif de sa famille, dans les tons de sa tuile : aucun objet, aucun texte
 //    (critique 2, M8 : jamais un objet qui pourrait être faux ; critique 3, m41).
+// Le fond du visuel prend la teinte claire de la famille (RETOURS.md, 2026-12-10).
 
 type Props = {
   product: Product
-  /** « square » pour les cartes, « wide » (4:3) pour la fiche. */
+  /** « square » pour les cartes, « wide » (4:3) pour la fiche ; une photo reste toujours carrée. */
   shape?: 'square' | 'wide'
   /** Photo chargée tout de suite (visuel principal de la fiche). */
   eager?: boolean
-  /** Agrandit l'illustration au survol de la carte parente (classe « group »). */
+  /** Largeur affichée de la photo (attribut sizes), selon la place du visuel. */
+  sizes?: ImageSizesKey
+  /** Agrandit le visuel au survol de la carte parente (classe « group »). */
   liftOnHover?: boolean
   /** Étiquette de mesure (masquée sur les petites vignettes du panier). */
   showMeasure?: boolean
@@ -25,6 +31,10 @@ type Props = {
 
 const LIFT_CLASSES =
   'transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] motion-reduce:transform-none'
+
+/** Zoom de la photo au survol : elle grossit dans son cadre, qui la coupe (aucun saut de page). */
+const PHOTO_ZOOM_CLASSES =
+  'transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transform-none'
 
 function Illustration({ product, className }: { product: Product; className: string }) {
   const objectType = productObjectType(product)
@@ -41,13 +51,16 @@ function Illustration({ product, className }: { product: Product; className: str
   )
 }
 
-export function ProductVisual({ product, shape = 'square', eager = false, liftOnHover = false, showMeasure = true, className = '' }: Props) {
-  const photoUrl = productPhotoUrl(product)
-  const ratio = shape === 'square' ? 'aspect-square' : 'aspect-[4/3]'
-  const lift = liftOnHover ? LIFT_CLASSES : ''
+export function ProductVisual({ product, shape = 'square', eager = false, sizes = 'card', liftOnHover = false, showMeasure = true, className = '' }: Props) {
+  const photo = productPhoto(product)
+  // Une photo est recadrée en carré par « npm run photos » : la fiche l'affiche carrée aussi,
+  // pour ne jamais couper le haut ou le bas de l'article.
+  const isSquare = shape === 'square' || photo !== null
+  const ratio = isSquare ? 'aspect-square' : 'aspect-[4/3]'
+  const tone = familyTone(product.category)
 
   // La mesure (« 200 L ») ne s'affiche que sur le dessin du bon type d'objet, en haut à gauche.
-  const hasObjectDrawing = photoUrl === null && productObjectType(product) !== null
+  const hasObjectDrawing = photo === null && productObjectType(product) !== null
   const measure = showMeasure && hasObjectDrawing ? extractMeasure(product.name) : null
   // Avec une étiquette, le dessin descend sous une bande libre de 28 px : elle ne touche
   // jamais l'objet (critique 2, m31). Le disque du fond déborde du dessin décalé
@@ -56,18 +69,16 @@ export function ProductVisual({ product, shape = 'square', eager = false, liftOn
     measure === null ? 'inset-0 size-full' : 'inset-x-0 top-7 bottom-0 h-[calc(100%-1.75rem)] w-full overflow-visible'
 
   return (
-    <div className={`relative overflow-hidden rounded-card bg-surface-muted ${ratio} ${className}`}>
-      {photoUrl === null ? (
-        <Illustration product={product} className={`absolute ${illustrationBox} ${lift}`} />
+    <div className={`relative overflow-hidden rounded-card ${tone.background} ${tone.disc} ${ratio} ${className}`}>
+      {photo === null ? (
+        <Illustration product={product} className={`absolute ${illustrationBox} ${liftOnHover ? LIFT_CLASSES : ''}`} />
       ) : (
-        <img
-          src={photoUrl}
+        <Photo
+          image={photo}
           alt={product.name}
-          width={800}
-          height={800}
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          className={`absolute inset-0 size-full object-cover ${lift}`}
+          sizes={sizes}
+          priority={eager}
+          className={`absolute inset-0 size-full object-cover ${liftOnHover ? PHOTO_ZOOM_CLASSES : ''}`}
         />
       )}
       {measure === null ? null : (

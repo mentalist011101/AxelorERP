@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { shop } from '../data/catalogue'
-import { buildWhatsAppLink } from '../lib/whatsapp'
+import { buildWhatsAppLink, WHATSAPP_MISSING_TEXT } from '../lib/whatsapp'
 import { ExternalButton } from './Button'
 import { buttonClasses, type ButtonSize } from './button-styles'
 import { ChatBubbleIcon } from './icons'
@@ -24,8 +24,6 @@ type Props = {
   /** Sans numéro : masquer le bouton plutôt que l'afficher désactivé. */
   hideWhenMissing?: boolean
 }
-
-const WHATSAPP_MISSING_TEXT = 'Numéro WhatsApp bientôt disponible'
 
 export function WhatsAppButton({ message, label, tone = 'outline', size = 'md', fullWidth = false, className, hideWhenMissing = false }: Props) {
   const noteId = useId()

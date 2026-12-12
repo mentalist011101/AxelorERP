@@ -1,5 +1,5 @@
 {
-  "_lisez_moi": "Coordonnées publiques de la boutique. Les champs vides sont à remplir par Luciano ; le site doit fonctionner (boutons masqués ou désactivés) tant qu'ils sont vides.",
+  "_lisez_moi": "Coordonnées publiques de la boutique. Les champs vides sont à remplir par Luciano ; le site doit fonctionner (boutons masqués ou désactivés) tant qu'ils sont vides. delai_livraison_yaounde : texte court affiché sur les cartes et la fiche, par exemple « 24 à 48 h » (vide = rien d'affiché). mise_en_avant : bandeau de l'accueil ; texte = la phrase (vide = bandeau masqué), article = code d'un article ou famille = code d'une famille, vers lesquels mène le lien. tiktok_videos : 3 ou 4 vidéos au plus, chacune { \"url\": \"https://www.tiktok.com/@compte/video/<numéro>\", \"vignette\": \"tiktok/1.webp\", \"titre\": \"texte court\" } ; la vignette est produite par npm run photos depuis photos_source/tiktok-1.jpg (liste vide = section masquée). Détails dans site_web/README.md.",
   "nom": "DLEC Company",
   "raison_sociale": "DLEC COMPANY SARL",
   "slogan": "",
@@ -11,5 +11,12 @@
   "facebook_url": "",
   "livraison": "",
   "horaires": "",
-  "devise_affichage": "FCFA"
+  "delai_livraison_yaounde": "",
+  "devise_affichage": "FCFA",
+  "mise_en_avant": {
+    "texte": "",
+    "article": "",
+    "famille": ""
+  },
+  "tiktok_videos": []
 }

@@ -18,10 +18,11 @@ const STEPS = [
   },
 ]
 
-export function HowToOrder() {
+/** number : rang de la section (« 04 », ou « 05 » quand la section TikTok est affichée). */
+export function HowToOrder({ number }: { number: string }) {
   return (
     <section aria-labelledby="commander-titre" className="page-x mx-auto w-full max-w-content">
-      <SectionHeading id="commander-titre" number="04" title="Comment commander" />
+      <SectionHeading id="commander-titre" number={number} title="Comment commander" />
       <ol className="grid gap-6 md:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.title}>

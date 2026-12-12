@@ -1,13 +1,19 @@
 import { ButtonLink } from '../components/Button'
 import { ArrowRightIcon } from '../components/icons'
-import { ProductGrid } from '../components/ProductGrid'
+import { ProductCard } from '../components/ProductCard'
+import { RAIL_ITEM, Rail } from '../components/Rail'
+import { Reveal } from '../components/Reveal'
 import { SectionHeading } from '../components/SectionHeading'
 import { featuredProducts } from '../data/catalogue'
 
-// Sélection d'articles : un par famille à tour de rôle (4 sur mobile, 6 sur tablette, 8 au-delà).
+// Sélection d'articles : un par famille à tour de rôle, dans une rangée qui défile au doigt
+// ou avec ses deux boutons (RETOURS.md, 2026-12-10, idée Nike). Le titre reste « Notre
+// sélection » : sans données de ventes, « Les plus demandés » serait une promesse inventée.
+
+const FEATURED_COUNT = 8
 
 export function Featured() {
-  const products = featuredProducts(8)
+  const products = featuredProducts(FEATURED_COUNT)
   if (products.length === 0) {
     return null
   }
@@ -23,10 +29,20 @@ export function Featured() {
         id="selection-titre"
         number="03"
         title="Notre sélection"
-        intro="Un aperçu de chaque famille. Les prix sont en FCFA."
+        intro="Un aperçu de chaque famille, à faire défiler. Les prix sont en FCFA."
         action={seeAll}
       />
-      <ProductGrid products={products} twoRows />
+      {/* La rangée apparaît d'un bloc au défilement : carte par carte, celles qui dépassent
+          au bord resteraient invisibles. */}
+      <Reveal>
+        <Rail previousLabel="Articles précédents de la sélection" nextLabel="Articles suivants de la sélection">
+          {products.map((product) => (
+            <li key={product.code} className={RAIL_ITEM}>
+              <ProductCard product={product} imageSizes="rail" />
+            </li>
+          ))}
+        </Rail>
+      </Reveal>
     </section>
   )
 }

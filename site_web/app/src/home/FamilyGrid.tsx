@@ -1,14 +1,17 @@
 import { Link } from 'react-router'
 import { FamilyIllustration } from '../components/illustrations/FamilyIllustration'
-import { familyBackground } from '../components/illustrations/family-tone'
+import { familyTone } from '../components/illustrations/family-tone'
 import { ArrowRightIcon } from '../components/icons'
+import { Photo } from '../components/Photo'
 import { Reveal } from '../components/Reveal'
 import { SectionHeading } from '../components/SectionHeading'
-import { families, type Family } from '../data/catalogue'
+import { families, familyPhoto, type Family } from '../data/catalogue'
 import { formatCount } from '../lib/format'
 
 // Les familles en grandes tuiles colorées, comme les rayons d'un grand magasin.
-// Chaque tuile mène au catalogue filtré.
+// Chaque tuile mène au catalogue filtré. Chaque famille a sa teinte (fond de la tuile, flèche
+// au survol) ; son visuel est sa photo si public/familles/<CODE>.webp existait au build,
+// sinon son dessin (RETOURS.md, 2026-12-10).
 //
 // Mise en page (critique 2, M7 : aucun texte ne doit passer sous la flèche) :
 // - sous 640 px, une tuile par ligne, en liste : le texte à gauche, le dessin à droite ;
@@ -21,8 +24,36 @@ import { formatCount } from '../lib/format'
 // tienne sur une ou deux lignes. Le bloc texte passe alors en « display: contents » et
 // l'ordre visuel (nom, dessin, nombre) est donné par « order ».
 
+/** Place du visuel : 44 % de la tuile en liste (mobile), toute la largeur en tuile verticale. */
+const VISUAL_BOX = 'aspect-[5/3] w-[44%] max-w-48 shrink-0 sm:order-2 sm:mt-auto sm:w-full sm:max-w-none'
+
+/** Zoom léger au survol, sans déplacer la mise en page ; coupé si l'on réduit les animations. */
+const HOVER_ZOOM = 'transition-transform duration-300 ease-out motion-reduce:transform-none'
+
+function FamilyVisual({ family }: { family: Family }) {
+  const photo = familyPhoto(family.code)
+  if (photo === null) {
+    return (
+      <FamilyIllustration
+        familyCode={family.code}
+        familyName={family.name}
+        showDisc={false}
+        wide
+        className={`${VISUAL_BOX} ${HOVER_ZOOM} group-hover:-translate-y-1 group-hover:scale-[1.03]`}
+      />
+    )
+  }
+  // La photo grossit dans son cadre arrondi, qui la coupe : la tuile ne bouge pas.
+  return (
+    <span className={`block overflow-hidden rounded-field ${VISUAL_BOX}`}>
+      <Photo image={photo} alt="" sizes="family" className={`size-full object-cover ${HOVER_ZOOM} group-hover:scale-[1.05]`} />
+    </span>
+  )
+}
+
 function FamilyTile({ family, index }: { family: Family; index: number }) {
-  const background = familyBackground(family.code)
+  const tone = familyTone(family.code)
+  const background = tone.background
   return (
     <Reveal index={index} className="h-full">
       <Link
@@ -43,19 +74,13 @@ function FamilyTile({ family, index }: { family: Family; index: number }) {
             <span
               aria-hidden="true"
               data-tile-part="arrow"
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-surface/70 text-ink transition-colors group-hover:bg-ink group-hover:text-bg"
+              className={`grid size-9 shrink-0 place-items-center rounded-full bg-surface/70 text-ink transition-colors group-hover:text-white ${tone.groupHoverSolid}`}
             >
               <ArrowRightIcon className="size-4" />
             </span>
           </span>
         </span>
-        <FamilyIllustration
-          familyCode={family.code}
-          familyName={family.name}
-          showDisc={false}
-          wide
-          className="aspect-[5/3] w-[44%] max-w-48 shrink-0 transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] motion-reduce:transform-none sm:order-2 sm:mt-auto sm:w-full sm:max-w-none"
-        />
+        <FamilyVisual family={family} />
       </Link>
     </Reveal>
   )

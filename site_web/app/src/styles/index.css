@@ -80,7 +80,47 @@
   --color-tile-sage-deep: #c3ccb4;
   --color-tile-rose-deep: #dfc2b6;
 
+  /*
+   * Teinte d'accent de chaque famille (RETOURS.md, 2026-12-10). Trois jetons par famille :
+   * - --color-fam-<code> : couleur franche, pour le texte et les aplats (AA : 5,5:1 au moins
+   *   sur le sable --bg, 6:1 sur le blanc, 5:1 sur la teinte claire ; blanc dessus : 6:1) ;
+   * - --color-fam-<code>-tint : fond clair (tuile, badge, visuels ; --ink dessus : 14:1) ;
+   * - --color-fam-<code>-deep : teinte soutenue, décorative (motifs, disque des dessins).
+   * Contrastes détaillés dans docs/inspiration.md, section 6. La terre cuite (--accent)
+   * reste réservée aux actions : aucune famille n'utilise une teinte orangée.
+   */
+  --color-fam-vel: #0b6b70;
+  --color-fam-vel-tint: #d3ebe9;
+  --color-fam-vel-deep: #a9d6d2;
+  --color-fam-gem: #3f5a7a;
+  --color-fam-gem-tint: #e0e7f0;
+  --color-fam-gem-deep: #bccbdc;
+  --color-fam-ele: #6a44a6;
+  --color-fam-ele-tint: #ebe3f6;
+  --color-fam-ele-deep: #d0c0ea;
+  --color-fam-vai: #2856b0;
+  --color-fam-vai-tint: #dfe8fa;
+  --color-fam-vai-deep: #b9cdf2;
+  --color-fam-meu: #566a1c;
+  --color-fam-meu-tint: #e7ecd3;
+  --color-fam-meu-deep: #cbd6a6;
+  --color-fam-beb: #ad2f68;
+  --color-fam-beb-tint: #f8e1eb;
+  --color-fam-beb-deep: #eebcd2;
+
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Bandeau défilant des familles : un tour complet en 40 s, assez lent pour être lu. */
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
 
   --container-content: 80rem;
 }
@@ -122,6 +162,14 @@
   }
   @media (width >= 64rem) {
     padding-inline: 2rem;
+  }
+}
+
+/* Rangée qui défile au doigt, sans barre de défilement visible (boutons à côté pour le clavier). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -196,5 +244,10 @@
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+  }
+
+  /* Le bandeau des familles s'arrête, et le zoom des photos au survol est coupé. */
+  .animate-marquee {
+    animation: none;
   }
 }

@@ -42,4 +42,57 @@ export type Shop = {
   facebookUrl: string
   delivery: string
   openingHours: string
+  /** Délai de livraison à Yaoundé (« 24 à 48 h ») ; chaîne vide si non renseigné. */
+  deliveryDelay: string
+  /** Bandeau de mise en avant de l'accueil ; texte vide = bandeau masqué. */
+  highlight: Highlight
+}
+
+/** Bandeau de mise en avant (boutique.json, « mise_en_avant »). */
+export type Highlight = {
+  text: string
+  /** Code d'article vers lequel mène le bandeau, ou chaîne vide. */
+  productCode: string
+  /** Code de famille, utilisé si aucun article n'est indiqué ; chaîne vide sinon. */
+  familyCode: string
+}
+
+/** Une taille disponible d'une photo ; chemin relatif à la base du site (« produits/VEL-001-400w.webp »). */
+export type ImageSource = {
+  path: string
+  width: number
+  height: number
+}
+
+/**
+ * Photo prête pour <img srcset> : la plus grande taille (src, width, height),
+ * puis toutes les tailles trouvées au build, de la plus petite à la plus grande.
+ */
+export type ResponsiveImage = {
+  path: string
+  width: number
+  height: number
+  sources: ImageSource[]
+}
+
+/** Vidéo TikTok de la section « Vu sur TikTok », validée au build. */
+export type TikTokVideo = {
+  /** Identifiant numérique de la vidéo, tiré de son adresse. */
+  id: string
+  url: string
+  title: string
+  thumbnail: ResponsiveImage
+}
+
+/** Photos et vidéos trouvées dans public/ au build (aucune requête vers un fichier absent). */
+export type Media = {
+  /** Photo de chaque article, par code. */
+  products: Record<string, ResponsiveImage>
+  /** Photo de chaque famille, par code de famille. */
+  families: Record<string, ResponsiveImage>
+  /** Photo d'en-tête de l'accueil, ou null. */
+  hero: ResponsiveImage | null
+  /** Boucle vidéo de l'en-tête (chemin relatif à la base), ou null. */
+  heroVideo: string | null
+  tiktok: TikTokVideo[]
 }

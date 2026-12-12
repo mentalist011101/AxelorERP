@@ -34,11 +34,12 @@ function questions(): Question[] {
   return list
 }
 
-export function Faq() {
+/** number : rang de la section (« 05 », ou « 06 » quand la section TikTok est affichée). */
+export function Faq({ number }: { number: string }) {
   return (
     <section aria-labelledby="faq-titre" className="page-x mx-auto w-full max-w-content">
       <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-start lg:gap-16">
-        <SectionHeading id="faq-titre" number="05" title="Questions fréquentes" />
+        <SectionHeading id="faq-titre" number={number} title="Questions fréquentes" />
         <div className="divide-y divide-line border-y border-line">
           {questions().map((item) => (
             <details key={item.question} className="group">

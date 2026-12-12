@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { isAvailability } from '../src/data/availability'
-import type { Catalogue, Category, Product, Shop } from '../src/data/types'
+import type { Catalogue, Category, Highlight, Product, Shop } from '../src/data/types'
 import { productSlug } from '../src/lib/slug'
 
 const FORBIDDEN_WORDS = ['purchase', 'cost', 'margin', 'markup', 'supplier', 'qty', 'quantity']
@@ -138,6 +138,16 @@ function asHttpsUrl(value: unknown): string {
   return text.startsWith('https://') ? text : ''
 }
 
+/** Bandeau de mise en avant : { texte, article, famille } ; tout vide si absent. */
+function cleanHighlight(raw: unknown): Highlight {
+  const record = isRecord(raw) ? raw : {}
+  return {
+    text: asText(record.texte),
+    productCode: asText(record.article),
+    familyCode: asText(record.famille),
+  }
+}
+
 export function cleanShop(raw: unknown): Shop {
   const record = isRecord(raw) ? raw : {}
   const whatsappDigits = asText(record.whatsapp_numero_international).replace(/\D/g, '')
@@ -153,7 +163,15 @@ export function cleanShop(raw: unknown): Shop {
     facebookUrl: asHttpsUrl(record.facebook_url),
     delivery: asText(record.livraison),
     openingHours: asText(record.horaires),
+    deliveryDelay: asText(record.delai_livraison_yaounde),
+    highlight: cleanHighlight(record.mise_en_avant),
   }
+}
+
+/** Liste brute « tiktok_videos » de boutique.json (vérifiée ensuite par plugins/tiktok.ts). */
+export function rawTikTokVideos(raw: unknown): unknown {
+  const record = isRecord(raw) ? raw : {}
+  return record.tiktok_videos
 }
 
 export function readJson(file: string): unknown {
@@ -168,18 +186,4 @@ export function pickCatalogueFile(dataDir: string): string {
     return realFile
   }
   return path.join(dataDir, 'catalogue.sample.json')
-}
-
-/** Codes des articles qui ont une photo public/produits/<code>.webp. */
-export function listPhotoCodes(photoDir: string): string[] {
-  if (!fs.existsSync(photoDir)) {
-    return []
-  }
-  const codes: string[] = []
-  for (const fileName of fs.readdirSync(photoDir)) {
-    if (fileName.toLowerCase().endsWith('.webp')) {
-      codes.push(fileName.slice(0, -'.webp'.length))
-    }
-  }
-  return codes
 }

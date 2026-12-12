@@ -1,17 +1,23 @@
 import { Link } from 'react-router'
 import { useCart } from '../cart/cart-context'
-import { familyName, hasPrice, shop } from '../data/catalogue'
+import { hasPrice, shop } from '../data/catalogue'
 import { displayName } from '../lib/format'
 import type { Product } from '../data/types'
+import type { ImageSizesKey } from '../lib/responsive-image'
 import { buildPriceRequest, buildWhatsAppLink } from '../lib/whatsapp'
 import { AvailabilityBadge } from './AvailabilityBadge'
 import { Button, ButtonLink, ExternalButton } from './Button'
+import { DeliveryNote } from './DeliveryNote'
+import { FamilyBadge } from './FamilyBadge'
 import { ChatBubbleIcon, PlusIcon } from './icons'
 import { Price } from './Price'
 import { ProductVisual } from './ProductVisual'
 
 // Carte article. Toute la carte mène à la fiche (lien étiré sur le nom) ;
 // le bouton « Ajouter » reste un bouton distinct, au-dessus du lien.
+// Elle répond tout de suite aux questions d'achat (RETOURS.md, 2026-12-10, idées Amazon et
+// IKEA) : famille en couleur, nom, prix bien visible juste sous le visuel, disponibilité, et
+// délai de livraison à Yaoundé quand il est renseigné.
 
 /**
  * Action d'un article sans prix (critique 5, m57) : « Demander le prix », à la même place que
@@ -56,17 +62,19 @@ type Props = {
   product: Product
   /** Niveau du titre selon la page (h2 dans le catalogue, h3 sous une section). */
   headingLevel?: 'h2' | 'h3'
+  /** Largeur affichée de la photo (grille ou rangée défilante). */
+  imageSizes?: ImageSizesKey
 }
 
-export function ProductCard({ product, headingLevel = 'h3' }: Props) {
+export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card' }: Props) {
   const { addItem } = useCart()
   const Heading = headingLevel
 
   return (
     <article className="group relative flex h-full flex-col rounded-card border border-line bg-surface p-2 transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-raised">
-      <ProductVisual product={product} liftOnHover />
+      <ProductVisual product={product} sizes={imageSizes} liftOnHover />
       <div className="flex flex-1 flex-col gap-2 px-1 pt-3 pb-1 sm:px-2">
-        <p className="text-xs text-ink-muted sm:text-sm">{familyName(product.category)}</p>
+        <FamilyBadge familyCode={product.category} />
         <Heading className="line-clamp-2 text-base leading-snug font-semibold sm:text-lg">
           <Link
             to={`/article/${product.slug}`}
@@ -75,9 +83,12 @@ export function ProductCard({ product, headingLevel = 'h3' }: Props) {
             {displayName(product.name)}
           </Link>
         </Heading>
-        <Price product={product} className="text-base font-semibold" />
+        <Price product={product} className="text-base font-bold sm:text-lg" />
         <div className="mt-auto flex flex-col items-start gap-3 pt-1">
-          <AvailabilityBadge availability={product.availability} />
+          <div className="flex flex-col gap-1.5">
+            <AvailabilityBadge availability={product.availability} />
+            <DeliveryNote product={product} />
+          </div>
           {hasPrice(product) ? (
             <Button
               variant="outline"

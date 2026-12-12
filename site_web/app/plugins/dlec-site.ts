@@ -1,7 +1,8 @@
 // Plugin Vite du site DLEC.
-// 1. Module virtuel « virtual:dlec-data » : catalogue, boutique et photos, lus et
+// 1. Module virtuel « virtual:dlec-data » : catalogue, boutique, photos et vidéos, lus et
 //    nettoyés au build (aucun appel réseau, aucune donnée hors liste blanche).
-// 2. Balises <head> de l'accueil (placeholder <!-- dlec:head --> dans index.html).
+// 2. Balises <head> de l'accueil (placeholder <!-- dlec:head --> dans index.html), avec le
+//    préchargement de la photo d'en-tête quand elle existe.
 // 3. Après le build : une copie de index.html par page (catalogue.html,
 //    article/<code>.html) avec son titre et sa description, plus 404.html.
 //    GitHub Pages sert ainsi chaque URL directement (code 200), sans réécriture.
@@ -11,14 +12,16 @@ import path from 'node:path'
 import type { Plugin } from 'vite'
 import { resolveFamilyKey } from '../src/data/family-key'
 import { detectObjectType } from '../src/data/object-types'
-import type { Catalogue, Shop } from '../src/data/types'
+import type { Catalogue, Media, Shop } from '../src/data/types'
+import { buildSrcSet, IMAGE_SIZES, publicUrl } from '../src/lib/responsive-image'
 import {
   cleanCatalogue,
   cleanShop,
-  listPhotoCodes,
   pickCatalogueFile,
+  rawTikTokVideos,
   readJson,
 } from './clean-data'
+import { loadMedia } from './media'
 import {
   catalogueMeta,
   homeMeta,
@@ -34,7 +37,7 @@ const HEAD_PLACEHOLDER = '<!-- dlec:head -->'
 type Options = {
   /** Dossier site_web/ (contient data/ et config/). */
   siteDir: string
-  /** Dossier public/ de l'application (photos dans public/produits/). */
+  /** Dossier public/ de l'application (photos dans produits/, familles/, accueil/, tiktok/). */
   publicDir: string
   /** Adresse absolue du site, terminée par « / », ou '' si inconnue. */
   siteUrl: string
@@ -43,17 +46,18 @@ type Options = {
 type SiteData = {
   catalogue: Catalogue
   shop: Shop
-  photoCodes: string[]
+  media: Media
   catalogueFile: string
 }
 
 function loadSiteData(options: Options): SiteData {
   const catalogueFile = pickCatalogueFile(path.join(options.siteDir, 'data'))
   const shopFile = path.join(options.siteDir, 'config', 'boutique.json')
+  const rawShop = readJson(shopFile)
   return {
     catalogue: cleanCatalogue(readJson(catalogueFile)),
-    shop: cleanShop(readJson(shopFile)),
-    photoCodes: listPhotoCodes(path.join(options.publicDir, 'produits')),
+    shop: cleanShop(rawShop),
+    media: loadMedia(options.publicDir, rawTikTokVideos(rawShop)),
     catalogueFile,
   }
 }
@@ -62,9 +66,32 @@ function renderVirtualModule(data: SiteData): string {
   const lines = [
     `export const catalogue = ${JSON.stringify(data.catalogue)}`,
     `export const shop = ${JSON.stringify(data.shop)}`,
-    `export const photoCodes = ${JSON.stringify(data.photoCodes)}`,
+    `export const media = ${JSON.stringify(data.media)}`,
   ]
   return lines.join('\n')
+}
+
+/**
+ * Préchargement de la photo d'en-tête (RETOURS.md, règles d'image) : seulement si elle
+ * existe, et seulement sur l'accueil. Même srcset et même sizes que l'<img> du héros.
+ */
+function renderHeroPreload(media: Media, base: string): string {
+  if (media.hero === null) {
+    return ''
+  }
+  const href = publicUrl(base, media.hero.path)
+  const srcSet = buildSrcSet(base, media.hero)
+  return `<link rel="preload" as="image" type="image/webp" href="${href}" imagesrcset="${srcSet}" imagesizes="${IMAGE_SIZES.hero}" fetchpriority="high" />`
+}
+
+/** Bloc <head> de l'accueil : balises de la page, puis préchargement de la photo d'en-tête. */
+function renderHomeHead(data: SiteData, siteUrl: string, base: string): string {
+  const tags = renderMetaTags(homeMeta(data.shop, data.catalogue), data.shop, siteUrl)
+  const preload = renderHeroPreload(data.media, base)
+  if (preload === '') {
+    return tags
+  }
+  return tags + '\n    ' + preload
 }
 
 function writePage(outDir: string, fileName: string, html: string): void {
@@ -93,9 +120,10 @@ function renderRobots(siteUrl: string): string {
 }
 
 /** Écrit les pages de chaque route à partir de index.html construit. */
-function writeRoutePages(outDir: string, data: SiteData, siteUrl: string): void {
+function writeRoutePages(outDir: string, data: SiteData, siteUrl: string, base: string): void {
   const indexHtml = fs.readFileSync(path.join(outDir, 'index.html'), 'utf-8')
-  const homeTags = renderMetaTags(homeMeta(data.shop, data.catalogue), data.shop, siteUrl)
+  // Les autres pages remplacent tout le bloc de l'accueil : elles ne préchargent pas sa photo.
+  const homeHead = renderHomeHead(data, siteUrl, base)
 
   const pages: { fileName: string; meta: PageMeta }[] = [
     { fileName: 'catalogue.html', meta: catalogueMeta(data.shop, data.catalogue) },
@@ -107,11 +135,12 @@ function writeRoutePages(outDir: string, data: SiteData, siteUrl: string): void 
 
   for (const page of pages) {
     const pageTags = renderMetaTags(page.meta, data.shop, siteUrl)
-    writePage(outDir, page.fileName, indexHtml.replace(homeTags, pageTags))
+    writePage(outDir, page.fileName, indexHtml.replace(homeHead, pageTags))
   }
   // Toute autre adresse (lien ancien, faute de frappe) charge l'application,
-  // qui affiche sa propre page « introuvable ».
-  writePage(outDir, '404.html', indexHtml)
+  // qui affiche sa propre page « introuvable » (sans précharger la photo de l'accueil).
+  const homeTagsOnly = renderMetaTags(homeMeta(data.shop, data.catalogue), data.shop, siteUrl)
+  writePage(outDir, '404.html', indexHtml.replace(homeHead, homeTagsOnly))
   writePage(outDir, 'robots.txt', renderRobots(siteUrl))
 
   if (siteUrl !== '') {
@@ -136,7 +165,7 @@ function categoryNames(catalogue: Catalogue): Map<string, string> {
  * repérer aussi bien un article sans dessin qu'un dessin discutable.
  */
 function logVisualChoices(data: SiteData): void {
-  const photoSet = new Set(data.photoCodes)
+  const photoSet = new Set(Object.keys(data.media.products))
   const names = categoryNames(data.catalogue)
   const lines: string[] = []
   let neutralCount = 0
@@ -161,16 +190,50 @@ function logVisualChoices(data: SiteData): void {
   }
 }
 
+/** Journal des photos d'accueil, de familles, de la boucle vidéo et de TikTok. */
+function logMedia(data: SiteData): void {
+  const media = data.media
+  const familyCodes = Object.keys(media.families)
+  const heroText = media.hero === null ? 'aucune (scène illustrée)' : `oui (${media.hero.sources.length} tailles)`
+  const videoText = media.heroVideo === null ? 'aucune' : 'oui'
+  const familyText = familyCodes.length === 0 ? 'aucune' : familyCodes.join(', ')
+  console.info(`[dlec] Photo d’accueil : ${heroText} ; boucle vidéo : ${videoText}`)
+  console.info(`[dlec] Photos de familles : ${familyText}`)
+  console.info(`[dlec] Vidéos TikTok affichées : ${media.tiktok.length}`)
+}
+
+/** Avertit si le bandeau de mise en avant cite un article ou une famille inconnus. */
+function checkHighlight(data: SiteData): void {
+  const highlight = data.shop.highlight
+  if (highlight.text === '') {
+    return
+  }
+  const productCodes = new Set(data.catalogue.products.map((product) => product.code))
+  const familyCodes = new Set(data.catalogue.products.map((product) => product.category))
+  if (highlight.productCode !== '' && !productCodes.has(highlight.productCode)) {
+    console.warn(`[dlec] Mise en avant : article « ${highlight.productCode} » absent du catalogue, lien ignoré.`)
+  }
+  if (highlight.familyCode !== '' && !familyCodes.has(highlight.familyCode)) {
+    console.warn(`[dlec] Mise en avant : famille « ${highlight.familyCode} » sans article, lien ignoré.`)
+  }
+}
+
 export function dlecSite(options: Options): Plugin {
   let data = loadSiteData(options)
   let outDir = ''
+  let base = '/'
+  let isBuild = true
   console.info(`[dlec] Catalogue utilisé : ${path.basename(data.catalogueFile)}`)
   logVisualChoices(data)
+  logMedia(data)
+  checkHighlight(data)
 
   return {
     name: 'dlec-site',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir)
+      base = config.base
+      isBuild = config.command === 'build'
     },
     resolveId(id) {
       return id === VIRTUAL_ID ? RESOLVED_VIRTUAL_ID : null
@@ -179,18 +242,21 @@ export function dlecSite(options: Options): Plugin {
       if (id !== RESOLVED_VIRTUAL_ID) {
         return null
       }
-      // Relecture à chaque chargement : en développement, une modification du JSON est prise en compte.
-      data = loadSiteData(options)
+      // En développement, relecture à chaque chargement : une modification du JSON est prise
+      // en compte. Au build, les données lues au démarrage servent (journal affiché une fois).
+      if (!isBuild) {
+        data = loadSiteData(options)
+      }
       this.addWatchFile(data.catalogueFile)
       this.addWatchFile(path.join(options.siteDir, 'config', 'boutique.json'))
       return renderVirtualModule(data)
     },
     transformIndexHtml(html) {
-      const tags = renderMetaTags(homeMeta(data.shop, data.catalogue), data.shop, options.siteUrl)
-      return html.replace(HEAD_PLACEHOLDER, tags)
+      const head = renderHomeHead(data, options.siteUrl, base)
+      return html.replace(HEAD_PLACEHOLDER, head)
     },
     writeBundle() {
-      writeRoutePages(outDir, data, options.siteUrl)
+      writeRoutePages(outDir, data, options.siteUrl, base)
     },
   }
 }

@@ -171,3 +171,12 @@ export function ExternalIcon({ className }: IconProps) {
     </IconBase>
   )
 }
+
+/** Triangle de lecture (vignettes vidéo), plein pour rester lisible sur une photo. */
+export function PlayIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" />
+    </IconBase>
+  )
+}
