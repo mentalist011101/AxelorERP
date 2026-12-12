@@ -99,11 +99,13 @@ export function Rail({ previousLabel, nextLabel, children }: Props) {
         </button>
       </div>
       {/* La rangée va jusqu'au bord de l'écran sur mobile (marges négatives), avec la même
-          marge intérieure et la même marge d'accroche que la page. */}
+          marge intérieure et la même marge d'accroche que la page. « relative » : les textes
+          pour lecteur d'écran (sr-only, en position absolue) restent dans la rangée et ne
+          font pas déborder la page. */}
       <ul
         ref={listRef}
         onScroll={handleScroll}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:gap-6 lg:px-8"
+        className="no-scrollbar relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:gap-6 lg:px-8"
       >
         {children}
       </ul>

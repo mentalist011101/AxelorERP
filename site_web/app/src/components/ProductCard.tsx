@@ -85,7 +85,7 @@ export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card' 
         </Heading>
         <Price product={product} className="text-base font-bold sm:text-lg" />
         <div className="mt-auto flex flex-col items-start gap-3 pt-1">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col items-start gap-1.5">
             <AvailabilityBadge availability={product.availability} />
             <DeliveryNote product={product} />
           </div>

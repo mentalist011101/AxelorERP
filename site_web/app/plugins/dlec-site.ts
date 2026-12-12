@@ -50,9 +50,21 @@ type SiteData = {
   catalogueFile: string
 }
 
+/**
+ * Fichier de la boutique : config/boutique.json, ou le fichier indiqué par la variable
+ * DLEC_BOUTIQUE (tests locaux avec un numéro ou des vidéos factices, jamais commités).
+ */
+function shopFilePath(options: Options): string {
+  const testFile = process.env.DLEC_BOUTIQUE ?? ''
+  if (testFile !== '') {
+    return path.resolve(testFile)
+  }
+  return path.join(options.siteDir, 'config', 'boutique.json')
+}
+
 function loadSiteData(options: Options): SiteData {
   const catalogueFile = pickCatalogueFile(path.join(options.siteDir, 'data'))
-  const shopFile = path.join(options.siteDir, 'config', 'boutique.json')
+  const shopFile = shopFilePath(options)
   const rawShop = readJson(shopFile)
   return {
     catalogue: cleanCatalogue(readJson(catalogueFile)),
@@ -224,6 +236,9 @@ export function dlecSite(options: Options): Plugin {
   let base = '/'
   let isBuild = true
   console.info(`[dlec] Catalogue utilisé : ${path.basename(data.catalogueFile)}`)
+  if ((process.env.DLEC_BOUTIQUE ?? '') !== '') {
+    console.warn(`[dlec] Boutique de test (DLEC_BOUTIQUE) : ${shopFilePath(options)}`)
+  }
   logVisualChoices(data)
   logMedia(data)
   checkHighlight(data)
@@ -248,7 +263,7 @@ export function dlecSite(options: Options): Plugin {
         data = loadSiteData(options)
       }
       this.addWatchFile(data.catalogueFile)
-      this.addWatchFile(path.join(options.siteDir, 'config', 'boutique.json'))
+      this.addWatchFile(shopFilePath(options))
       return renderVirtualModule(data)
     },
     transformIndexHtml(html) {
