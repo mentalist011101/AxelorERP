@@ -4,7 +4,8 @@
 // 2. Balises <head> de l'accueil (placeholder <!-- dlec:head --> dans index.html), avec le
 //    préchargement de la photo d'en-tête quand elle existe.
 // 3. Après le build : une copie de index.html par page (catalogue.html,
-//    article/<code>.html) avec son titre et sa description, plus 404.html.
+//    article/<code>.html) avec son titre, sa description et le préchargement de sa photo
+//    principale quand elle existe, plus 404.html.
 //    GitHub Pages sert ainsi chaque URL directement (code 200), sans réécriture.
 // 4. Après le build : retrait de dist/ des photos que le site ne référence pas
 //    (plugins/media-publish.ts).
@@ -14,8 +15,8 @@ import path from 'node:path'
 import type { Plugin } from 'vite'
 import { resolveFamilyKey } from '../src/data/family-key'
 import { detectObjectType } from '../src/data/object-types'
-import type { Catalogue, Media, Shop } from '../src/data/types'
-import { buildSrcSet, IMAGE_SIZES, publicUrl } from '../src/lib/responsive-image'
+import type { Catalogue, Media, ResponsiveImage, Shop } from '../src/data/types'
+import { buildSrcSet, IMAGE_SIZES, publicUrl, type ImageSizesKey } from '../src/lib/responsive-image'
 import {
   cleanCatalogue,
   cleanShop,
@@ -90,26 +91,65 @@ function renderVirtualModule(data: SiteData): string {
 }
 
 /**
+ * Balise de préchargement d'une photo, avec exactement le même srcset et le même sizes que
+ * son <img> : sinon le navigateur la téléchargerait deux fois.
+ */
+function renderImagePreload(image: ResponsiveImage, sizes: ImageSizesKey, base: string): string {
+  const href = publicUrl(base, image.path)
+  const srcSet = buildSrcSet(base, image)
+  return `<link rel="preload" as="image" type="image/webp" href="${href}" imagesrcset="${srcSet}" imagesizes="${IMAGE_SIZES[sizes]}" fetchpriority="high" />`
+}
+
+/**
  * Préchargement de la photo d'en-tête (RETOURS.md, règles d'image) : seulement si elle
- * existe, et seulement sur l'accueil. Même srcset et même sizes que l'<img> du héros.
+ * existe, et seulement sur l'accueil.
  */
 function renderHeroPreload(media: Media, base: string): string {
   if (media.hero === null) {
     return ''
   }
-  const href = publicUrl(base, media.hero.path)
-  const srcSet = buildSrcSet(base, media.hero)
-  return `<link rel="preload" as="image" type="image/webp" href="${href}" imagesrcset="${srcSet}" imagesizes="${IMAGE_SIZES.hero}" fetchpriority="high" />`
+  return renderImagePreload(media.hero, 'hero', base)
+}
+
+/**
+ * Préchargement de la photo de la première carte du catalogue (ordre du catalogue, sans
+ * filtre), si elle existe : c'est l'élément le plus grand de l'écran à l'ouverture de
+ * /catalogue, et sans cela il n'était demandé qu'après le JavaScript (critique 7, m63).
+ */
+function renderCataloguePreload(data: SiteData, base: string): string {
+  const firstProduct = data.catalogue.products[0]
+  if (firstProduct === undefined) {
+    return ''
+  }
+  const photo = data.media.products[firstProduct.code]
+  if (photo === undefined) {
+    return ''
+  }
+  return renderImagePreload(photo, 'card', base)
+}
+
+/** Préchargement du visuel principal d'une fiche, s'il s'agit d'une photo. */
+function renderProductPreload(data: SiteData, productCode: string, base: string): string {
+  const photo = data.media.products[productCode]
+  if (photo === undefined) {
+    return ''
+  }
+  return renderImagePreload(photo, 'product', base)
+}
+
+/** Balises de la page, suivies du préchargement s'il y en a un. */
+function withPreload(tags: string, preload: string): string {
+  if (preload === '') {
+    return tags
+  }
+  return tags + '\n    ' + preload
 }
 
 /** Bloc <head> de l'accueil : balises de la page, puis préchargement de la photo d'en-tête. */
 function renderHomeHead(data: SiteData, siteUrl: string, base: string): string {
   const tags = renderMetaTags(homeMeta(data.shop, data.catalogue), data.shop, siteUrl)
   const preload = renderHeroPreload(data.media, base)
-  if (preload === '') {
-    return tags
-  }
-  return tags + '\n    ' + preload
+  return withPreload(tags, preload)
 }
 
 function writePage(outDir: string, fileName: string, html: string): void {
@@ -143,17 +183,25 @@ function writeRoutePages(outDir: string, data: SiteData, siteUrl: string, base: 
   // Les autres pages remplacent tout le bloc de l'accueil : elles ne préchargent pas sa photo.
   const homeHead = renderHomeHead(data, siteUrl, base)
 
-  const pages: { fileName: string; meta: PageMeta }[] = [
-    { fileName: 'catalogue.html', meta: catalogueMeta(data.shop, data.catalogue) },
+  // Chaque page précharge sa propre photo principale (première carte du catalogue, visuel
+  // de la fiche), quand elle existe.
+  const pages: { fileName: string; meta: PageMeta; preload: string }[] = [
+    {
+      fileName: 'catalogue.html',
+      meta: catalogueMeta(data.shop, data.catalogue),
+      preload: renderCataloguePreload(data, base),
+    },
   ]
   for (const product of data.catalogue.products) {
     const meta = productMeta(data.shop, data.catalogue, product)
-    pages.push({ fileName: `article/${product.slug}.html`, meta })
+    const preload = renderProductPreload(data, product.code, base)
+    pages.push({ fileName: `article/${product.slug}.html`, meta, preload })
   }
 
   for (const page of pages) {
     const pageTags = renderMetaTags(page.meta, data.shop, siteUrl)
-    writePage(outDir, page.fileName, indexHtml.replace(homeHead, pageTags))
+    const pageHead = withPreload(pageTags, page.preload)
+    writePage(outDir, page.fileName, indexHtml.replace(homeHead, pageHead))
   }
   // Toute autre adresse (lien ancien, faute de frappe) charge l'application,
   // qui affiche sa propre page « introuvable » (sans précharger la photo de l'accueil).
