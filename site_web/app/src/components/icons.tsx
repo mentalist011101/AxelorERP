@@ -180,3 +180,12 @@ export function PlayIcon({ className }: IconProps) {
     </IconBase>
   )
 }
+
+/** Deux barres de pause (boucle vidéo de l'accueil). */
+export function PauseIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M9 6v12M15 6v12" strokeWidth={3} />
+    </IconBase>
+  )
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PauseIcon, PlayIcon } from '../components/icons'
 import { Photo } from '../components/Photo'
 import { media } from '../data/catalogue'
 import type { ResponsiveImage } from '../data/types'
@@ -47,8 +48,22 @@ function posterUrl(photo: ResponsiveImage): string {
   return publicUrl(import.meta.env.BASE_URL, middleSource.path)
 }
 
+/** Bouton rond de taille fixe : passer de « lecture » à « pause » ne déplace rien (CLS nul). */
 const PAUSE_BUTTON =
-  'absolute right-3 bottom-3 grid min-h-11 place-items-center rounded-full bg-surface/90 px-4 text-sm font-semibold text-ink shadow-raised hover:bg-surface'
+  'absolute right-3 bottom-3 grid size-11 place-items-center rounded-full bg-surface/90 text-ink shadow-raised hover:bg-surface'
+
+/**
+ * Attend la fin du chargement de la page avant de lancer la vidéo : elle ne dispute pas le
+ * réseau aux images de la page (preload="none" : rien n'est téléchargé avant play()).
+ */
+function whenPageLoaded(callback: () => void): () => void {
+  if (document.readyState === 'complete') {
+    callback()
+    return () => {}
+  }
+  window.addEventListener('load', callback, { once: true })
+  return () => window.removeEventListener('load', callback)
+}
 
 /**
  * Boucle vidéo posée sur la photo. Elle n'apparaît qu'une fois lancée ; si le navigateur
@@ -65,7 +80,9 @@ function HeroLoop({ videoPath, photo }: { videoPath: string; photo: ResponsiveIm
       return
     }
     video.muted = true
-    video.play().catch(() => setHasFailed(true))
+    return whenPageLoaded(() => {
+      video.play().catch(() => setHasFailed(true))
+    })
   }, [])
 
   function togglePlayback() {
@@ -98,8 +115,13 @@ function HeroLoop({ videoPath, photo }: { videoPath: string; photo: ResponsiveIm
         onPause={() => setIsPlaying(false)}
         className="absolute inset-0 size-full object-cover"
       />
-      <button type="button" onClick={togglePlayback} className={PAUSE_BUTTON}>
-        {isPlaying ? 'Mettre la vidéo en pause' : 'Lire la vidéo'}
+      <button
+        type="button"
+        onClick={togglePlayback}
+        aria-label={isPlaying ? 'Mettre la vidéo en pause' : 'Lire la vidéo'}
+        className={PAUSE_BUTTON}
+      >
+        {isPlaying ? <PauseIcon className="size-5" /> : <PlayIcon className="ml-0.5 size-5" />}
       </button>
     </>
   )
