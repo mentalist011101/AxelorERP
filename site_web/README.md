@@ -8,7 +8,8 @@ Site statique qui présente le catalogue de DLEC (tiré de l'ERP Axelor) et fait
 | --- | --- |
 | `INSTRUCTIONS.md` | Brief complet de l'agent : contexte, fonctions, qualité, méthode en 4 agents, livraison |
 | `RETOURS.md` | Retours de Luciano, traités par l'agent à chaque tour |
-| `config/boutique.json` | Coordonnées publiques (WhatsApp, TikTok…), à compléter |
+| `config/boutique.json` | Coordonnées publiques (WhatsApp, TikTok…), délai de livraison, mise en avant, vidéos TikTok : à compléter |
+| `photos_source/` | Photos brutes déposées par l'équipe (ignoré par git, voir « Photos et vidéos ») |
 | `data/catalogue.sample.json` | Catalogue d'exemple (11 articles) |
 | `data/catalogue.json` | Catalogue réel, produit par le script d'export (absent tant qu'il n'a pas tourné) |
 | `scripts/export_catalogue.py` | Export Axelor → JSON public, avec liste blanche de champs |
@@ -79,7 +80,7 @@ Depuis `site_web/app/` :
 npm ci
 VITE_BASE=/AxelorERP/ npm run build     # même base que GitHub Pages
 VITE_BASE=/AxelorERP/ npm run preview   # même VITE_BASE que le build, sinon page blanche
-npm run lint && npx tsc --noEmit && npm run test:types
+npm run lint && npx tsc --noEmit && npm test
 ```
 
 - **`npm run preview` doit recevoir la même `VITE_BASE` que le build.** Sans elle, le serveur
@@ -87,7 +88,63 @@ npm run lint && npx tsc --noEmit && npm run test:types
 - **Sous Git Bash (Windows)**, préfixer les commandes par `MSYS_NO_PATHCONV=1`
   (`MSYS_NO_PATHCONV=1 VITE_BASE=/AxelorERP/ npm run build`) : sinon Git Bash convertit
   `/AxelorERP/` en chemin Windows (`C:/Program Files/Git/AxelorERP/`) et les liens sont faux.
+- `npm test` lance `test:types` et `test:whatsapp` (messages WhatsApp, dont la demande revendeur).
 - `npm run test:types` vérifie le choix du dessin d'après le nom et la famille de l'article
   (`app/tests/object-types.cases.json`). Le build affiche aussi, pour chaque article, le visuel
   retenu (`[dlec]   VEL-104 « Siège vélo enfant » → motif de la famille`) : à relire après chaque
   mise à jour du catalogue réel.
+
+## Photos et vidéos
+
+Procédure complète, consignes de prise de vue et rappel de l'accord de DLEC :
+[`docs/photos-produits.md`](docs/photos-produits.md). En bref, depuis `site_web/app/` :
+
+```bash
+# 1. déposer VEL-001.jpg, famille-VEL.jpg, accueil.jpg, tiktok-1.jpg… dans site_web/photos_source/
+npm run photos     # 2. WebP recadrés, plusieurs tailles, sous 80 Ko (150 Ko pour l'accueil)
+npm run build      # 3. le site utilise les photos présentes, les dessins sinon
+```
+
+**Aucune photo n'est commitée tant que DLEC n'a pas confirmé son accord** : `photos_source/` et
+les dossiers produits (`app/public/produits/`, `familles/`, `accueil/`, `tiktok/`) sont dans le
+`.gitignore`. Le site déployé garde donc ses dessins jusque-là.
+
+## Champs de `config/boutique.json` ajoutés le 10/12
+
+Tous vides par défaut ; vides, ils n'affichent rien.
+
+| Champ | Exemple | Effet |
+| --- | --- | --- |
+| `delai_livraison_yaounde` | `"24 à 48 h"` | « Livré à Yaoundé sous 24 à 48 h » sur les cartes et la fiche des articles en stock ; « Délai de livraison confirmé sur WhatsApp » pour un article sur commande |
+| `mise_en_avant.texte` | `"Les réfrigérateurs sont arrivés."` | Bandeau « À la une » sur l'accueil |
+| `mise_en_avant.article` / `.famille` | `"GEM-002"` / `"GEM"` | Destination du lien du bandeau (l'article d'abord, sinon la famille, sinon le catalogue) ; un code inconnu est signalé au build |
+| `tiktok_videos` | voir ci-dessous | Section « Vu sur TikTok » après « Notre sélection » (4 vidéos au plus) |
+
+```json
+"tiktok_videos": [
+  {
+    "url": "https://www.tiktok.com/@compte/video/7300000000000000001",
+    "vignette": "tiktok/1.webp",
+    "titre": "Déballage du réfrigérateur 300 L"
+  }
+]
+```
+
+- `url` : l'adresse de la vidéo, copiée depuis TikTok (« Partager → Copier le lien », version
+  longue `https://www.tiktok.com/@compte/video/<numéro>`).
+- `vignette` : l'image fixe produite par `npm run photos` à partir de
+  `photos_source/tiktok-1.jpg` (chemin dans `app/public/`, en `.webp`).
+- `titre` : texte court affiché sous la vignette.
+
+Le build vérifie chaque entrée (adresse bien formée, numéro de vidéo, vignette existante) et
+ignore une entrée invalide avec un avertissement `[dlec] Vidéo TikTok n° … ignorée : …`. Le
+lecteur TikTok n'est chargé qu'au clic sur une vignette : aucune requête vers tiktok.com avant.
+
+**Tester sans toucher au fichier commité** : copier `boutique.json` hors du dépôt, le remplir
+de valeurs factices (numéro, vidéos…), puis construire avec la variable `DLEC_BOUTIQUE` :
+
+```bash
+DLEC_BOUTIQUE=/chemin/hors/depot/boutique.test.json npm run build
+```
+
+Le build l'annonce (`[dlec] Boutique de test (DLEC_BOUTIQUE) : …`). Ne jamais commiter ces valeurs.

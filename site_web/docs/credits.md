@@ -30,7 +30,15 @@ d'articles) : les réseaux sont cités en toutes lettres.
 
 ## Photos
 
-Aucune photo pour l'instant.
+Aucune photo publiée pour l'instant.
+
+**Retours du 10/12.** Les photos viendront de DLEC (page Facebook de la boutique, photos prises en
+boutique). Le binôme les prépare avec `npm run photos` (mode d'emploi :
+`site_web/docs/photos-produits.md`), mais elles restent hors du dépôt (`.gitignore`) tant que
+DLEC n'a pas confirmé par écrit leur usage sur le site. À l'accord, noter ici : source (« photos
+DLEC COMPANY SARL, page Facebook »), date de l'accord et personne qui l'a donné. Les photos de
+test des tours de développement étaient synthétiques (dégradés et texte « TEST » générés par
+sharp), jamais commitées.
 
 **Tour 3 (critique 2, m37).** La consigne était d'ajouter une photographie d'ambiance libre de
 droits pour le héros (Unsplash ou Pexels), avec une licence vérifiée sur la page de la photo.

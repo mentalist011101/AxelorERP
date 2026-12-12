@@ -27,14 +27,9 @@
   --color-warning: #8a5a00;
   --color-warning-tint: #fdf1d3;
 
-  /* Fonds des tuiles de familles (accueil) : teintes chaudes et neutres, décoratives,
-     jamais porteuses d'information. Texte --ink dessus : 12:1 au moins. */
+  /* Fond et sol de la scène illustrée du héros (décoratifs ; texte --ink dessus : 12:1). */
   --color-tile-clay: #f2dfd3;
   --color-tile-sand: #ece4d6;
-  --color-tile-stone: #e5e1da;
-  --color-tile-ochre: #f1e5cc;
-  --color-tile-sage: #e1e5da;
-  --color-tile-rose: #f0e2dc;
 
   /* Cartons de livraison du héros (décoratifs, jamais porteurs d'information). */
   --color-kraft: #d9b48a;
@@ -70,15 +65,6 @@
 
   --shadow-raised: 0 1px 2px rgb(28 25 23 / 0.06), 0 6px 16px rgb(28 25 23 / 0.08);
   --shadow-overlay: 0 16px 48px rgb(28 25 23 / 0.18);
-
-  /* Teinte plus soutenue de chaque fond de famille : motifs des visuels sans dessin précis. */
-  --color-tile-clay-deep: #e2c0ac;
-  --color-tile-sand-deep: #d6c7ad;
-  --color-tile-stone-deep: #cdc5b8;
-  /* Ocre désaturé, aligné sur le sable des autres familles (critique 5, m54). */
-  --color-tile-ochre-deep: #d9c9aa;
-  --color-tile-sage-deep: #c3ccb4;
-  --color-tile-rose-deep: #dfc2b6;
 
   /*
    * Teinte d'accent de chaque famille (RETOURS.md, 2026-12-10). Trois jetons par famille :

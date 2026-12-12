@@ -332,3 +332,75 @@ Ergonomie et outils :
 - https://motion.dev/docs/react-accessibility
 - https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque
 - https://github.com/google/fonts/tree/main/ofl/instrumentsans
+
+---
+
+## 6. Retours du 10/12 : principes retenus
+
+Retours de Luciano du 10 décembre 2026 (`RETOURS.md`). Les six sites cités servent de source de
+**principes** seulement : on ne reprend ni leur mise en page, ni leurs visuels, ni leurs logos, ni
+leurs textes. Ces sites n'ont pas été rouverts pour ce tour : les principes viennent du retour
+lui-même et de leur usage connu.
+
+### 6.1 Ce qu'on retient de chaque site, et où c'est appliqué
+
+| Site | Principe retenu | Où c'est appliqué |
+| --- | --- | --- |
+| apple.com | Grandes zones visuelles calmes, un seul message par écran ; sections qui se révèlent au défilement | En-tête : un titre, une phrase, un bouton, un grand visuel (photo d'accueil dès qu'elle existe, `home/HeroVisual.tsx`). Apparition douce des sections et des cartes au défilement (`components/Reveal.tsx`, déjà en place, étendue à la rangée « Notre sélection » qui apparaît d'un bloc). |
+| nike.com | Grande image d'en-tête avec titre court et bouton ; rangées d'articles qui défilent horizontalement | En-tête photo ou boucle vidéo (`HeroVisual.tsx`). « Notre sélection » devient une rangée horizontale avec accroche des cartes (`scroll-snap`) au doigt et deux boutons « précédent / suivant » au clavier (`components/Rail.tsx`). **Fait autrement :** le titre reste « Notre sélection », pas « Les plus demandés » : il n'y a aucune donnée de ventes, ce serait une promesse inventée. Le titre pourra changer quand l'ERP exportera un classement des ventes. La même rangée sert à « Vu sur TikTok ». |
+| oraimo.com | Prix très visibles ; pensé d'abord pour le mobile ; bannière de mise en avant | Prix des cartes en gras, 16 px sur mobile et 18 px dès 640 px, juste sous le nom (`ProductCard.tsx`). Bandeau « À la une » piloté par `boutique.json` → `mise_en_avant` (texte, puis lien vers un article ou une famille), **masqué tant que le texte est vide** (`home/HighlightBanner.tsx`). **En attente de données :** aucun badge « Promo » ni « Nouveau » n'est affiché, car le catalogue n'a ni prix barré, ni date d'arrivée. Il faudrait que l'export Axelor fournisse par exemple `promo_price` et `added_at`. |
+| ikea.com | Articles montrés en situation ; prix toujours sur l'image ou juste dessous | Prix toujours juste sous le visuel, dans toutes les cartes (catalogue, sélection, « Dans la même famille »). Consignes de prise de vue « en situation » pour la photo d'accueil et les photos de familles (`docs/photos-produits.md`) ; les photos d'articles restent sur fond homogène, pour que la grille reste calme. |
+| amazon.com | Carte qui répond tout de suite aux questions d'achat : prix, disponibilité, délai de livraison ; recherche bien en évidence | Carte : famille, nom, prix, disponibilité, puis « Livré à Yaoundé sous … » si `boutique.json` → `delai_livraison_yaounde` est rempli. Pour un article sur commande (ou de disponibilité inconnue), « Délai de livraison confirmé sur WhatsApp » : aucun délai inventé (`lib/delivery.ts`, `components/DeliveryNote.tsx`, aussi sur la fiche). Rien ne s'affiche quand le champ est vide. Recherche : un vrai champ dans l'en-tête dès 768 px (`layout/HeaderSearch.tsx`) ; la loupe reste sous 768 px. |
+| alibaba.com | Vente aux revendeurs, prix en lot | Fiche article : lien « Prix revendeur ou en lot : nous écrire », avec un message WhatsApp propre à cette demande (article, code, puis « Quantité envisagée : » à compléter). Sans numéro, le texte reste grisé avec « Numéro WhatsApp bientôt disponible » (`product/ResellerLink.tsx`, `lib/whatsapp.ts` → `buildResellerRequest`, testé par `npm run test:whatsapp`). |
+
+### 6.2 Couleur par famille
+
+Le fond reste sable et la terre cuite (`--accent`) reste réservée aux actions (commander, liens
+d'action). Chaque famille reçoit sa teinte, sur sa tuile, son badge (pastille et nom sur les
+cartes), le bandeau défilant, le fond de ses visuels dessinés et ses motifs. Aucune teinte
+orangée : rien ne se confond avec l'accent. La couleur n'est jamais seule : le nom de la famille
+est toujours écrit.
+
+Jetons dans `app/src/styles/index.css` (`@theme`), classes dans
+`components/illustrations/family-tone.ts`. Une famille non reconnue reçoit une des six teintes
+selon sa place dans le catalogue.
+
+| Famille | `--color-fam-*` (texte, aplat) | `-tint` (fond clair) | `-deep` (décor) |
+| --- | --- | --- | --- |
+| Vélos et pièces (VEL) | `#0B6B70` pétrole | `#D3EBE9` | `#A9D6D2` |
+| Gros électroménager (GEM) | `#3F5A7A` ardoise | `#E0E7F0` | `#BCCBDC` |
+| Électronique (ELE) | `#6A44A6` violet | `#EBE3F6` | `#D0C0EA` |
+| Vaisselle (VAI) | `#2856B0` bleu faïence | `#DFE8FA` | `#B9CDF2` |
+| Meubles et décoration (MEU) | `#566A1C` olive | `#E7ECD3` | `#CBD6A6` |
+| Bébé et enfants (BEB) | `#AD2F68` framboise | `#F8E1EB` | `#EEBCD2` |
+
+**Contrastes calculés** (formule WCAG 2.x, luminance relative ; seuil AA : 4,5:1 pour le texte,
+3:1 pour un élément graphique) :
+
+| Famille | Teinte sur sable `--bg` #F7F4EF | Teinte sur blanc (carte) | Teinte sur son fond clair (pastille du bandeau) | `--ink` sur fond clair (tuile) | `--ink-muted` sur fond clair (nombre d'articles) | Blanc sur la teinte (flèche au survol) |
+| --- | --- | --- | --- | --- | --- | --- |
+| VEL | 5,7:1 | 6,3:1 | 5,0:1 | 14,0:1 | 6,1:1 | 6,3:1 |
+| GEM | 6,5:1 | 7,1:1 | 5,7:1 | 14,0:1 | 6,1:1 | 7,1:1 |
+| ELE | 6,4:1 | 7,0:1 | 5,6:1 | 14,0:1 | 6,1:1 | 7,0:1 |
+| VAI | 6,3:1 | 6,9:1 | 5,6:1 | 14,2:1 | 6,2:1 | 6,9:1 |
+| MEU | 5,5:1 | 6,0:1 | 5,0:1 | 14,4:1 | 6,3:1 | 6,0:1 |
+| BEB | 5,7:1 | 6,2:1 | 5,0:1 | 14,1:1 | 6,2:1 | 6,2:1 |
+
+Toutes les paires passent AA. Les teintes `-deep` sont décoratives (motifs, disque des dessins) et
+ne portent jamais de texte. Autres paires ajoutées dans ce tour : texte du bandeau « À la une »
+`--bg` sur `--ink` 15,9:1, et sa mention « À la une » #A8A29E sur `--ink` 6,9:1 ; bouton « Mettre
+la vidéo en pause » `--ink` sur blanc à 90 % (au moins 15:1 quelle que soit la photo dessous).
+Le titre et les boutons de l'en-tête restent sur le fond sable, à côté de la photo et non
+dessus : `--ink` sur `--bg` 15,9:1, quelle que soit la photo.
+
+### 6.3 Mouvement, sans alourdir
+
+Aucune nouvelle bibliothèque : Motion (déjà chargé) et du CSS.
+
+| Animation | Réalisation | Avec « réduire les animations » |
+| --- | --- | --- |
+| Survol des cartes | La photo grossit de 4 % dans son cadre, qui la coupe (aucun saut de mise en page) ; le dessin garde son léger soulèvement | `motion-reduce:transform-none` : pas de zoom |
+| Apparition au défilement | `Reveal` (Motion, `whileInView`, une fois) sur les sections, les tuiles et les cartes | Motion coupe le déplacement (`MotionConfig reducedMotion="user"`) |
+| Bandeau défilant des familles | Animation CSS `transform` en boucle (40 s), pause au survol, bouton « Arrêter le défilement » (WCAG 2.2.2) ; décoratif (`aria-hidden`), les tuiles cliquables sont juste dessous | Bandeau immobile, bouton masqué |
+| Boucle vidéo d'en-tête | Seulement si `public/accueil/accueil.mp4` existe : `muted loop playsinline preload="none"`, la photo en image d'attente, bouton pause | Pas de vidéo (ni en économie de données, ni en 2G) : la photo seule |
+| Rangées défilantes | Défilement doux au clic sur les boutons | Défilement instantané |
