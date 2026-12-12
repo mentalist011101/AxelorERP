@@ -36,6 +36,10 @@ function TikTokPlayer({ video }: { video: TikTokVideo }) {
   )
 }
 
+/**
+ * Vignette cliquable. Zoom de la photo et du disque au survol seulement avec motion-safe :
+ * « motion-reduce:transform-none » n'annulait pas la propriété CSS « scale » (critique 7, M13).
+ */
 function TikTokThumbnail({ video, onPlay }: { video: TikTokVideo; onPlay: () => void }) {
   return (
     <button type="button" onClick={onPlay} className="group absolute inset-0 size-full" aria-label={`Lire la vidéo : ${video.title}`}>
@@ -43,10 +47,10 @@ function TikTokThumbnail({ video, onPlay }: { video: TikTokVideo; onPlay: () => 
         image={video.thumbnail}
         alt=""
         sizes="tiktok"
-        className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transform-none"
+        className="size-full object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.04]"
       />
       <span aria-hidden="true" className="absolute inset-0 grid place-items-center">
-        <span className="grid size-16 place-items-center rounded-full bg-surface/90 text-ink shadow-overlay transition-transform duration-200 group-hover:scale-110 motion-reduce:transform-none">
+        <span className="grid size-16 place-items-center rounded-full bg-surface/90 text-ink shadow-overlay transition-transform duration-200 motion-safe:group-hover:scale-110">
           <PlayIcon className="ml-1 size-7" />
         </span>
       </span>

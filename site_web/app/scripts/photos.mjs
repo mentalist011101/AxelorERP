@@ -5,7 +5,7 @@
 //   <code>.jpg          → produits/<code>.webp (carré, 1200 px) + -800w + -400w   (< 80 Ko)
 //   famille-<CODE>.jpg  → familles/<CODE>.webp (5:3, 800 px) + -400w             (< 80 Ko)
 //   accueil.jpg         → accueil/accueil.webp (4:3, 1200 px) + -800w + -480w     (< 150 Ko)
-//   tiktok-<n>.jpg      → tiktok/<n>.webp (9:16, 640 px) + -320w                  (< 80 Ko)
+//   tiktok-<n>.jpg      → tiktok/<n>.webp (9:16, 640 px) + -480w + -320w          (< 60 Ko)
 //   accueil.mp4         → accueil/accueil.mp4, copiée telle quelle si < 1,5 Mo (jamais transcodée)
 // Entrées acceptées : .jpg, .jpeg, .png, .webp (et .mp4 pour la boucle d'accueil).
 // Le script ne supprime rien dans photos_source/ et n'agrandit jamais une photo trop petite.
@@ -38,7 +38,10 @@ const KINDS = {
   product: { label: 'article', folder: 'produits', ratio: [1, 1], widths: [1200, 800, 400], maxBytes: 80_000 },
   family: { label: 'famille', folder: 'familles', ratio: [5, 3], widths: [800, 400], maxBytes: 80_000 },
   hero: { label: 'accueil', folder: 'accueil', ratio: [4, 3], widths: [1200, 800, 480], maxBytes: 150_000 },
-  tiktok: { label: 'TikTok', folder: 'tiktok', ratio: [9, 16], widths: [640, 320], maxBytes: 80_000 },
+  // TikTok : le palier 480 sert les téléphones de densité 2 (vignette de 222 px à 390 px ;
+  // critique 7, M12) ; sans lui, ils prenaient la 640. Plafond de 60 Ko : la 640 ne sert
+  // qu'aux écrans de densité 3, une qualité un peu plus basse ne s'y voit pas.
+  tiktok: { label: 'TikTok', folder: 'tiktok', ratio: [9, 16], widths: [640, 480, 320], maxBytes: 60_000 },
 }
 
 function toKo(bytes) {

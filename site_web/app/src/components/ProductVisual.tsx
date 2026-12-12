@@ -29,12 +29,15 @@ type Props = {
   className?: string
 }
 
+// Mouvements au survol, seulement si l'on n'a pas demandé moins d'animations (motion-safe).
+// Tailwind 4 écrit le zoom dans la propriété CSS « scale » et le soulèvement dans
+// « translate » : « transform-none » ne les annulait pas (critique 7, M13). Avec motion-safe,
+// ces classes n'existent tout simplement pas quand « réduire les animations » est actif.
 const LIFT_CLASSES =
-  'transition-transform duration-200 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03] motion-reduce:transform-none'
+  'transition-transform duration-200 ease-out motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.03]'
 
 /** Zoom de la photo au survol : elle grossit dans son cadre, qui la coupe (aucun saut de page). */
-const PHOTO_ZOOM_CLASSES =
-  'transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transform-none'
+const PHOTO_ZOOM_CLASSES = 'transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.04]'
 
 function Illustration({ product, className }: { product: Product; className: string }) {
   const objectType = productObjectType(product)

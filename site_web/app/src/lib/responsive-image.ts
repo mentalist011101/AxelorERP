@@ -23,8 +23,12 @@ export const IMAGE_SIZES = {
   family: '(min-width: 80rem) 350px, (min-width: 48rem) 30vw, (min-width: 40rem) 45vw, 44vw',
   /** Photo d'en-tête : colonne de droite dès 1024 px, pleine largeur avant. */
   hero: '(min-width: 80rem) 620px, (min-width: 64rem) 52vw, 100vw',
-  /** Vignette TikTok. */
-  tiktok: '(min-width: 64rem) 290px, (min-width: 40rem) 30vw, 70vw',
+  /**
+   * Vignette TikTok (TikTokSection.tsx) : 290 px au plus dès 1024 px, environ 31 % à 768 px,
+   * 40 % à 640 px, 62 % de la rangée sur mobile (222 px à 390 px).
+   * À 390 px, densité 2 : 452 px demandés, la variante 480w suffit (critique 7, M12).
+   */
+  tiktok: '(min-width: 64rem) 290px, (min-width: 48rem) 31vw, (min-width: 40rem) 40vw, 58vw',
 } as const
 
 export type ImageSizesKey = keyof typeof IMAGE_SIZES

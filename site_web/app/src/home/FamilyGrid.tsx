@@ -27,8 +27,14 @@ import { formatCount } from '../lib/format'
 /** Place du visuel : 44 % de la tuile en liste (mobile), toute la largeur en tuile verticale. */
 const VISUAL_BOX = 'aspect-[5/3] w-[44%] max-w-48 shrink-0 sm:order-2 sm:mt-auto sm:w-full sm:max-w-none'
 
-/** Zoom léger au survol, sans déplacer la mise en page ; coupé si l'on réduit les animations. */
-const HOVER_ZOOM = 'transition-transform duration-300 ease-out motion-reduce:transform-none'
+/**
+ * Zoom léger au survol, sans déplacer la mise en page. Seulement avec motion-safe : coupé
+ * si l'on réduit les animations (critique 7, M13 : « transform-none » n'annulait pas la
+ * propriété CSS « scale » écrite par Tailwind 4).
+ */
+const HOVER_ZOOM = 'transition-transform duration-300 ease-out'
+const DRAWING_HOVER = 'motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.03]'
+const PHOTO_HOVER = 'motion-safe:group-hover:scale-[1.05]'
 
 function FamilyVisual({ family }: { family: Family }) {
   const photo = familyPhoto(family.code)
@@ -39,14 +45,14 @@ function FamilyVisual({ family }: { family: Family }) {
         familyName={family.name}
         showDisc={false}
         wide
-        className={`${VISUAL_BOX} ${HOVER_ZOOM} group-hover:-translate-y-1 group-hover:scale-[1.03]`}
+        className={`${VISUAL_BOX} ${HOVER_ZOOM} ${DRAWING_HOVER}`}
       />
     )
   }
   // La photo grossit dans son cadre arrondi, qui la coupe : la tuile ne bouge pas.
   return (
     <span className={`block overflow-hidden rounded-field ${VISUAL_BOX}`}>
-      <Photo image={photo} alt="" sizes="family" className={`size-full object-cover ${HOVER_ZOOM} group-hover:scale-[1.05]`} />
+      <Photo image={photo} alt="" sizes="family" className={`size-full object-cover ${HOVER_ZOOM} ${PHOTO_HOVER}`} />
     </span>
   )
 }

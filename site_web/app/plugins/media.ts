@@ -6,7 +6,7 @@
 //   familles/<CODE>.webp      + familles/<CODE>-400w.webp
 //   accueil/accueil.webp      + accueil/accueil-480w.webp, accueil/accueil-800w.webp
 //   accueil/accueil.mp4       (boucle d'en-tête facultative, moins de 1,5 Mo)
-//   tiktok/<n>.webp           + tiktok/<n>-320w.webp (vignettes déclarées dans boutique.json)
+//   tiktok/<n>.webp           + tiktok/<n>-320w.webp, tiktok/<n>-480w.webp (vignettes déclarées dans boutique.json)
 // Le suffixe « -<largeur>w » désigne une taille réduite de la même photo.
 
 import fs from 'node:fs'
