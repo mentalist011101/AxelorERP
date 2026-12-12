@@ -134,7 +134,8 @@ Tous vides par défaut ; vides, ils n'affichent rien.
   longue `https://www.tiktok.com/@compte/video/<numéro>`).
 - `vignette` : l'image fixe produite par `npm run photos` à partir de
   `photos_source/tiktok-1.jpg` (chemin dans `app/public/`, en `.webp`).
-- `titre` : texte court affiché sous la vignette.
+- `titre` : texte court affiché sous la vignette (facultatif : sans titre, rien n'est affiché
+  sous la vignette, et le bouton de lecture garde un nom générique pour les lecteurs d'écran).
 
 Le build vérifie chaque entrée (adresse bien formée, numéro de vidéo, vignette existante) et
 ignore une entrée invalide avec un avertissement `[dlec] Vidéo TikTok n° … ignorée : …`. Le
