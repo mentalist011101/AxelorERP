@@ -34,6 +34,8 @@ type Props = {
   liftOnHover?: boolean
   /** Étiquette de mesure (masquée sur les petites vignettes du panier). */
   showMeasure?: boolean
+  /** Sans arrondi : le visuel remplit le haut d'une carte arrondie (cartes de la boutique). */
+  flush?: boolean
   className?: string
 }
 
@@ -70,6 +72,7 @@ export function ProductVisual({
   sizes = 'card',
   liftOnHover = false,
   showMeasure = true,
+  flush = false,
   className = '',
 }: Props) {
   const ownPhoto = productPhoto(product)
@@ -94,7 +97,7 @@ export function ProductVisual({
     measure === null ? 'inset-0 size-full' : 'inset-x-0 top-7 bottom-0 h-[calc(100%-1.75rem)] w-full overflow-visible'
 
   return (
-    <div className={`relative overflow-hidden rounded-card ${tone.background} ${tone.disc} ${ratio} ${className}`}>
+    <div className={`relative overflow-hidden ${flush ? '' : 'rounded-card'} ${tone.background} ${tone.disc} ${ratio} ${className}`}>
       {photo === null ? (
         <Illustration product={product} className={`absolute ${illustrationBox} ${liftOnHover ? LIFT_CLASSES : ''}`} />
       ) : (

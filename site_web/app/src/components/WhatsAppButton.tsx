@@ -11,7 +11,7 @@ import { ChatBubbleIcon } from './icons'
 // - ailleurs (héros, bloc final, recherche vide), il est simplement masqué (hideWhenMissing),
 //   pour que la page ne paraisse pas inachevée.
 
-type Tone = 'accent' | 'outline' | 'outline-light'
+type Tone = 'accent' | 'whatsapp' | 'outline' | 'outline-light'
 
 type Props = {
   message: string

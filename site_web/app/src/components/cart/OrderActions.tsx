@@ -21,7 +21,7 @@ export function OrderActions() {
 
   return (
     <div className="mt-3 grid gap-1">
-      <WhatsAppButton tone="accent" label="Commander sur WhatsApp" message={message} fullWidth />
+      <WhatsAppButton tone="whatsapp" label="Commander sur WhatsApp" message={message} fullWidth />
       <button
         type="button"
         onClick={cart.closeCart}

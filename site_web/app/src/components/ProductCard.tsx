@@ -1,17 +1,14 @@
 import { Link } from 'react-router'
 import { useCart } from '../cart/cart-context'
-import { hasPrice, shop } from '../data/catalogue'
-import { displayName } from '../lib/format'
+import { familyName, hasPrice, shop } from '../data/catalogue'
+import { displayName, formatAmount } from '../lib/format'
 import type { Product } from '../data/types'
 import type { ImageSizesKey } from '../lib/responsive-image'
 import { buildPriceRequest, buildWhatsAppLink } from '../lib/whatsapp'
-import { AvailabilityBadge } from './AvailabilityBadge'
-import { Button, ButtonLink, ExternalButton } from './Button'
+import { ButtonLink, ExternalButton } from './Button'
 import { DeliveryNote } from './DeliveryNote'
-import { FamilyBadge } from './FamilyBadge'
 import { ChatBubbleIcon, PlusIcon } from './icons'
 import type { PhotoLoad } from './Photo'
-import { Price } from './Price'
 import { ProductVisual } from './ProductVisual'
 
 // Carte article. Toute la carte mène à la fiche (lien étiré sur le nom) ;
@@ -72,48 +69,53 @@ type Props = {
 export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card', photoLoad = 'lazy' }: Props) {
   const { addItem } = useCart()
   const Heading = headingLevel
+  const isOnOrder = product.availability === 'sur_commande'
 
   return (
-    <article className="group relative flex h-full flex-col">
-      {/* Photo décorative : le nom de l'article, lien de la carte, suit juste dessous (m74).
-          L'étiquette de prix déborde à gauche du visuel, comme une étiquette accrochée. */}
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[1.375rem] border border-line bg-surface transition-[transform,box-shadow] duration-300 ease-soft motion-safe:hover:-translate-y-1 hover:shadow-[0_18px_36px_rgb(20_33_43/0.1)]">
+      {/* Photo décorative : le nom de l'article, lien de la carte, suit juste dessous (m74). */}
       <div className="relative">
-        <ProductVisual product={product} sizes={imageSizes} load={photoLoad} decorative liftOnHover />
-        <Price
-          product={product}
-          asTag
-          className="absolute bottom-3 -left-1.5 -rotate-3 text-base shadow-raised sm:text-xl"
-        />
+        <ProductVisual product={product} sizes={imageSizes} load={photoLoad} decorative liftOnHover flush />
+        {isOnOrder ? (
+          <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-ink shadow-raised">
+            Sur commande
+          </span>
+        ) : null}
       </div>
-      <div className="flex flex-1 flex-col gap-2 pt-3">
-        <FamilyBadge familyCode={product.category} />
-        <Heading className="line-clamp-2 text-base leading-snug font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 sm:text-lg">
+      <div className="flex flex-1 flex-col gap-1 p-3 sm:px-4 sm:pt-3.5 sm:pb-4">
+        <p className="text-[0.8125rem] font-semibold text-ink-muted">{familyName(product.category)}</p>
+        <Heading className="line-clamp-2 text-[0.96875rem] leading-snug font-bold sm:text-[1.0625rem]">
           <Link
             to={`/article/${product.slug}`}
-            className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+            className="after:absolute after:inset-0 after:rounded-[1.375rem] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
           >
             {displayName(product.name)}
           </Link>
         </Heading>
-        <div className="mt-auto flex flex-col items-start gap-3 pt-1">
-          <div className="flex flex-col items-start gap-1.5">
-            <AvailabilityBadge availability={product.availability} />
-            <DeliveryNote product={product} />
-          </div>
+        <DeliveryNote product={product} />
+        <div className="mt-auto pt-1.5">
           {hasPrice(product) ? (
-            <Button
-              variant="accent"
-              size="sm"
-              fullWidth
-              className="relative z-10"
+            <p className="font-display text-[1.5625rem] leading-none font-extrabold tabular-nums sm:text-[1.875rem]">
+              {formatAmount(product.price)}
+              <small className="ml-1 font-sans text-sm font-bold">FCFA</small>
+            </p>
+          ) : (
+            <p className="text-sm font-semibold text-ink-muted">Prix sur demande</p>
+          )}
+        </div>
+        <div className="mt-2.5">
+          {hasPrice(product) ? (
+            <button
+              type="button"
+              className="relative z-10 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-ink font-bold transition-colors hover:bg-ink hover:text-white"
               onClick={() => addItem(product, 1)}
               aria-label={`Ajouter ${product.name} au panier`}
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon className="size-[1.125rem]" />
               <span>
                 Ajouter<span className="hidden sm:inline"> au panier</span>
               </span>
-            </Button>
+            </button>
           ) : (
             <AskPriceAction product={product} />
           )}

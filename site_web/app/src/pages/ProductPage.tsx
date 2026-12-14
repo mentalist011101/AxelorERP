@@ -53,12 +53,12 @@ function Breadcrumb({ product }: { product: Product }) {
 function ProductDetails({ product }: { product: Product }) {
   return (
     <div>
-      <h1 className="font-display text-3xl leading-tight font-black text-balance [font-stretch:108%] lg:text-4xl">
+      <h1 className="font-display text-[2.75rem] leading-none font-black text-balance lg:text-[4.5rem]">
         {displayName(product.name)}
       </h1>
       <p className="mt-2 text-sm text-ink-muted">Réf. {product.code}</p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Price product={product} asTag className="-rotate-2 text-[1.75rem] leading-none" />
+        <Price product={product} asTag className="text-[3rem] leading-none text-ink lg:text-[4.25rem]" />
         <AvailabilityBadge availability={product.availability} long />
       </div>
     </div>

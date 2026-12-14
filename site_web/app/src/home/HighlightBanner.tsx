@@ -37,7 +37,7 @@ export function HighlightBanner() {
       >
         <span>
           <span className="block text-sm font-bold text-ink">À la une</span>
-          <span className="mt-1 block font-display text-xl font-black text-balance [font-stretch:108%] sm:text-2xl">{text}</span>
+          <span className="mt-1 block font-display text-xl font-black text-balance sm:text-2xl">{text}</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-2 font-semibold whitespace-nowrap underline-offset-4 group-hover:underline">
           {target.label}

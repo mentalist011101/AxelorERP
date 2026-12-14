@@ -10,6 +10,11 @@ export function formatPrice(amount: number): string {
   return digits + NO_BREAK_SPACE + 'FCFA'
 }
 
+/** Montant seul, sans la devise (« 85 000 »), pour les cartes qui écrivent FCFA en petit. */
+export function formatAmount(amount: number): string {
+  return numberFormat.format(amount)
+}
+
 /** « 1 article », « 3 articles ». */
 export function formatCount(count: number, singular: string, plural: string): string {
   const word = count > 1 ? plural : singular

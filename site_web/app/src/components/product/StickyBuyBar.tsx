@@ -57,7 +57,7 @@ export function StickyBuyBar({ product, buyBoxId, quantity }: Props) {
               <p className="truncate text-sm text-ink-muted">{summary}</p>
               <p className="font-bold whitespace-nowrap tabular-nums">{formatPrice(total)}</p>
             </div>
-            <WhatsAppButton tone="accent" size="sm" label="Commander" message={message} className="shrink-0" />
+            <WhatsAppButton tone="whatsapp" size="sm" label="Commander" message={message} className="shrink-0" />
           </div>
         </m.div>
       ) : null}

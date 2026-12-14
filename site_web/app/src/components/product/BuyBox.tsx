@@ -22,7 +22,7 @@ type Props = {
 /** Article sans prix : on propose seulement de demander le prix. */
 function PriceOnRequest({ product, id }: { product: Product; id: string }) {
   return (
-    <div id={id} className="mt-6 rounded-card border border-line bg-surface p-4 sm:p-6">
+    <div id={id} className="mt-6 rounded-[1.5rem] border border-line bg-surface p-4 sm:p-5">
       <p className="text-ink-muted">Le prix de cet article vous est communiqué sur WhatsApp.</p>
       <WhatsAppButton
         tone="accent"
@@ -45,7 +45,7 @@ export function BuyBox({ product, id, quantity, onQuantityChange }: Props) {
   const inCart = quantityOf(product.code)
 
   return (
-    <div id={id} className="mt-6 rounded-card border border-line bg-surface p-4 sm:p-6">
+    <div id={id} className="mt-6 rounded-[1.5rem] border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <QuantityStepper value={quantity} onChange={onQuantityChange} productName={product.name} />
         {quantity > 1 ? (
@@ -61,16 +61,16 @@ export function BuyBox({ product, id, quantity, onQuantityChange }: Props) {
         </p>
       ) : null}
       <div className="mt-4 grid gap-3">
-        <WhatsAppButton
-          tone="accent"
-          label="Commander sur WhatsApp"
-          message={buildDirectOrderMessage(shop.name, product, quantity)}
-          fullWidth
-        />
-        <Button variant="outline" fullWidth onClick={() => addItem(product, quantity)}>
+        <Button variant="accent" fullWidth onClick={() => addItem(product, quantity)}>
           <BagIcon />
           {inCart > 0 ? 'Ajouter encore' : 'Ajouter au panier'}
         </Button>
+        <WhatsAppButton
+          tone="whatsapp"
+          label="Commander directement sur WhatsApp"
+          message={buildDirectOrderMessage(shop.name, product, quantity)}
+          fullWidth
+        />
       </div>
       {inCart > 0 ? (
         <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-success">

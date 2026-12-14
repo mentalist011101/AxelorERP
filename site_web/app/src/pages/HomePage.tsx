@@ -1,51 +1,52 @@
-import { catalogue, media } from '../data/catalogue'
+import { catalogue } from '../data/catalogue'
+import { BoutiqueFaq } from '../home/boutique/BoutiqueFaq'
+import { FamilyTiles } from '../home/boutique/FamilyTiles'
+import { HeroCarousel } from '../home/boutique/HeroCarousel'
+import { HowToOrderPhone } from '../home/boutique/HowToOrderPhone'
+import { KitchenBundle } from '../home/boutique/KitchenBundle'
+import { ProductRail } from '../home/boutique/ProductRail'
+import { ResellerBand } from '../home/boutique/ResellerBand'
+import { ShopWindow } from '../home/boutique/ShopWindow'
+import { Spotlight } from '../home/boutique/Spotlight'
+import { TrustBand } from '../home/boutique/TrustBand'
 import { EmptyCatalogueNotice } from '../home/EmptyCatalogueNotice'
-import { Faq } from '../home/Faq'
-import { FamilyGrid } from '../home/FamilyGrid'
-import { FamilyMarquee } from '../home/FamilyMarquee'
-import { Featured } from '../home/Featured'
-import { FinalCta } from '../home/FinalCta'
-import { Hero } from '../home/Hero'
 import { HighlightBanner } from '../home/HighlightBanner'
-import { HowToOrder } from '../home/HowToOrder'
 import { TikTokSection } from '../home/TikTokSection'
-import { WhyUs } from '../home/WhyUs'
 import { usePageTitle } from '../hooks/usePageTitle'
 
-// Accueil : héros, bandeau des familles, mise en avant, familles, réassurance, sélection,
-// vidéos TikTok, étapes, questions, contact.
-// Un seul écart entre sections, 64 px sur mobile et 96 px sur ordinateur (inspiration.md, 2.1) :
-// les sections n'ont pas de marge verticale propre, c'est le conteneur qui les espace.
-// Le bandeau défilant colle au héros (il n'a pas l'écart d'une section).
+// Accueil « boutique » (refonte de décembre 2026, maquette validée par Luciano) :
+// carrousel des articles phares, confiance, rayons, petits prix, lot cuisine, projecteur,
+// toute la boutique, comment commander, revendeurs, questions.
+// Fonds blancs (règle 60-30-10) ; seules deux bandes prennent le gris très clair.
 
 export function HomePage() {
   usePageTitle(null)
-  const isEmpty = catalogue.products.length === 0
-  // La section TikTok (masquée si sa liste est vide) décale la numérotation des suivantes.
-  const hasTikTok = media.tiktok.length > 0
-  const howToNumber = hasTikTok ? '05' : '04'
-  const faqNumber = hasTikTok ? '06' : '05'
-
-  return (
-    <div className="flex flex-col gap-16 pb-16 lg:gap-24 lg:pb-24">
-      <div className="flex flex-col gap-6 lg:gap-8">
-        <Hero />
-        {isEmpty ? null : <FamilyMarquee />}
+  if (catalogue.products.length === 0) {
+    return (
+      <div className="bq-w bq-section">
+        <EmptyCatalogueNotice />
       </div>
-      <HighlightBanner />
-      {isEmpty ? (
-        <div className="page-x mx-auto w-full max-w-content">
-          <EmptyCatalogueNotice />
-        </div>
-      ) : (
-        <FamilyGrid />
-      )}
-      <WhyUs />
-      <Featured />
-      <TikTokSection number="04" />
-      <HowToOrder number={howToNumber} />
-      <Faq number={faqNumber} />
-      <FinalCta />
-    </div>
+    )
+  }
+  return (
+    <>
+      <HeroCarousel />
+      <TrustBand />
+      {/* Bandeau de mise en avant et vidéos TikTok : masqués tant que boutique.json est vide. */}
+      <div className="pt-12 empty:hidden">
+        <HighlightBanner />
+      </div>
+      <FamilyTiles />
+      <ProductRail />
+      <KitchenBundle />
+      <Spotlight />
+      <ShopWindow />
+      <div className="pb-16 empty:hidden">
+        <TikTokSection number="" />
+      </div>
+      <HowToOrderPhone />
+      <ResellerBand />
+      <BoutiqueFaq />
+    </>
   )
 }

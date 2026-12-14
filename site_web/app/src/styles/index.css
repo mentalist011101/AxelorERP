@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './boutique.css';
 
 /*
  * Configuration Tailwind (v4) : tous les jetons de design de la variante « Latérite »
@@ -11,34 +12,43 @@
   --color-white: #ffffff;
   --color-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f3f8;
-  --color-disc: #e3e7f1;
-  --color-ink: #141a33;
-  --color-ink-muted: #4a5268;
-  --color-on-dark-muted: #b9c0d6;
-  --color-line: #dce0ea;
-  --color-line-strong: #7a8299;
-  --color-accent: #1e3bd1;
-  --color-accent-strong: #162da8;
-  --color-accent-tint: #e1e6fb;
-  --color-accent-on-dark: #ffd23f;
+  --color-surface-muted: #f2f3f1;
+  --color-disc: #e3e5e2;
+  --color-ink: #14212b;
+  --color-ink-muted: #5b6770;
+  --color-on-dark-muted: #9fc0c8;
+  --color-line: #e3e5e2;
+  --color-line-strong: #8a959c;
+  --color-accent: #1d5866;
+  --color-accent-strong: #174954;
+  --color-accent-tint: #e4eef0;
+  --color-accent-on-dark: #a8d5dc;
+  /* Gris très clair des bandes (héros, lot cuisine) : le « 30 » de la règle 60-30-10. */
+  --color-hero: #f3f6f6;
+  /* Vert WhatsApp : seulement sur les boutons qui ouvrent WhatsApp. */
+  --color-whatsapp: #1a9e50;
+  --color-whatsapp-strong: #14843f;
   --color-success: #0b7a4f;
   --color-success-tint: #ddf3ea;
   --color-warning: #a15c00;
   --color-warning-tint: #fdf0d8;
 
   /*
-   * Étiquette de prix jaune (direction A « Étiquette », décembre 2026) : texte --ink dessus
-   * (11,9:1) ; posée sur le bleu --accent, elle garde 5,6:1. Le rouge ne sert qu'aux pastilles
-   * « Nouveau » (blanc dessus : 5,1:1).
+   * Règle 60-30-10 (décembre 2026, refonte « boutique ») : le blanc occupe l'essentiel de la
+   * page, le gris clair et l'encre font le reste, et le bleu lagune (--accent, blanc dessus :
+   * 8,1:1) ne sert qu'aux actions, aux liens et aux prix mis en avant. Plus de jaune ni de rouge :
+   * --tag et --promo deviennent la teinte claire et le bleu de l'accent.
    */
-  --color-tag: #ffd23f;
-  --color-tag-strong: #f2bc00;
-  --color-promo: #d42a24;
+  --color-tag: #e4eef0;
+  --color-tag-strong: #c9dde1;
+  --color-promo: #1d5866;
 
-  /* Une seule famille : Archivo variable (graisse 400 à 900, chasse 88 à 125 %). */
-  --font-display: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+  /*
+   * Deux familles (Google Fonts, licence OFL) : Big Shoulders Display, police d'enseigne
+   * étroite, pour les titres et les prix ; Figtree pour le texte.
+   */
+  --font-display: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif;
+  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
 
   /* Échelle typographique, rapport 1,25 sur une base de 16 px. */
@@ -69,31 +79,33 @@
   --shadow-overlay: 0 16px 48px rgb(20 26 51 / 0.2);
 
   /*
-   * Couleur de chaque rayon (direction A). Trois jetons par famille :
+   * Couleur de chaque rayon (refonte « boutique ») : des pastels doux, jamais vifs ; le texte
+   * et les aplats des familles restent dans un gris encre (#3b4851), la couleur vive étant
+   * réservée à l'accent. Trois jetons par famille :
    * - --color-fam-<code> : couleur franche, pour le texte et les aplats (5:1 au moins sur le
    *   blanc, 4,5:1 sur la teinte claire ; blanc dessus : 5:1 au moins) ;
    * - --color-fam-<code>-tint : fond clair (carré du rayon, fond des visuels ; --ink dessus) ;
    * - --color-fam-<code>-deep : teinte soutenue, décorative (motifs, disque des dessins).
    * Le bleu des rayons gros électroménager reprend celui des actions.
    */
-  --color-fam-vel: #0b7a57;
-  --color-fam-vel-tint: #ddf3ea;
-  --color-fam-vel-deep: #a6dfc8;
-  --color-fam-gem: #1e3bd1;
-  --color-fam-gem-tint: #e1e6fb;
-  --color-fam-gem-deep: #b7c3f5;
-  --color-fam-ele: #6a2bd9;
-  --color-fam-ele-tint: #ece3fb;
-  --color-fam-ele-deep: #cfb9f5;
-  --color-fam-vai: #b5420a;
-  --color-fam-vai-tint: #fde8db;
-  --color-fam-vai-deep: #f8c3a2;
-  --color-fam-meu: #8a5a12;
-  --color-fam-meu-tint: #f3e9d6;
-  --color-fam-meu-deep: #e2cb9e;
-  --color-fam-beb: #c2265f;
-  --color-fam-beb-tint: #fbe1eb;
-  --color-fam-beb-deep: #f3b4cc;
+  --color-fam-vel: #3b4851;
+  --color-fam-vel-tint: #dbe9f7;
+  --color-fam-vel-deep: #bcd5ee;
+  --color-fam-gem: #3b4851;
+  --color-fam-gem-tint: #e4ecea;
+  --color-fam-gem-deep: #c8d8d4;
+  --color-fam-ele: #3b4851;
+  --color-fam-ele-tint: #e6e2f5;
+  --color-fam-ele-deep: #cbc3ea;
+  --color-fam-vai: #3b4851;
+  --color-fam-vai-tint: #f8e6da;
+  --color-fam-vai-deep: #efcbb3;
+  --color-fam-meu: #3b4851;
+  --color-fam-meu-tint: #efe6d8;
+  --color-fam-meu-deep: #dccbb0;
+  --color-fam-beb: #3b4851;
+  --color-fam-beb-tint: #f8e1e8;
+  --color-fam-beb-deep: #efc2d0;
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -115,47 +127,32 @@
 /* Titres fluides (H1 et H2) : Archivo très gras et élargi, comme une affiche de magasin. */
 @utility text-display {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 6vw + 0.5rem, 4.5rem);
+  font-size: clamp(2.75rem, 7vw + 0.5rem, 6rem);
   font-weight: 900;
-  font-stretch: 112%;
   line-height: 0.98;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.005em;
 }
 
 @utility text-heading {
   font-family: var(--font-display);
-  font-size: clamp(1.625rem, 3vw + 0.5rem, 2.5rem);
-  font-weight: 850;
-  font-stretch: 110%;
-  line-height: 1.05;
-  letter-spacing: -0.015em;
+  font-size: clamp(2.125rem, 4vw + 0.75rem, 3.25rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: 0.005em;
 }
 
 /*
- * Étiquette de prix découpée (signature de la direction A) : encoche à gauche percée d'un
- * trou, légère inclinaison. Le trou reprend la couleur du texte.
+ * Prix mis en avant (refonte « boutique ») : chiffres dans la police d'enseigne, sans
+ * étiquette ni fond, en encre. Le nom d'utilitaire est gardé pour ne rien casser.
  */
 @utility price-tag {
-  position: relative;
   display: inline-flex;
-  align-items: center;
-  background-color: var(--color-tag);
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.01em;
   color: var(--color-ink);
-  clip-path: polygon(0.875rem 0, 100% 0, 100% 100%, 0.875rem 100%, 0 50%);
-  padding: 0.3rem 0.75rem 0.3rem 1.5rem;
-  font-weight: 850;
   font-variant-numeric: tabular-nums;
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0.6rem;
-    top: 50%;
-    width: 0.375rem;
-    height: 0.375rem;
-    margin-top: -0.1875rem;
-    border-radius: 9999px;
-    background-color: var(--color-ink);
-  }
 }
 
 /*

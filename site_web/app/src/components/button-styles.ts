@@ -1,7 +1,7 @@
-// Styles communs des boutons. Le bleu (accent) porte les actions d'achat ; le jaune (tag),
-// couleur des étiquettes de prix, sert au bouton principal posé sur le bleu du héros.
+// Styles communs des boutons. Le bleu lagune (accent) porte les actions d'achat ; le vert
+// WhatsApp ne sert qu'aux boutons qui ouvrent WhatsApp ; « tag » est la teinte claire de l'accent.
 
-export type ButtonVariant = 'accent' | 'tag' | 'ink' | 'outline' | 'outline-light' | 'disabled' | 'disabled-dark'
+export type ButtonVariant = 'accent' | 'whatsapp' | 'tag' | 'ink' | 'outline' | 'outline-light' | 'disabled' | 'disabled-dark'
 export type ButtonSize = 'md' | 'sm'
 
 const BASE =
@@ -10,6 +10,7 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   accent: 'bg-accent text-white hover:bg-accent-strong active:bg-accent-strong',
+  whatsapp: 'bg-whatsapp text-white hover:bg-whatsapp-strong active:bg-whatsapp-strong',
   tag: 'bg-tag text-ink hover:bg-tag-strong active:bg-tag-strong',
   ink: 'bg-ink text-white hover:bg-accent-strong',
   outline: 'border-2 border-ink text-ink hover:bg-ink hover:text-white',
