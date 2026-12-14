@@ -111,7 +111,8 @@ export function ProductVisual({
           {measure}
         </span>
       )}
-      {isIllustrative ? (
+      {/* Vignette du panier trop petite pour la puce : la fiche de l'article porte la mention. */}
+      {isIllustrative && sizes !== 'thumbnail' ? (
         <span className="absolute top-2 right-2 rounded-full bg-ink/75 px-2 py-0.5 text-[0.6875rem] leading-4 font-semibold whitespace-nowrap text-white sm:top-3 sm:right-3">
           Photo d'illustration
         </span>

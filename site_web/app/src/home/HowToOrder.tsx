@@ -28,7 +28,7 @@ export function HowToOrder({ number }: { number: string }) {
         {STEPS.map((step, index) => (
           <li key={step.title}>
             <Reveal index={index} className="h-full border-t-4 border-tag pt-5">
-              <span aria-hidden="true" className="font-display text-5xl leading-none font-black text-tag [font-stretch:120%]">
+              <span aria-hidden="true" className="font-display text-4xl leading-none font-black text-tag [font-stretch:120%]">
                 {index + 1}
               </span>
               <h3 className="mt-4 text-xl font-extrabold">

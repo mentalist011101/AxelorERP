@@ -34,7 +34,7 @@ function familiesFitInNav(): boolean {
 const FAMILIES_IN_NAV = familiesFitInNav()
 
 const NAV_LINK =
-  'relative inline-flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap transition-colors hover:text-accent-strong'
+  'relative inline-flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap transition-colors [font-stretch:92%] hover:text-accent'
 const ACTIVE_MARK =
   'after:absolute after:inset-x-1 after:bottom-1.5 after:h-[3px] after:rounded-full after:bg-accent'
 

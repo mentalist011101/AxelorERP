@@ -110,7 +110,9 @@ export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card',
               aria-label={`Ajouter ${product.name} au panier`}
             >
               <PlusIcon className="size-4" />
-              Ajouter<span className="hidden sm:inline">&nbsp;au panier</span>
+              <span>
+                Ajouter<span className="hidden sm:inline"> au panier</span>
+              </span>
             </Button>
           ) : (
             <AskPriceAction product={product} />
