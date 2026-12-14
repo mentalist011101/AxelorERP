@@ -25,6 +25,7 @@ CASES = [
     ("factures_impayees", {}),
     ("rechercher_client", {"texte": "Client"}),
     ("marge_periode", {}),
+    ("prix_de_revient", {"produit": "VEL-001"}),
 ]
 SENSITIVE = ("purchasePrice", "costPrice", "marge", "margin", "cout", "coût", "achat")
 
@@ -35,11 +36,11 @@ failures = 0
 for name, args in CASES:
     out = call(s, name, json.dumps(args))
     data = json.loads(out)
-    leak = s.role not in ("gerant", "admin") and any(k in out.lower() for k in ("marge_brute", "taux_marge"))
+    leak = s.role not in ("gerant", "admin") and any(k in out.lower() for k in ("marge_brute", "taux_marge", "pmp_stock", "prix_achat_fiche"))
     status = "ERREUR" if "erreur" in data else "OK"
     if status == "ERREUR" and "accès refusé par axelor" in data["erreur"].lower():
         status = "REFUSÉ (droits du rôle)"  # séparation des rôles voulue (ex. magasinier sans comptabilité)
-    elif status == "ERREUR" and name == "marge_periode" and s.role not in ("gerant", "admin"):
+    elif status == "ERREUR" and name in ("marge_periode", "prix_de_revient") and s.role not in ("gerant", "admin"):
         status = "REFUSÉ (réservé au gérant)"
     if leak:
         status, failures = "FUITE", failures + 1

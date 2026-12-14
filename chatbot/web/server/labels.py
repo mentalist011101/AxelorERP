@@ -14,6 +14,7 @@ STATUS = {
     "factures_impayees": "Recherche des factures à encaisser",
     "rechercher_client": "Recherche du client",
     "marge_periode": "Calcul du chiffre d'affaires et de la marge",
+    "prix_de_revient": "Calcul du prix de revient",
     "creer_client": "Préparation de la fiche client",
     "creer_devis": "Recherche du client et calcul du devis",
     "confirmer_commande": "Confirmation de la commande",

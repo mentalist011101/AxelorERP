@@ -281,5 +281,45 @@ def marge_periode(s: UserSession, debut: str = None, fin: str = None):
             "marge_brute": _money(marge), "taux_marge": f"{(marge / ca * 100):.1f} %" if ca else None}
 
 
+
+# ---------------------------------------------------------------- 11
+def prix_de_revient(s: UserSession, produit: str):
+    """Prix de revient d'un article : prix d'achat de la fiche, coût moyen pondéré (PMP) du stock,
+    prix de vente HT et marge unitaire. Réservé au gérant."""
+    if s.role not in ROLES_MARGE:
+        raise AxelorError("Le prix de revient est réservé au gérant.")
+    rows = _find_product(s, produit)
+    if len(rows) > 1:
+        return {"precision_demandee": "Plusieurs articles correspondent, lequel ?",
+                "choix": [f"{r.get('code')} – {r.get('name')}" for r in rows]}
+    p = rows[0]
+    fiche = s.search(M["product"], [("id", "=", p["id"])], ["purchasePrice", "salePrice"], 1)
+    fiche = fiche[0] if fiche else {}
+    lines = s.search(M["stock_line"], [("product.id", "=", p["id"]), ("stockLocation.typeSelect", "!=", VIRTUAL)],
+                     ["stockLocation.name", "currentQty", "avgPrice"], 100)
+    qty = val = 0.0
+    for ln in lines:
+        if ln.get("stockLocation.name") is None:
+            continue  # lignes de détail (par lot) : déjà comptées dans la ligne de l'emplacement
+        q = float(ln.get("currentQty") or 0)
+        if q > 0:
+            qty += q
+            val += q * float(ln.get("avgPrice") or 0)
+    pmp = val / qty if qty else None
+    vente = float(fiche.get("salePrice") or p.get("salePrice") or 0)
+    achat = float(fiche.get("purchasePrice") or 0)
+    base = pmp if pmp else achat
+    out = {"article": f"{p.get('code')} – {p.get('name')}",
+           "prix_vente_ht": _money(vente),
+           "prix_achat_fiche_ht": _money(achat) if achat else None,
+           "pmp_stock": _money(pmp) if pmp else None,
+           "stock_valorise": _num(qty)}
+    if base and vente:
+        out["marge_unitaire_ht"] = _money(vente - base)
+        out["taux_marge"] = f"{(vente - base) / vente * 100:.1f} %"
+        out["calcul_sur"] = "PMP du stock" if pmp else "prix d'achat de la fiche (pas de stock valorisé)"
+    return out
+
 OUTILS = [rechercher_article, stock_article, articles_en_rupture, mouvements_stock, ventes_du_jour,
-          meilleures_ventes, detail_commande, factures_impayees, rechercher_client, marge_periode]
+          meilleures_ventes, detail_commande, factures_impayees, rechercher_client, marge_periode,
+          prix_de_revient]
