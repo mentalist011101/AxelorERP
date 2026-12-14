@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette B · Showroom · DLEC</title>
+<style>
+@font-face{font-family:Bricolage;src:url(fonts/bricolage-grotesque-latin.woff2) format('woff2');font-weight:600 800;font-display:swap}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+a{color:inherit;text-decoration:none}
+.obj *{vector-effect:non-scaling-stroke;stroke-width:2.5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+:root{--green:#0F3D2E;--green-2:#174E3B;--brass:#D9A441;--brass-2:#F0C46A;--paper:#F3F4EF;--ink:#10231C;--mint:#DCEBE2;--line:#D6DBD0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+header{background:var(--green);color:#E9EEE8}
+header .wrap{display:flex;align-items:center;gap:32px;height:76px;border-bottom:1px solid rgba(255,255,255,.12)}
+.logo{font-family:Bricolage;font-weight:800;font-size:25px;color:var(--brass-2);letter-spacing:-.01em}
+.logo span{color:#E9EEE8;font-weight:600;font-size:15px;margin-left:6px}
+nav{display:flex;gap:24px;font-size:15px;color:#C4D2CA}
+.search{margin-left:auto;flex:0 1 300px;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 14px;color:#A9BBB1;font-size:15px}
+.cart{color:var(--brass-2);font-weight:600}
+.hero{background:var(--green);color:#F3F4EF;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;padding-top:56px;padding-bottom:0;min-height:520px}
+.hero h1{font-family:Bricolage;font-weight:800;font-size:clamp(38px,4.8vw,66px);line-height:1.02;letter-spacing:-.025em;margin:0 0 20px}
+.hero p{color:#BFD0C6;font-size:18px;line-height:1.55;max-width:32em;margin:0 0 30px}
+.btn{display:inline-block;background:var(--brass);color:var(--ink);font-weight:700;border-radius:12px;padding:15px 24px}
+.btn2{display:inline-block;color:#F3F4EF;font-weight:600;padding:15px 8px;margin-left:10px;border-bottom:1px solid rgba(255,255,255,.4)}
+.stage{position:relative;height:500px;display:flex;align-items:flex-end;justify-content:center}
+.stage::before{content:"";position:absolute;left:50%;top:-40px;width:520px;height:620px;transform:translateX(-50%);
+ background:radial-gradient(closest-side,rgba(240,196,106,.32),rgba(240,196,106,0) 70%)}
+.stage .prod{position:relative;width:340px;margin-bottom:58px}
+.stage .prod svg{width:100%;display:block}
+.plinth{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:420px;height:90px;border-radius:50%;
+ background:linear-gradient(#1F5C46,#123F30);box-shadow:inset 0 10px 0 #2A6B53}
+.label{position:absolute;right:0;top:70px;background:var(--paper);color:var(--ink);border-radius:14px;padding:14px 18px;min-width:190px}
+.label small{display:block;font-size:13px;color:#4E6158}
+.label strong{display:block;font-family:Bricolage;font-weight:800;font-size:26px;margin-top:2px}
+.dots{position:absolute;left:0;bottom:24px;display:flex;gap:8px}
+.dots i{width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.25)}
+.dots i:first-child{background:var(--brass)}
+section{padding:72px 0 0}
+h2{font-family:Bricolage;font-weight:800;font-size:clamp(28px,3vw,40px);letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:#4E6158;margin:0 0 32px;font-size:17px}
+.fams{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;text-align:center}
+.fam .round{aspect-ratio:1;border-radius:50%;background:var(--mint);display:grid;place-items:center}
+.fam .round svg{width:70%}
+.fam b{display:block;margin-top:12px;font-weight:600;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.card .img{aspect-ratio:1;border-radius:12px;background:radial-gradient(circle at 50% 45%,#EEF5F0,#E2ECE5 70%);display:grid;place-items:center}
+.card .img svg{width:76%}
+.card .fam-l{font-size:13px;color:#4E6158;margin:14px 0 2px}
+.card h3{font-size:17px;font-weight:600;margin:0 0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card .pr{font-family:Bricolage;font-weight:800;font-size:22px;color:var(--green)}
+.add{border:1.5px solid var(--green);background:none;color:var(--green);border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;font-size:14px}
+.stock{font-size:13px;color:#2E7A4F;margin-top:8px}
+.band{margin-top:80px;background:var(--brass);color:var(--ink)}
+.band .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-top:36px;padding-bottom:36px}
+.band h2{margin:0}
+.band p{margin:6px 0 0;font-size:17px}
+.band a{background:var(--green);color:#F3F4EF;border-radius:12px;padding:15px 22px;font-weight:700;white-space:nowrap}
+@media (max-width:900px){
+ nav,.search{display:none}
+ header .wrap{justify-content:space-between}
+ .hero .wrap{grid-template-columns:1fr;padding-top:36px;min-height:0}
+ .stage{height:330px}
+ .stage::before{width:360px;height:420px}
+ .stage .prod{width:220px;margin-bottom:40px}
+ .plinth{width:300px;height:64px}
+ .label{top:20px;right:0;min-width:0;padding:10px 14px}
+ .label strong{font-size:21px}
+ .fams{grid-template-columns:repeat(3,1fr);gap:14px}
+ .fam b{font-size:13px}
+ .grid{grid-template-columns:repeat(2,1fr);gap:12px}
+ .card{padding:12px}
+ .row{flex-direction:column;align-items:stretch}
+ .card .pr{font-size:19px}
+ .band .wrap{flex-direction:column;align-items:flex-start}
+ section{padding-top:48px}
+}
+
+</style></head><body>
+
+<header><div class="wrap"><a class="logo" href="#">DLEC<span>Company</span></a>
+<nav><a href="#">Catalogue</a><a href="#">Électroménager</a><a href="#">Électronique</a><a href="#">Vélos</a><a href="#">Maison</a><a href="#">Bébé</a></nav>
+<div class="search">Rechercher un article</div><a class="cart" href="#">Panier</a></div></header>
+<main>
+<div class="hero"><div class="wrap">
+ <div style="padding-bottom:56px"><h1>Du neuf pour la maison, choisi avec soin.</h1>
+ <p>Réfrigérateurs, téléviseurs, vélos, vaisselle et articles pour bébé, tous neufs et livrés à Yaoundé. Vous commandez sur WhatsApp, vous payez à la réception.</p>
+ <a class="btn" href="#">Voir le catalogue</a><a class="btn2" href="#">Comment commander</a></div>
+ <div class="stage"><div class="prod"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#F3F4EF" stroke-linecap="round" stroke-linejoin="round"><rect x="38" y="22" width="44" height="74" rx="6"></rect><path d="M38 46h44M45 96v4M75 96v4"></path><rect x="72" y="30" width="4" height="10" rx="2" fill="#F0C46A" stroke="none"></rect><rect x="72" y="53" width="4" height="18" rx="2" fill="#F0C46A" stroke="none"></rect></g></svg></div><div class="plinth"></div>
+ <div class="label"><small>Réfrigérateur 200 L</small><strong>185 000 FCFA</strong></div>
+ <div class="dots"><i></i><i></i><i></i></div></div>
+</div></div>
+<section><div class="wrap"><h2>Nos rayons</h2><p class="lead">Choisissez un rayon pour voir les articles et leurs prix.</p><div class="fams"><a class="fam" href="#"><div class="round"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#0F3D2E" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><circle cx="34" cy="79" r="21"></circle><circle cx="88" cy="79" r="21"></circle><path d="M34 79h22l-6-27zM50 52h29M56 79l23-25M79 47l9 32M50 52l-2-8M42 43.5h13M79 47l-2-8 9-2"></path><circle cx="56" cy="79" r="5" fill="#D9A441" stroke="none"></circle></g></svg></div><b>Vélos et pièces</b></a><a class="fam" href="#"><div class="round"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#0F3D2E" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><rect x="38" y="22" width="44" height="74" rx="6"></rect><path d="M38 46h44M45 96v4M75 96v4"></path><rect x="72" y="30" width="4" height="10" rx="2" fill="#D9A441" stroke="none"></rect><rect x="72" y="53" width="4" height="18" rx="2" fill="#D9A441" stroke="none"></rect></g></svg></div><b>Gros électroménager</b></a><a class="fam" href="#"><div class="round"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#0F3D2E" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><rect x="20" y="32" width="80" height="50" rx="4"></rect><path d="M30 43l10-5M60 82v10"></path><rect x="45" y="92" width="30" height="6" rx="3" fill="#D9A441" stroke="none"></rect></g></svg></div><b>Électronique</b></a><a class="fam" href="#"><div class="round"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#0F3D2E" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><rect x="28" y="56" width="64" height="44" rx="8"></rect><path d="M24 56q36-22 72 0zM28 66h-8v10h8M92 66h8v10h-8"></path><circle cx="60" cy="42" r="4.5" fill="#D9A441" stroke="none"></circle></g></svg></div><b>Vaisselle</b></a><a class="fam" href="#"><div class="round"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#0F3D2E" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><path d="M42 64V30M78 64V30M40 30q20-6 40 0M42 46h36"></path><rect x="36" y="64" width="48" height="8" rx="2.5"></rect><path d="M39 72v28M81 72v28M47 72v22M73 72v22"></path><rect x="44" y="66.5" width="32" height="3" rx="1.5" fill="#D9A441" stroke="none"></rect></g></svg></div><b>Meubles et décoration</b></a><a class="fam" href="#"><div class="round"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#0F3D2E" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><path d="M28 58h62c0 13-9 22-24 22H46c-11 0-18-9-18-22zM46 80l-6 12M70 80l10 12M90 58l12-24M98 32l8 4"></path><path d="M30 58a28 28 0 0 1 28-28v28"></path><circle cx="40" cy="92" r="8"></circle><circle cx="80" cy="92" r="8"></circle><path d="M37 51a21 21 0 0 1 14-14" stroke="#D9A441" style="stroke-width:calc(var(--line-art-width, 2.5px) * 1.4)"></path></g></svg></div><b>Bébé et enfants</b></a></div></div></section>
+<section><div class="wrap"><h2>Sélection du moment</h2><p class="lead">Prix en FCFA. La disponibilité et la livraison sont confirmées sur WhatsApp.</p><div class="grid"><article class="card"><div class="img"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#10231C" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><rect x="32" y="40" width="56" height="56" rx="4"></rect><path d="M32 52h56M38 96v4M82 96v4M36 38h18M66 38h18"></path><circle cx="42" cy="46" r="1.6"></circle><circle cx="52" cy="46" r="1.6"></circle><circle cx="68" cy="46" r="1.6"></circle><circle cx="78" cy="46" r="1.6"></circle><rect x="40" y="60" width="40" height="30" rx="3"></rect><rect x="47" y="67" width="26" height="14" rx="2"></rect><path d="M75 34c-3.5-2.5-3.5-6.5 0-10 3.5 3.5 3.5 7.5 0 10z" fill="#C98F2A" stroke="none"></path></g></svg></div><p class="fam-l">Gros électroménager</p><h3>Cuisinière 4 feux</h3><div class="row"><span class="pr">120 000 FCFA</span><button class="add">Ajouter</button></div><p class="stock">En stock</p></article><article class="card"><div class="img"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#10231C" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><rect x="40" y="28" width="40" height="70" rx="14"></rect><circle cx="60" cy="46" r="5"></circle><circle cx="60" cy="74" r="13"></circle><circle cx="60" cy="74" r="6.5" fill="#C98F2A" stroke="none"></circle></g></svg></div><p class="fam-l">Électronique</p><h3>Enceinte Bluetooth</h3><div class="row"><span class="pr">15 000 FCFA</span><button class="add">Ajouter</button></div><p class="stock">En stock</p></article><article class="card"><div class="img"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#10231C" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><path d="M28 58h62c0 13-9 22-24 22H46c-11 0-18-9-18-22zM46 80l-6 12M70 80l10 12M90 58l12-24M98 32l8 4"></path><path d="M30 58a28 28 0 0 1 28-28v28"></path><circle cx="40" cy="92" r="8"></circle><circle cx="80" cy="92" r="8"></circle><path d="M37 51a21 21 0 0 1 14-14" stroke="#C98F2A" style="stroke-width:calc(var(--line-art-width, 2.5px) * 1.4)"></path></g></svg></div><p class="fam-l">Bébé et enfants</p><h3>Poussette</h3><div class="row"><span class="pr">45 000 FCFA</span><button class="add">Ajouter</button></div><p class="stock">En stock</p></article><article class="card"><div class="img"><svg class="obj" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#10231C" stroke-linecap="round" stroke-linejoin="round"><path d="M20 100h80"/><rect x="28" y="56" width="64" height="44" rx="8"></rect><path d="M24 56q36-22 72 0zM28 66h-8v10h8M92 66h8v10h-8"></path><circle cx="60" cy="42" r="4.5" fill="#C98F2A" stroke="none"></circle></g></svg></div><p class="fam-l">Vaisselle</p><h3>Marmite 10 L</h3><div class="row"><span class="pr">8 000 FCFA</span><button class="add">Ajouter</button></div><p class="stock">En stock</p></article></div></div></section>
+<div class="band"><div class="wrap"><div><h2>Une question avant d'acheter ?</h2><p>Taille, contenance, délai : écrivez-nous, nous répondons sur WhatsApp.</p></div><a href="#">Écrire sur WhatsApp</a></div></div>
+</main>
+</body></html>
