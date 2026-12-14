@@ -33,11 +33,11 @@ export function HighlightBanner() {
     <section aria-label="À la une" className="page-x mx-auto w-full max-w-content">
       <Link
         to={target.to}
-        className="group flex flex-col gap-3 rounded-card bg-ink px-5 py-5 text-bg sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-6"
+        className="group flex flex-col gap-3 rounded-card bg-tag px-5 py-5 text-ink sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-6"
       >
         <span>
-          <span className="block text-sm font-semibold text-on-dark-muted">À la une</span>
-          <span className="mt-1 block font-display text-xl font-bold text-balance sm:text-2xl">{text}</span>
+          <span className="block text-sm font-bold text-ink">À la une</span>
+          <span className="mt-1 block font-display text-xl font-black text-balance [font-stretch:108%] sm:text-2xl">{text}</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-2 font-semibold whitespace-nowrap underline-offset-4 group-hover:underline">
           {target.label}

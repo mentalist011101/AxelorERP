@@ -116,6 +116,7 @@ export function loadMedia(publicDir: string, rawTikTokVideos: unknown): Media {
   return {
     products: mapToRecord(scanImageFolder(publicDir, 'produits')),
     families: mapToRecord(scanImageFolder(publicDir, 'familles')),
+    illustrations: mapToRecord(scanImageFolder(publicDir, 'illustrations')),
     hero,
     heroVideo: findHeroVideo(publicDir, hero !== null),
     tiktok: cleanTikTokVideos(rawTikTokVideos, (relativePath) => findPublicImage(publicDir, relativePath)),

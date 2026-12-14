@@ -1,4 +1,4 @@
-import { familyName, productObjectType, productPhoto } from '../data/catalogue'
+import { familyName, productIllustration, productObjectType, productPhoto } from '../data/catalogue'
 import type { Product } from '../data/types'
 import type { ImageSizesKey } from '../lib/responsive-image'
 import { extractMeasure } from '../lib/measure'
@@ -9,8 +9,11 @@ import { Photo, type PhotoLoad } from './Photo'
 
 // Visuel d'un article, du plus précis au plus général :
 // 1. sa photo, si public/produits/<code>.webp existait au build (srcset, width, height) ;
-// 2. le dessin de son type d'objet, reconnu dans le nom (data/object-types.ts) ;
-// 3. sinon le motif de sa famille, dans les tons de sa tuile : aucun objet, aucun texte
+// 2. une photo d'illustration libre de droits de son type d'objet (public/illustrations/),
+//    toujours marquée « Photo d'illustration » : elle montre le genre d'article, pas l'article
+//    livré (décembre 2026, direction A) ;
+// 3. le dessin de son type d'objet, reconnu dans le nom (data/object-types.ts) ;
+// 4. sinon le motif de sa famille, dans les tons de sa tuile : aucun objet, aucun texte
 //    (critique 2, M8 : jamais un objet qui pourrait être faux ; critique 3, m41).
 // Le fond du visuel prend la teinte claire de la famille (RETOURS.md, 2026-12-10).
 
@@ -69,16 +72,21 @@ export function ProductVisual({
   showMeasure = true,
   className = '',
 }: Props) {
-  const photo = productPhoto(product)
+  const ownPhoto = productPhoto(product)
+  const illustrationPhoto = ownPhoto === null ? productIllustration(product) : null
+  const photo = ownPhoto ?? illustrationPhoto
+  const isIllustrative = illustrationPhoto !== null
   // Une photo est recadrée en carré par « npm run photos » : la fiche l'affiche carrée aussi,
   // pour ne jamais couper le haut ou le bas de l'article.
   const isSquare = shape === 'square' || photo !== null
   const ratio = isSquare ? 'aspect-square' : 'aspect-[4/3]'
   const tone = familyTone(product.category)
 
-  // La mesure (« 200 L ») ne s'affiche que sur le dessin du bon type d'objet, en haut à gauche.
-  const hasObjectDrawing = photo === null && productObjectType(product) !== null
-  const measure = showMeasure && hasObjectDrawing ? extractMeasure(product.name) : null
+  // La mesure (« 200 L ») ne s'affiche que sur un visuel générique (dessin ou photo
+  // d'illustration) du bon type d'objet, en haut à gauche : une vraie photo la montre déjà.
+  const hasGenericVisual = ownPhoto === null && productObjectType(product) !== null
+  const measure = showMeasure && hasGenericVisual ? extractMeasure(product.name) : null
+  const photoAlt = isIllustrative ? `${product.name}, photo d'illustration` : product.name
   // Avec une étiquette, le dessin descend sous une bande libre de 28 px : elle ne touche
   // jamais l'objet (critique 2, m31). Le disque du fond déborde du dessin décalé
   // (overflow visible) : seul le cadre arrondi le coupe, jamais un bord droit (critique 4, m48).
@@ -92,7 +100,7 @@ export function ProductVisual({
       ) : (
         <Photo
           image={photo}
-          alt={decorative ? '' : product.name}
+          alt={decorative ? '' : photoAlt}
           sizes={sizes}
           load={load}
           className={`absolute inset-0 size-full object-cover ${liftOnHover ? PHOTO_ZOOM_CLASSES : ''}`}
@@ -103,6 +111,12 @@ export function ProductVisual({
           {measure}
         </span>
       )}
+      {/* Vignette du panier trop petite pour la puce : la fiche de l'article porte la mention. */}
+      {isIllustrative && sizes !== 'thumbnail' ? (
+        <span className="absolute top-2 right-2 rounded-full bg-ink/75 px-2 py-0.5 text-[0.6875rem] leading-4 font-semibold whitespace-nowrap text-white sm:top-3 sm:right-3">
+          Photo d'illustration
+        </span>
+      ) : null}
     </div>
   )
 }

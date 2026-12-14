@@ -9,35 +9,37 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-bg: #f7f4ef;
+  --color-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-muted: #efebe4;
-  --color-disc: #e6dfd4;
-  --color-ink: #1c1917;
-  --color-ink-muted: #57534e;
-  --color-on-dark-muted: #a8a29e;
-  --color-line: #e4ded5;
-  --color-line-strong: #8c857b;
-  --color-accent: #b3401f;
-  --color-accent-strong: #93341a;
-  --color-accent-tint: #f6e4dc;
-  --color-accent-on-dark: #e8835f;
-  --color-success: #1d7044;
-  --color-success-tint: #e7f3ec;
-  --color-warning: #8a5a00;
-  --color-warning-tint: #fdf1d3;
+  --color-surface-muted: #f1f3f8;
+  --color-disc: #e3e7f1;
+  --color-ink: #141a33;
+  --color-ink-muted: #4a5268;
+  --color-on-dark-muted: #b9c0d6;
+  --color-line: #dce0ea;
+  --color-line-strong: #7a8299;
+  --color-accent: #1e3bd1;
+  --color-accent-strong: #162da8;
+  --color-accent-tint: #e1e6fb;
+  --color-accent-on-dark: #ffd23f;
+  --color-success: #0b7a4f;
+  --color-success-tint: #ddf3ea;
+  --color-warning: #a15c00;
+  --color-warning-tint: #fdf0d8;
 
-  /* Fond et sol de la scène illustrée du héros (décoratifs ; texte --ink dessus : 12:1). */
-  --color-tile-clay: #f2dfd3;
-  --color-tile-sand: #ece4d6;
+  /*
+   * Étiquette de prix jaune (direction A « Étiquette », décembre 2026) : texte --ink dessus
+   * (11,9:1) ; posée sur le bleu --accent, elle garde 5,6:1. Le rouge ne sert qu'aux pastilles
+   * « Nouveau » (blanc dessus : 5,1:1).
+   */
+  --color-tag: #ffd23f;
+  --color-tag-strong: #f2bc00;
+  --color-promo: #d42a24;
 
-  /* Cartons de livraison du héros (décoratifs, jamais porteurs d'information). */
-  --color-kraft: #d9b48a;
-  --color-kraft-light: #e8cba7;
-
-  /* Deux familles au maximum : Bricolage Grotesque (titres) et la police du système. */
-  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Une seule famille : Archivo variable (graisse 400 à 900, chasse 88 à 125 %). */
+  --font-display: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
 
   /* Échelle typographique, rapport 1,25 sur une base de 16 px. */
   --text-*: initial;
@@ -63,36 +65,35 @@
   --radius-card: 16px;
   --radius-drawer: 20px;
 
-  --shadow-raised: 0 1px 2px rgb(28 25 23 / 0.06), 0 6px 16px rgb(28 25 23 / 0.08);
-  --shadow-overlay: 0 16px 48px rgb(28 25 23 / 0.18);
+  --shadow-raised: 0 1px 2px rgb(20 26 51 / 0.06), 0 8px 20px rgb(20 26 51 / 0.08);
+  --shadow-overlay: 0 16px 48px rgb(20 26 51 / 0.2);
 
   /*
-   * Teinte d'accent de chaque famille (RETOURS.md, 2026-12-10). Trois jetons par famille :
-   * - --color-fam-<code> : couleur franche, pour le texte et les aplats (AA : 5,5:1 au moins
-   *   sur le sable --bg, 6:1 sur le blanc, 5:1 sur la teinte claire ; blanc dessus : 6:1) ;
-   * - --color-fam-<code>-tint : fond clair (tuile, badge, visuels ; --ink dessus : 14:1) ;
+   * Couleur de chaque rayon (direction A). Trois jetons par famille :
+   * - --color-fam-<code> : couleur franche, pour le texte et les aplats (5:1 au moins sur le
+   *   blanc, 4,5:1 sur la teinte claire ; blanc dessus : 5:1 au moins) ;
+   * - --color-fam-<code>-tint : fond clair (carré du rayon, fond des visuels ; --ink dessus) ;
    * - --color-fam-<code>-deep : teinte soutenue, décorative (motifs, disque des dessins).
-   * Contrastes détaillés dans docs/inspiration.md, section 6. La terre cuite (--accent)
-   * reste réservée aux actions : aucune famille n'utilise une teinte orangée.
+   * Le bleu des rayons gros électroménager reprend celui des actions.
    */
-  --color-fam-vel: #0b6b70;
-  --color-fam-vel-tint: #d3ebe9;
-  --color-fam-vel-deep: #a9d6d2;
-  --color-fam-gem: #3f5a7a;
-  --color-fam-gem-tint: #e0e7f0;
-  --color-fam-gem-deep: #bccbdc;
-  --color-fam-ele: #6a44a6;
-  --color-fam-ele-tint: #ebe3f6;
-  --color-fam-ele-deep: #d0c0ea;
-  --color-fam-vai: #2856b0;
-  --color-fam-vai-tint: #dfe8fa;
-  --color-fam-vai-deep: #b9cdf2;
-  --color-fam-meu: #566a1c;
-  --color-fam-meu-tint: #e7ecd3;
-  --color-fam-meu-deep: #cbd6a6;
-  --color-fam-beb: #ad2f68;
-  --color-fam-beb-tint: #f8e1eb;
-  --color-fam-beb-deep: #eebcd2;
+  --color-fam-vel: #0b7a57;
+  --color-fam-vel-tint: #ddf3ea;
+  --color-fam-vel-deep: #a6dfc8;
+  --color-fam-gem: #1e3bd1;
+  --color-fam-gem-tint: #e1e6fb;
+  --color-fam-gem-deep: #b7c3f5;
+  --color-fam-ele: #6a2bd9;
+  --color-fam-ele-tint: #ece3fb;
+  --color-fam-ele-deep: #cfb9f5;
+  --color-fam-vai: #b5420a;
+  --color-fam-vai-tint: #fde8db;
+  --color-fam-vai-deep: #f8c3a2;
+  --color-fam-meu: #8a5a12;
+  --color-fam-meu-tint: #f3e9d6;
+  --color-fam-meu-deep: #e2cb9e;
+  --color-fam-beb: #c2265f;
+  --color-fam-beb-tint: #fbe1eb;
+  --color-fam-beb-deep: #f3b4cc;
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -111,21 +112,50 @@
   --container-content: 80rem;
 }
 
-/* Titres fluides (H1 et H2), en Bricolage Grotesque. */
+/* Titres fluides (H1 et H2) : Archivo très gras et élargi, comme une affiche de magasin. */
 @utility text-display {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 6vw + 0.5rem, 3.5rem);
-  font-weight: 800;
-  line-height: 1.05;
+  font-size: clamp(2.25rem, 6vw + 0.5rem, 4.5rem);
+  font-weight: 900;
+  font-stretch: 112%;
+  line-height: 0.98;
   letter-spacing: -0.02em;
 }
 
 @utility text-heading {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 3vw + 0.5rem, 2.25rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: clamp(1.625rem, 3vw + 0.5rem, 2.5rem);
+  font-weight: 850;
+  font-stretch: 110%;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+/*
+ * Étiquette de prix découpée (signature de la direction A) : encoche à gauche percée d'un
+ * trou, légère inclinaison. Le trou reprend la couleur du texte.
+ */
+@utility price-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--color-tag);
+  color: var(--color-ink);
+  clip-path: polygon(0.875rem 0, 100% 0, 100% 100%, 0.875rem 100%, 0 50%);
+  padding: 0.3rem 0.75rem 0.3rem 1.5rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0.6rem;
+    top: 50%;
+    width: 0.375rem;
+    height: 0.375rem;
+    margin-top: -0.1875rem;
+    border-radius: 9999px;
+    background-color: var(--color-ink);
+  }
 }
 
 /*

@@ -34,9 +34,9 @@ function familiesFitInNav(): boolean {
 const FAMILIES_IN_NAV = familiesFitInNav()
 
 const NAV_LINK =
-  'relative inline-flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap transition-colors hover:text-accent-strong'
+  'relative inline-flex min-h-11 items-center px-1 text-sm font-semibold whitespace-nowrap transition-colors [font-stretch:92%] hover:text-accent'
 const ACTIVE_MARK =
-  'after:absolute after:inset-x-1 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-accent'
+  'after:absolute after:inset-x-1 after:bottom-1.5 after:h-[3px] after:rounded-full after:bg-accent'
 
 function FamilyLinks() {
   const location = useLocation()
@@ -89,8 +89,8 @@ function CatalogueLink() {
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur supports-[backdrop-filter]:bg-bg/85">
-      <div className="page-x mx-auto flex h-14 max-w-content items-center gap-2 lg:h-16">
+    <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90">
+      <div className="page-x mx-auto flex h-16 max-w-content items-center gap-2 lg:h-[4.5rem]">
         <Logo />
         {/* Écarts resserrés dès 1280 px (liens de familles visibles) : la recherche garde ses 224 px. */}
         <nav aria-label="Navigation principale" className="ml-auto lg:ml-8 xl:ml-6">

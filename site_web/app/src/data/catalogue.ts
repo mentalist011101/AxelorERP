@@ -96,6 +96,36 @@ export function productPhoto(product: Product): ResponsiveImage | null {
 }
 
 /**
+ * Photo d'illustration du type d'objet de l'article (public/illustrations/<type>.webp), ou
+ * null. Elle ne remplace jamais une vraie photo de l'article et s'affiche toujours avec la
+ * mention « Photo d'illustration ».
+ */
+export function productIllustration(product: Product): ResponsiveImage | null {
+  const objectType = productObjectType(product)
+  if (objectType === null) {
+    return null
+  }
+  return media.illustrations[objectType] ?? null
+}
+
+/**
+ * Photo d'illustration d'une famille : celle du premier de ses articles qui en a une, ou null.
+ * Sert aux tuiles de l'accueil quand DLEC n'a pas fourni de photo de famille.
+ */
+export function familyIllustration(familyCode: string): ResponsiveImage | null {
+  for (const product of catalogue.products) {
+    if (product.category !== familyCode) {
+      continue
+    }
+    const illustration = productIllustration(product)
+    if (illustration !== null) {
+      return illustration
+    }
+  }
+  return null
+}
+
+/**
  * Photo d'une famille (public/familles/<CODE>.webp), cherchée par son code, puis par la
  * famille reconnue (VEL, GEM…) si le vrai catalogue utilise un autre code ; null sinon.
  */

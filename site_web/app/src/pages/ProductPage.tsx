@@ -9,7 +9,7 @@ import { ResellerLink } from '../components/product/ResellerLink'
 import { StickyBuyBar } from '../components/product/StickyBuyBar'
 import { Price } from '../components/Price'
 import { ProductVisual } from '../components/ProductVisual'
-import { familyName, findProductBySlug, relatedProducts } from '../data/catalogue'
+import { familyName, findProductBySlug, productIllustration, productPhoto, relatedProducts } from '../data/catalogue'
 import type { Product } from '../data/types'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { displayName } from '../lib/format'
@@ -53,12 +53,12 @@ function Breadcrumb({ product }: { product: Product }) {
 function ProductDetails({ product }: { product: Product }) {
   return (
     <div>
-      <h1 className="font-display text-3xl leading-tight font-extrabold text-balance lg:text-4xl">
+      <h1 className="font-display text-3xl leading-tight font-black text-balance [font-stretch:108%] lg:text-4xl">
         {displayName(product.name)}
       </h1>
       <p className="mt-2 text-sm text-ink-muted">Réf. {product.code}</p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <Price product={product} className="text-[1.75rem] leading-none font-bold" />
+        <Price product={product} asTag className="-rotate-2 text-[1.75rem] leading-none" />
         <AvailabilityBadge availability={product.availability} long />
       </div>
     </div>
@@ -91,13 +91,15 @@ function ProductView({ product }: { product: Product }) {
     <div className="page-x mx-auto max-w-content pt-2 pb-16 lg:pt-6 lg:pb-24">
       <Breadcrumb product={product} />
       <div className="mt-2 grid gap-6 sm:mt-4 md:grid-cols-2 md:gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-        <ProductVisual
-          product={product}
-          shape="wide"
-          sizes="product"
-          load="priority"
-          className="max-h-[60vh] md:sticky md:top-24 md:max-h-none md:self-start"
-        />
+        <div className="md:sticky md:top-24 md:self-start">
+          <ProductVisual product={product} shape="wide" sizes="product" load="priority" className="max-h-[60vh] md:max-h-none" />
+          {productPhoto(product) === null && productIllustration(product) !== null ? (
+            <p className="mt-2 text-sm text-ink-muted">
+              Photo d'illustration&nbsp;: l'article livré peut être d'une autre marque ou d'un autre modèle.
+              Demandez-nous une photo réelle sur WhatsApp.
+            </p>
+          ) : null}
+        </div>
         <div>
           <ProductDetails product={product} />
           <BuyBox product={product} id={BUY_BOX_ID} quantity={quantity} onQuantityChange={setQuantity} />

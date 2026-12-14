@@ -49,7 +49,7 @@ function unbreakableShopName(): string {
 export function WhyUs() {
   const name = unbreakableShopName()
   return (
-    <section aria-labelledby="pourquoi-titre" className="bg-surface">
+    <section aria-labelledby="pourquoi-titre" className="bg-surface-muted">
       <div className="page-x section-y mx-auto max-w-content">
         <SectionHeading id="pourquoi-titre" number="02" title={`Pourquoi commander chez ${name}`} />
         {/* Mobile : liste compacte, pictogramme à gauche ; tablette : 2 × 2 ; ordinateur : 4 colonnes. */}
@@ -57,11 +57,11 @@ export function WhyUs() {
           {points().map((point, index) => (
             <li key={point.title}>
               <Reveal index={index} className="flex gap-4 lg:flex-col lg:gap-0">
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface-muted text-ink lg:size-12">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-white lg:size-12">
                   {point.icon}
                 </span>
                 <span className="block">
-                  <h3 className="text-lg font-semibold lg:mt-4">{point.title}</h3>
+                  <h3 className="text-lg font-extrabold lg:mt-4">{point.title}</h3>
                   <p className="mt-0.5 text-ink-muted lg:mt-1">{point.text}</p>
                 </span>
               </Reveal>

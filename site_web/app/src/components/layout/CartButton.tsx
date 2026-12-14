@@ -26,9 +26,10 @@ export function CartButton() {
       type="button"
       onClick={openCart}
       aria-label={cartLabel(itemCount, total)}
-      className="relative inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2.5 hover:bg-surface-muted"
+      className="relative ml-1 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-accent px-3 text-white transition-colors hover:bg-accent-strong sm:px-4"
     >
-      <BagIcon className="size-6" />
+      <BagIcon className="size-5" />
+      <span className="hidden text-sm font-bold sm:inline">Panier</span>
       {itemCount > 0 ? (
         <span className="hidden text-sm font-semibold tabular-nums lg:inline">{formatPrice(total)}</span>
       ) : null}
@@ -36,7 +37,7 @@ export function CartButton() {
         <m.span
           key={itemCount}
           aria-hidden="true"
-          className="absolute top-0.5 left-6 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-white tabular-nums"
+          className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-tag px-1 text-xs font-extrabold text-ink tabular-nums ring-2 ring-white"
           initial={shouldBump ? { scale: 1.18 } : false}
           animate={{ scale: 1 }}
           transition={BADGE_SPRING}

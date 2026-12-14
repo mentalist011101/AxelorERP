@@ -5,10 +5,12 @@ import { ArrowRightIcon } from '../components/icons'
 import { Photo } from '../components/Photo'
 import { Reveal } from '../components/Reveal'
 import { SectionHeading } from '../components/SectionHeading'
-import { families, familyPhoto, type Family } from '../data/catalogue'
+import { families, familyIllustration, familyPhoto, type Family } from '../data/catalogue'
 import { formatCount } from '../lib/format'
 
-// Les familles en grandes tuiles colorées, comme les rayons d'un grand magasin.
+// Les familles en grandes tuiles colorées, comme les rayons d'un grand magasin : aplat franc
+// de la famille, texte blanc (5:1 au moins), et la photo de la famille, ou à défaut une photo
+// d'illustration d'un de ses articles, ou à défaut son dessin.
 // Chaque tuile mène au catalogue filtré. Chaque famille a sa teinte (fond de la tuile, flèche
 // au survol) ; son visuel est sa photo si public/familles/<CODE>.webp existait au build,
 // sinon son dessin (RETOURS.md, 2026-12-10).
@@ -37,7 +39,7 @@ const DRAWING_HOVER = 'motion-safe:group-hover:-translate-y-1 motion-safe:group-
 const PHOTO_HOVER = 'motion-safe:group-hover:scale-[1.05]'
 
 function FamilyVisual({ family }: { family: Family }) {
-  const photo = familyPhoto(family.code)
+  const photo = familyPhoto(family.code) ?? familyIllustration(family.code)
   if (photo === null) {
     return (
       <FamilyIllustration
@@ -51,7 +53,7 @@ function FamilyVisual({ family }: { family: Family }) {
   }
   // La photo grossit dans son cadre arrondi, qui la coupe : la tuile ne bouge pas.
   return (
-    <span className={`block overflow-hidden rounded-field ${VISUAL_BOX}`}>
+    <span className={`block overflow-hidden rounded-field ring-4 ring-white/15 ${VISUAL_BOX}`}>
       <Photo image={photo} alt="" sizes="family" className={`size-full object-cover ${HOVER_ZOOM} ${PHOTO_HOVER}`} />
     </span>
   )
@@ -59,7 +61,7 @@ function FamilyVisual({ family }: { family: Family }) {
 
 function FamilyTile({ family, index }: { family: Family; index: number }) {
   const tone = familyTone(family.code)
-  const background = tone.background
+  const background = `${tone.solid} text-white`
   return (
     <Reveal index={index} className="h-full">
       <Link
@@ -69,18 +71,18 @@ function FamilyTile({ family, index }: { family: Family; index: number }) {
         <span className="flex min-w-0 flex-1 flex-col self-stretch sm:contents">
           <span
             data-tile-part="title"
-            className="font-display text-lg leading-tight font-bold break-words text-balance sm:order-1 sm:text-xl lg:text-2xl"
+            className="font-display text-lg leading-tight font-black break-words text-balance [font-stretch:110%] sm:order-1 sm:text-xl lg:text-2xl"
           >
             {family.name}
           </span>
           <span className="mt-auto flex items-center justify-between gap-2 pt-2 sm:order-3 sm:mt-0 sm:pt-0">
-            <span data-tile-part="count" className="text-sm text-ink-muted">
+            <span data-tile-part="count" className="text-sm font-semibold text-white">
               {formatCount(family.count, 'article', 'articles')}
             </span>
             <span
               aria-hidden="true"
               data-tile-part="arrow"
-              className={`grid size-9 shrink-0 place-items-center rounded-full bg-surface/70 text-ink transition-colors group-hover:text-white ${tone.groupHoverSolid}`}
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-ink transition-colors group-hover:bg-tag"
             >
               <ArrowRightIcon className="size-4" />
             </span>
@@ -101,7 +103,7 @@ export function FamilyGrid() {
       <SectionHeading
         id="familles-titre"
         number="01"
-        title="Nos familles"
+        title="Nos rayons"
         intro="Choisissez une famille pour voir ses articles et leurs prix."
       />
       <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:gap-6">

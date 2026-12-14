@@ -28,7 +28,7 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-16 pb-16 lg:gap-24 lg:pb-24">
-      <div className="flex flex-col gap-10 lg:gap-14">
+      <div className="flex flex-col gap-6 lg:gap-8">
         <Hero />
         {isEmpty ? null : <FamilyMarquee />}
       </div>

@@ -38,7 +38,7 @@ export function HeaderSearch() {
         placeholder="Rechercher"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="h-11 w-56 rounded-full border border-line-strong bg-surface pr-12 pl-4 text-sm placeholder:text-ink-muted"
+        className="h-11 w-56 rounded-full border border-line-strong bg-surface-muted pr-12 pl-4 text-sm placeholder:text-ink-muted xl:w-48 2xl:w-56"
       />
       <button
         type="submit"
