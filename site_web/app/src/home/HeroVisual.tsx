@@ -5,7 +5,7 @@ import { Photo } from '../components/Photo'
 import { media } from '../data/catalogue'
 import type { ResponsiveImage } from '../data/types'
 import { publicUrl } from '../lib/responsive-image'
-import { HeroOrderScene } from './HeroOrderScene'
+import { HeroPile } from './HeroPile'
 
 // Visuel de l'en-tête (RETOURS.md, 2026-12-10) :
 // - la photo d'accueil (public/accueil/accueil.webp) si elle existait au build, chargée en
@@ -13,11 +13,11 @@ import { HeroOrderScene } from './HeroOrderScene'
 // - par-dessus, la boucle vidéo (public/accueil/accueil.mp4) si elle existe, lancée seulement
 //   sur une connexion rapide (voir canPlayHeroVideo). preload="none" : rien n'est téléchargé
 //   avant le lancement ;
-// - sinon, la scène illustrée de la commande, comme avant.
+// - sinon, une pile de trois articles avec leur étiquette de prix (HeroPile).
 // Le cadre de la photo et de la vidéo est en 4:3 à toutes les largeurs, la proportion produite
 // par « npm run photos » : rien n'est coupé (critique 7, m64).
-// Le titre et les boutons restent à côté du visuel, sur le fond sable : leur contraste ne
-// dépend jamais de la photo (--ink sur --bg : 15,9:1).
+// Le titre et les boutons restent à côté du visuel, sur l'aplat bleu : leur contraste ne
+// dépend jamais de la photo (blanc sur --accent : 8:1).
 
 /** Partie de l'API Network Information utilisée ici (absente de Safari et de Firefox). */
 type NetworkInformation = {
@@ -60,9 +60,6 @@ const PAUSE_BUTTON = `absolute right-3 bottom-3 grid size-11 place-items-center 
 
 /** Cadre du visuel : 4:3, comme la photo et la vidéo produites. */
 const PHOTO_FRAME = 'relative aspect-[4/3] w-full overflow-hidden rounded-card bg-surface-muted'
-
-/** Hauteur de la scène illustrée (dessin extensible, sans proportion imposée). */
-const SCENE_HEIGHT = 'h-[22rem] sm:h-[26rem] lg:h-[32rem]'
 
 /**
  * Attend la fin du chargement de la page avant de lancer la vidéo : elle ne dispute pas le
@@ -173,7 +170,7 @@ function HeroPhoto({ photo, className }: { photo: ResponsiveImage; className: st
 
 export function HeroVisual({ className = '' }: { className?: string }) {
   if (media.hero === null) {
-    return <HeroOrderScene className={`${SCENE_HEIGHT} ${className}`} />
+    return <HeroPile className={className} />
   }
   return <HeroPhoto photo={media.hero} className={className} />
 }

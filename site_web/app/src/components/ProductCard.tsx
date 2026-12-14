@@ -74,12 +74,20 @@ export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card',
   const Heading = headingLevel
 
   return (
-    <article className="group relative flex h-full flex-col rounded-card border border-line bg-surface p-2 transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-raised">
-      {/* Photo décorative : le nom de l'article, lien de la carte, suit juste dessous (m74). */}
-      <ProductVisual product={product} sizes={imageSizes} load={photoLoad} decorative liftOnHover />
-      <div className="flex flex-1 flex-col gap-2 px-1 pt-3 pb-1 sm:px-2">
+    <article className="group relative flex h-full flex-col">
+      {/* Photo décorative : le nom de l'article, lien de la carte, suit juste dessous (m74).
+          L'étiquette de prix déborde à gauche du visuel, comme une étiquette accrochée. */}
+      <div className="relative">
+        <ProductVisual product={product} sizes={imageSizes} load={photoLoad} decorative liftOnHover />
+        <Price
+          product={product}
+          asTag
+          className="absolute bottom-3 -left-1.5 -rotate-3 text-base shadow-raised sm:text-xl"
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-2 pt-3">
         <FamilyBadge familyCode={product.category} />
-        <Heading className="line-clamp-2 text-base leading-snug font-semibold sm:text-lg">
+        <Heading className="line-clamp-2 text-base leading-snug font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 sm:text-lg">
           <Link
             to={`/article/${product.slug}`}
             className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
@@ -87,7 +95,6 @@ export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card',
             {displayName(product.name)}
           </Link>
         </Heading>
-        <Price product={product} className="text-base font-bold sm:text-lg" />
         <div className="mt-auto flex flex-col items-start gap-3 pt-1">
           <div className="flex flex-col items-start gap-1.5">
             <AvailabilityBadge availability={product.availability} />
@@ -95,7 +102,7 @@ export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card',
           </div>
           {hasPrice(product) ? (
             <Button
-              variant="outline"
+              variant="accent"
               size="sm"
               fullWidth
               className="relative z-10"
@@ -103,7 +110,7 @@ export function ProductCard({ product, headingLevel = 'h3', imageSizes = 'card',
               aria-label={`Ajouter ${product.name} au panier`}
             >
               <PlusIcon className="size-4" />
-              Ajouter
+              Ajouter<span className="hidden sm:inline">&nbsp;au panier</span>
             </Button>
           ) : (
             <AskPriceAction product={product} />

@@ -13,12 +13,12 @@ export function FinalCta() {
   }
   return (
     <section aria-labelledby="contact-titre" className="page-x mx-auto w-full max-w-content">
-      <div className="on-dark grid gap-8 rounded-card bg-ink p-8 text-bg sm:p-10 lg:grid-cols-[1.4fr_1fr] lg:items-center lg:p-14">
+      <div className="on-dark grid gap-8 rounded-card bg-accent p-8 text-white sm:p-10 lg:grid-cols-[1.4fr_1fr] lg:items-center lg:p-14">
         <div>
           <h2 id="contact-titre" className="text-heading">
             Une question sur un article ? <span className="whitespace-nowrap">Écrivez-nous.</span>
           </h2>
-          <p className="mt-3 max-w-xl text-on-dark-muted">
+          <p className="mt-3 max-w-xl text-white">
             Taille, contenance, délai ou livraison : nous vous répondons sur WhatsApp.
           </p>
         </div>

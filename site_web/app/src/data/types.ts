@@ -91,6 +91,12 @@ export type Media = {
   products: Record<string, ResponsiveImage>
   /** Photo de chaque famille, par code de famille. */
   families: Record<string, ResponsiveImage>
+  /**
+   * Photos d'illustration libres de droits (public/illustrations/<type>.webp), par type
+   * d'objet (data/object-types.ts) : elles montrent le genre d'article, pas l'article vendu,
+   * et sont toujours signalées comme telles (docs/credits.md).
+   */
+  illustrations: Record<string, ResponsiveImage>
   /** Photo d'en-tête de l'accueil, ou null. */
   hero: ResponsiveImage | null
   /** Boucle vidéo de l'en-tête (chemin relatif à la base), ou null. */

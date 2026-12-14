@@ -260,11 +260,14 @@ function logVisualChoices(data: SiteData): void {
 function logMedia(data: SiteData): void {
   const media = data.media
   const familyCodes = Object.keys(media.families)
-  const heroText = media.hero === null ? 'aucune (scène illustrée)' : `oui (${media.hero.sources.length} tailles)`
+  const heroText = media.hero === null ? 'aucune (pile d’articles)' : `oui (${media.hero.sources.length} tailles)`
   const videoText = media.heroVideo === null ? 'aucune' : 'oui'
   const familyText = familyCodes.length === 0 ? 'aucune' : familyCodes.join(', ')
   console.info(`[dlec] Photo d’accueil : ${heroText} ; boucle vidéo : ${videoText}`)
   console.info(`[dlec] Photos de familles : ${familyText}`)
+  const illustrationTypes = Object.keys(media.illustrations)
+  const illustrationText = illustrationTypes.length === 0 ? 'aucune' : illustrationTypes.join(', ')
+  console.info(`[dlec] Photos d’illustration : ${illustrationText}`)
   console.info(`[dlec] Vidéos TikTok affichées : ${media.tiktok.length}`)
 }
 

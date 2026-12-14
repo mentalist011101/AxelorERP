@@ -21,24 +21,26 @@ const STEPS = [
 /** number : rang de la section (« 04 », ou « 05 » quand la section TikTok est affichée). */
 export function HowToOrder({ number }: { number: string }) {
   return (
-    <section aria-labelledby="commander-titre" className="page-x mx-auto w-full max-w-content">
-      <SectionHeading id="commander-titre" number={number} title="Comment commander" />
-      <ol className="grid gap-6 md:grid-cols-3">
+    <section aria-labelledby="commander-titre" className="on-dark bg-ink text-white">
+      <div className="page-x section-y mx-auto w-full max-w-content">
+      <SectionHeading id="commander-titre" number={number} title="Commander en trois gestes" />
+      <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
         {STEPS.map((step, index) => (
           <li key={step.title}>
-            <Reveal index={index} className="h-full rounded-card border border-line bg-surface p-6 lg:p-8">
-              <span aria-hidden="true" className="font-display text-4xl font-extrabold text-line-strong">
+            <Reveal index={index} className="h-full border-t-4 border-tag pt-5">
+              <span aria-hidden="true" className="font-display text-5xl leading-none font-black text-tag [font-stretch:120%]">
                 {index + 1}
               </span>
-              <h3 className="mt-4 text-lg font-semibold">
+              <h3 className="mt-4 text-xl font-extrabold">
                 <span className="sr-only">Étape {index + 1} : </span>
                 {step.title}
               </h3>
-              <p className="mt-2 text-ink-muted">{step.text}</p>
+              <p className="mt-2 text-on-dark-muted">{step.text}</p>
             </Reveal>
           </li>
         ))}
       </ol>
+      </div>
     </section>
   )
 }

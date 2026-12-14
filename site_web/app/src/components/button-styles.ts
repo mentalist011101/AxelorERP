@@ -1,17 +1,19 @@
-// Styles communs des boutons. L'accent (terre cuite) est réservé à l'acte de commander.
+// Styles communs des boutons. Le bleu (accent) porte les actions d'achat ; le jaune (tag),
+// couleur des étiquettes de prix, sert au bouton principal posé sur le bleu du héros.
 
-export type ButtonVariant = 'accent' | 'ink' | 'outline' | 'outline-light' | 'disabled' | 'disabled-dark'
+export type ButtonVariant = 'accent' | 'tag' | 'ink' | 'outline' | 'outline-light' | 'disabled' | 'disabled-dark'
 export type ButtonSize = 'md' | 'sm'
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-full font-semibold text-center ' +
+  'inline-flex items-center justify-center gap-2 rounded-full font-extrabold text-center ' +
   'whitespace-nowrap transition-colors duration-200 select-none'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   accent: 'bg-accent text-white hover:bg-accent-strong active:bg-accent-strong',
-  ink: 'bg-ink text-bg hover:bg-ink-muted',
-  outline: 'border-[1.5px] border-ink text-ink hover:bg-ink hover:text-bg',
-  'outline-light': 'border-[1.5px] border-bg text-bg hover:bg-bg hover:text-ink',
+  tag: 'bg-tag text-ink hover:bg-tag-strong active:bg-tag-strong',
+  ink: 'bg-ink text-white hover:bg-accent-strong',
+  outline: 'border-2 border-ink text-ink hover:bg-ink hover:text-white',
+  'outline-light': 'border-2 border-white text-white hover:bg-white hover:text-accent-strong',
   disabled: 'border border-line bg-surface-muted text-ink-muted cursor-not-allowed',
   'disabled-dark': 'border border-on-dark-muted/40 bg-white/10 text-on-dark-muted cursor-not-allowed',
 }
@@ -40,7 +42,7 @@ export function buttonClasses(
 /**
  * Contour de focus des boutons posés sur une photo ou une vidéo (critique 7, m72) : un anneau
  * blanc collé au bouton, puis le contour encre autour. L'un des deux tranche toujours, que
- * l'image dessous soit claire ou sombre (le contour terre cuite seul se perdait sur du rouge).
+ * l'image dessous soit claire ou sombre (le contour coloré seul se perdait sur certaines photos).
  */
 export const MEDIA_FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:ring-2 focus-visible:ring-white'

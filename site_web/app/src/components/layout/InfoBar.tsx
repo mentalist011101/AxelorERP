@@ -8,9 +8,9 @@ export function InfoBar() {
   const delivery = shop.city === '' ? 'Livraison possible' : `Livraison à ${shop.city}`
   return (
     <aside aria-label="Informations pratiques">
-      <p className="page-x flex min-h-8 items-center justify-center overflow-hidden bg-surface-muted py-1.5 text-center text-xs font-medium whitespace-nowrap text-ink sm:text-sm">
+      <p className="page-x flex min-h-9 items-center justify-center overflow-hidden bg-ink py-1.5 text-center text-xs font-medium whitespace-nowrap text-white sm:text-sm">
         {delivery}
-        <span aria-hidden="true" className="px-2 text-ink-muted">
+        <span aria-hidden="true" className="px-2 text-tag">
           ·
         </span>
         Paiement à la livraison
