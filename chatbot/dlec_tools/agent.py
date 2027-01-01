@@ -18,6 +18,7 @@ MAX_TOOL_ROUNDS = 6
 # ici, il s'agit de ne jamais proposer ni conseiller une action impossible pour la personne connectée).
 CASH_ROLES = {"caisse", "compta", "gerant", "admin"}      # valider et encaisser une facture
 MARGIN_ROLES = {"gerant", "admin"}                        # marges, coûts, prix d'achat
+PURCHASE_INVOICE_ROLES = {"gerant", "compta", "admin"}    # saisir et voir les factures fournisseurs (montants)
 
 
 def role_scope(role):
@@ -29,6 +30,9 @@ def role_scope(role):
                    "simplement que la caisse la valide puis l'encaisse.")
     if role not in MARGIN_ROLES:
         out.append("Les marges, coûts et prix d'achat ne lui sont pas accessibles : ne les propose pas.")
+    if role not in PURCHASE_INVOICE_ROLES:
+        out.append("La saisie des factures fournisseurs est réservée au gérant et à la comptabilité : "
+                   "ne la propose pas.")
     if role != "admin":
         out.append("L'installation d'une société est réservée à l'administrateur : ne la propose pas.")
     if role in ("magasinier", "livreur"):
@@ -54,7 +58,7 @@ def system_prompt(s, web=False):
         "rôle ne le permet pas : ce sont l'outil et Axelor qui vérifient les droits, et leur réponse est montrée à "
         "l'utilisateur. Mais ne propose jamais de toi-même une action hors de son rôle. "
         "Pour toute action qui modifie quelque chose (client, devis, commande, livraison, facture, paiement, "
-        "transfert de stock, commande fournisseur) : "
+        "transfert de stock, commande fournisseur, facture fournisseur) : "
         "appelle d'abord l'outil SANS confirmer, montre le résumé, attends un « oui » explicite de l'utilisateur, "
         "puis seulement rappelle l'outil avec confirmer=true. Ne confirme jamais de toi-même : "
         "un seul aperçu par réponse, puis tu t'arrêtes ; « oui » ne vaut que pour l'aperçu que tu viens de montrer. "
