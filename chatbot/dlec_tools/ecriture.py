@@ -7,6 +7,7 @@ Tous les outils fonctionnent en deux temps :
 - avec `confirmer=true` : ils exécutent. Le LLM ne doit le faire qu'après l'accord explicite de l'utilisateur.
 Les droits sont ceux de l'utilisateur connecté : Axelor refuse ce que son rôle ne permet pas.
 """
+import json
 import os
 import re
 from datetime import date
@@ -613,5 +614,221 @@ def commander_fournisseur(s: UserSession, article: str, quantite: float, fournis
             "suite": "À valider dans Axelor (Achats) une fois le prix confirmé avec le fournisseur.", "messages": msgs}
 
 
+# ------------------------------------------------------------------ factures fournisseurs
+INVOICE_PURCHASE, INVOICE_CANCELED = 1, 4        # iinvoice.operation.type.select, iaccount.invoice.status.select
+PO_REQUESTED, PO_VALIDATED = 2, 3                # purchase.purchase.order.status.select
+
+
+def _supplier(s, texte):
+    """Un fournisseur de la société, par code (partnerSeq) ou par nom. Plusieurs candidats : demande lequel."""
+    t = str(texte or "").strip()
+    if not t:
+        raise AxelorError("Indique le fournisseur (nom ou code).")
+    base = [("isSupplier", "=", True), _own(s, "companySet.id")]
+    fields = ["fullName", "name", "partnerSeq"]
+    rows = s.search(M["partner"], base + [("partnerSeq", "=", t.upper())], fields, 1)
+    if not rows:
+        rows = s.search(M["partner"], base + [("fullName", "like", t)], fields, 20)
+        exact = [r for r in rows if t.lower() in ((r.get("name") or "").lower(), (r.get("fullName") or "").lower())]
+        rows = exact if len(exact) == 1 else rows
+    if not rows:
+        raise AxelorError(f"Aucun fournisseur ne correspond à « {t} ». Il faut d'abord créer sa fiche dans Axelor.")
+    if len(rows) > 1:
+        return {"precision_demandee": f"Plusieurs fournisseurs correspondent à « {t} » : lequel ?",
+                "choix": [r.get("name") or r.get("fullName") for r in rows], "parametre": "fournisseur"}
+    return rows[0]
+
+
+def _supplier_lines(s, lignes):
+    """lignes : liste JSON [{"article": "VEL-001", "quantite": 5, "prix_unitaire_ht": 45000}] (code ou nom d'article)."""
+    try:
+        items = json.loads(lignes) if isinstance(lignes, str) else list(lignes or [])
+    except ValueError:
+        raise AxelorError('lignes : liste JSON attendue, par exemple '
+                          '[{"article": "VEL-001", "quantite": 5, "prix_unitaire_ht": 45000}].')
+    if not items or not all(isinstance(x, dict) for x in items):
+        raise AxelorError("Aucune ligne de facture lisible.")
+    out = []
+    for it in items:
+        found = _find_product(s, str(it.get("article") or ""))
+        if len(found) > 1:
+            raise AxelorError(f"« {it.get('article')} » est ambigu : "
+                              + ", ".join(f"{p['code']} ({p['name']})" for p in found) + ". Précise le code.")
+        p = found[0]
+        try:
+            qty = float(it.get("quantite") or 0)
+            price = float(it["prix_unitaire_ht"])
+        except (KeyError, TypeError, ValueError):
+            raise AxelorError(f"Quantité ou prix unitaire HT manquant pour {p['code']}.")
+        if qty <= 0 or price < 0:
+            raise AxelorError(f"Quantité ou prix invalide pour {p['code']}.")
+        out.append({"product": p, "qty": qty, "price": price})
+    return out
+
+
+def _open_orders(s, sup):
+    """Commandes fournisseurs demandées ou validées de ce fournisseur, pas encore facturées."""
+    rows = s.search(PO, [("supplierPartner.id", "=", sup["id"]), ("statusSelect", ">", 1), ("statusSelect", "<", 4),
+                         _own(s)], ["purchaseOrderSeq", "statusSelect", "exTaxTotal"], 20, sort=["-id"])
+    return [r for r in rows if not s.search(M["invoice"], [("purchaseOrder.id", "=", r["id"]),
+                                                          ("statusSelect", "!=", INVOICE_CANCELED)], ["id"], 1)]
+
+
+def _order_matching(s, sup, commande, items):
+    """La commande fournisseur à facturer : du bon fournisseur, demandée ou validée, non facturée, mêmes lignes."""
+    rows = s.search(PO, [("purchaseOrderSeq", "=", commande.strip().upper()), _own(s)],
+                    ["purchaseOrderSeq", "statusSelect", "supplierPartner.id"], 1)
+    if not rows:
+        raise AxelorError(f"Commande fournisseur {commande} introuvable.")
+    o = rows[0]
+    if o.get("supplierPartner.id") != sup["id"]:
+        raise AxelorError(f"La commande {o['purchaseOrderSeq']} n'est pas de ce fournisseur.")
+    if o.get("statusSelect") not in (PO_REQUESTED, PO_VALIDATED):
+        raise AxelorError(f"La commande {o['purchaseOrderSeq']} n'est ni demandée ni validée.")
+    if s.search(M["invoice"], [("purchaseOrder.id", "=", o["id"]), ("statusSelect", "!=", INVOICE_CANCELED)], ["id"], 1):
+        raise AxelorError(f"La commande {o['purchaseOrderSeq']} a déjà une facture.")
+    cmd = s.search(POL, [("purchaseOrder.id", "=", o["id"])], ["product.id", "product.code", "qty", "price"], 100)
+    ecarts = []
+    att = {(l["product"]["id"]): l for l in items}
+    for c in cmd:
+        l = att.pop(c.get("product.id"), None)
+        if l is None:
+            ecarts.append(f"{c.get('product.code')} est sur la commande mais pas sur la facture")
+            continue
+        if abs(float(c.get("qty") or 0) - l["qty"]) > 1e-6:
+            ecarts.append(f"{c.get('product.code')} : {_num(c.get('qty'))} commandé(s), {_num(l['qty'])} facturé(s)")
+        if abs(float(c.get("price") or 0) - l["price"]) > 1:
+            ecarts.append(f"{c.get('product.code')} : prix {_money(c.get('price'))} sur la commande, "
+                          f"{_money(l['price'])} sur la facture")
+    ecarts += [f"{l['product']['code']} est sur la facture mais pas sur la commande" for l in att.values()]
+    if ecarts:
+        raise AxelorError(f"La facture ne correspond pas à la commande {o['purchaseOrderSeq']} : " + " ; ".join(ecarts)
+                          + ". Corrige la commande dans Axelor, ou saisis la facture sans commande (commande=aucune).")
+    return o
+
+
+def _new_order(s, sup, items):
+    """Commande fournisseur aux prix de la facture, demandée puis validée (comme flux_achat.py)."""
+    company = _company(s)
+    ctx = {k: v for k, v in _values(s.action("action-group-purchase-order-on-new-actions", PO, {})).items()
+           if not k.startswith("$")}
+    ctx.update({"company": {"id": company["id"]}, "supplierPartner": {"id": sup["id"]}, "purchaseOrderLineList": []})
+    ctx.update(_values(s.action("action-group-purchase-order-partner-onchange", PO, {**ctx, "_source": "supplierPartner"})))
+    lignes = []
+    for l in items:
+        p = l["product"]
+        line = {"product": {"id": p["id"]}, "qty": l["qty"], "productName": p["name"], "_parent": {**ctx, "_model": PO}}
+        line.update(_values(s.action("action-group-purchase-purchase-orderline-product-onchange", POL,
+                                     {**line, "_source": "product"})))
+        line["qty"] = l["qty"]  # l'action de l'article remet la quantité à 1
+        line.update(_values(s.action("action-group-purchase-purchase-orderline-qty-onchange", POL,
+                                     {**line, "_source": "qty"})))
+        line["price"] = l["price"]  # le prix de la facture, pas celui de la fiche (champ « price » de la ligne)
+        line.update(_values(s.action("action-group-purchase-purchase-orderline-price-onchange", POL,
+                                     {**line, "_source": "price"})))
+        line["price"] = l["price"]
+        lignes.append({k: v for k, v in line.items() if k != "_parent"})
+    ctx["purchaseOrderLineList"] = lignes
+    ctx.update(_values(s.action("action-purchase-order-method-compute", PO, {**ctx, "_source": "purchaseOrderLineList"})))
+    po = s.save(PO, _clean(ctx))
+    return {"id": po["id"], "statusSelect": 1}
+
+
+def _invoice_from_order(s, po_id, numero, date_facture):
+    """Assistant « Facturer » de la commande (tout facturer), puis numéro et date de la facture du fournisseur."""
+    wiz = {**s.read(PO, po_id), "_viewName": "purchase-order-invoicing-wizard-form", "_viewType": "form"}
+    for k, v in _values(s.action("action-group-purchase-order-invoicing-wizard-onload", PO, wiz)).items():
+        wiz[k.lstrip("$")] = v
+    wiz.update({"operationSelect": "1", "amountToInvoice": str(wiz.get("amountToInvoice") or "0"),
+                "_signal": "createInvoiceBtn", "_source": "createInvoiceBtn"})
+    _values(s.action("action-group-purchase-order-invoicing-wizard-generate", PO, wiz))
+    inv = s.search(M["invoice"], [("purchaseOrder.id", "=", po_id), ("statusSelect", "!=", INVOICE_CANCELED)],
+                   ["id", "version"], 1, sort=["-id"])
+    if not inv:
+        raise AxelorError("Axelor n'a pas généré la facture de la commande : à vérifier dans Achats.")
+    s.save(M["invoice"], {"id": inv[0]["id"], "version": inv[0]["version"],
+                          "supplierInvoiceNb": numero, "originDate": date_facture})
+    return s.read(M["invoice"], inv[0]["id"])
+
+
+def creer_facture_fournisseur(s: UserSession, fournisseur: str, numero: str, date_facture: str, lignes: str,
+                              commande: str = None, total_ttc_document: float = None, confirmer: bool = False):
+    """Saisit une facture fournisseur en BROUILLON, à partir de ce qui est écrit sur la facture papier ou PDF.
+    fournisseur : nom ou code. numero : numéro de la facture du fournisseur. date_facture : AAAA-MM-JJ.
+    lignes : liste JSON [{"article": "VEL-001", "quantite": 5, "prix_unitaire_ht": 45000}].
+    commande : la commande fournisseur (CF…) qu'elle facture ; « aucune » pour en créer une aux prix de la facture.
+    total_ttc_document : le total TTC lu sur la facture, comparé au total calculé. Réservé au gérant et à la compta.
+    La facture se valide ensuite avec valider_facture."""
+    from .agent import PURCHASE_INVOICE_ROLES
+    if s.role not in PURCHASE_INVOICE_ROLES:
+        raise AxelorError("La saisie des factures fournisseurs est réservée au gérant et à la comptabilité.")
+    numero = str(numero or "").strip()
+    if not numero:
+        raise AxelorError("Indique le numéro de la facture du fournisseur.")
+    try:
+        jour = date.fromisoformat(str(date_facture).strip())
+    except ValueError:
+        raise AxelorError("La date de la facture doit être au format AAAA-MM-JJ.")
+    if jour > date.today():
+        raise AxelorError("La date de la facture est dans le futur.")
+    sup = _supplier(s, fournisseur)
+    if "precision_demandee" in sup:
+        return sup
+    nom = sup.get("name") or sup.get("fullName")
+    deja = s.search(M["invoice"], [("operationTypeSelect", "=", INVOICE_PURCHASE), ("partner.id", "=", sup["id"]),
+                                   ("supplierInvoiceNb", "=", numero), ("statusSelect", "!=", INVOICE_CANCELED)],
+                    ["invoiceId"], 1)
+    if deja:
+        raise AxelorError(f"La facture {numero} de {nom} est déjà saisie ({deja[0].get('invoiceId') or 'brouillon'}).")
+    items = _supplier_lines(s, lignes)
+    ht = sum(l["qty"] * l["price"] for l in items)
+    sans_commande = str(commande or "").strip().lower() in ("aucune", "non", "nouvelle", "sans")
+    order = None
+    if commande and not sans_commande:
+        order = _order_matching(s, sup, commande, items)
+    elif not commande:
+        ouvertes = _open_orders(s, sup)
+        if ouvertes:
+            return {"precision_demandee": f"{nom} a des commandes en cours : cette facture en règle-t-elle une ? "
+                                          "Sinon, réponds « aucune ».",
+                    "choix": [o["purchaseOrderSeq"] for o in ouvertes] + ["aucune"], "parametre": "commande"}
+    if not confirmer:
+        details = [f"Fournisseur : {nom}", f"Facture n° {numero} du {jour:%d/%m/%Y}"]
+        details += [f"{_num(l['qty'])} × {l['product']['code']} {l['product']['name']} à {_money(l['price'])} HT"
+                    for l in items]
+        ttc = ht * (1 + VAT)
+        details.append(f"Total {_money(ht)} HT, environ {_money(ttc)} TTC (TVA recalculée par Axelor)")
+        if total_ttc_document is not None and abs(float(total_ttc_document) - ttc) > 1:
+            details.append(f"Attention : la facture indique {_money(total_ttc_document)} TTC.")
+        if order:
+            details.append(f"Rattachée à la commande {order['purchaseOrderSeq']}"
+                           + (", qui sera validée." if order["statusSelect"] == PO_REQUESTED else "."))
+        else:
+            details.append("Une commande fournisseur sera créée aux prix de la facture et validée : sa réception "
+                           "sera à réaliser à l'arrivée de la marchandise.")
+        details.append("La facture sera en brouillon, à valider ensuite par la comptabilité.")
+        return _preview(f"Saisir la facture fournisseur {numero} de {nom}", details)
+    if order is None:
+        order = _new_order(s, sup, items)
+        _button(s, PO, order["id"], "action-purchase-order-method-requested", "requestedBtn")
+        order["statusSelect"] = PO_REQUESTED
+    if order["statusSelect"] == PO_REQUESTED:
+        _button(s, PO, order["id"], "action-group-purchase-order-on-validate-actions", "validateBtn")
+    o = s.read(PO, order["id"])
+    if o.get("statusSelect") != PO_VALIDATED:
+        raise AxelorError(f"La commande {o.get('purchaseOrderSeq') or order['id']} n'a pas pu être validée : "
+                          "rien n'a été facturé, à vérifier dans Achats.")
+    inv = _invoice_from_order(s, order["id"], numero, jour.isoformat())
+    out = {"fait": True, "facture": inv.get("invoiceId") or "brouillon", "numero_fournisseur": numero,
+           "fournisseur": nom, "commande": o.get("purchaseOrderSeq"), "statut": "brouillon",
+           "total_ht": _money(inv.get("exTaxTotal")), "total_ttc": _money(inv.get("inTaxTotal")),
+           "suite": f"valider_facture numero=#{inv['id']}"}
+    if total_ttc_document is not None and abs(float(total_ttc_document) - float(inv.get("inTaxTotal") or 0)) > 1:
+        out["attention"] = (f"Le total TTC d'Axelor ({_money(inv.get('inTaxTotal'))}) diffère de celui de la facture "
+                            f"({_money(total_ttc_document)}) : à vérifier avant de valider.")
+    return out
+
+
 OUTILS = [creer_client, creer_devis, confirmer_commande, reserver_articles, realiser_livraison,
-          generer_facture, valider_facture, enregistrer_paiement, transferer_stock, commander_fournisseur]
+          generer_facture, valider_facture, enregistrer_paiement, transferer_stock, commander_fournisseur,
+          creer_facture_fournisseur]

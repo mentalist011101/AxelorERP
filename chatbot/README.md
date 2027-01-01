@@ -34,6 +34,9 @@ utilisateur ──► agent (LLM au choix) ──► outils dlec_tools ──►
 | `factures_impayees` | « qui me doit de l'argent ? » |
 | `rechercher_client` | « retrouve le client Kamga » |
 | `marge_periode` | « quel bénéfice ce mois-ci ? » (**gérant seulement**) |
+| `rechercher_fournisseur` | « quels fournisseurs on a pour les pneus ? » |
+| `factures_fournisseur` | « la facture F-204 de ce fournisseur est-elle déjà saisie ? » (montants : gérant et compta) |
+| `creer_facture_fournisseur` | « saisis cette facture fournisseur » (**gérant et compta**, aperçu puis confirmation) |
 
 ## LLM
 

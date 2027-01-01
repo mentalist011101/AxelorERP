@@ -28,9 +28,12 @@ INVOICING_STATE = {1: "non facturée", 2: "partiellement facturée", 3: "factur�
 MOVE_TYPE = {1: "interne", 2: "sortie", 3: "entrée"}
 MOVE_REALIZED, ORDER_CONFIRMED, ORDER_DONE = 3, 3, 4
 INVOICE_SALE, INVOICE_VENTILATED, PAYMENT_VALIDATED = 3, 3, 1
+INVOICE_PURCHASE, INVOICE_CANCELED = 1, 4  # iinvoice.operation.type.select, iaccount.invoice.status.select
+INVOICE_STATUS = {1: "brouillon", 2: "validée", 3: "comptabilisée", 4: "annulée"}
 VIRTUAL = 3
 
 from .agent import MARGIN_ROLES as ROLES_MARGE  # noqa: E402  (même liste que la consigne du modèle)
+from .agent import PURCHASE_INVOICE_ROLES as ROLES_ACHAT  # noqa: E402
 LOW_STOCK = 5
 
 
@@ -320,6 +323,44 @@ def prix_de_revient(s: UserSession, produit: str):
         out["calcul_sur"] = "PMP du stock" if pmp else "prix d'achat de la fiche (pas de stock valorisé)"
     return out
 
+# ---------------------------------------------------------------- 12
+def _own_company(s):
+    from .ecriture import _company  # import tardif : ecriture importe déjà ce module
+    return ("companySet.id", "=", _company(s)["id"])
+
+
+def rechercher_fournisseur(s: UserSession, texte: str = None):
+    """Fournisseurs de la société dont le nom contient le texte (sans texte : tous), avec leur code."""
+    crit = [("isSupplier", "=", True), _own_company(s)]
+    if texte:
+        crit.append(("fullName", "like", texte.strip()))
+    rows = s.search(M["partner"], crit, ["partnerSeq", "fullName", "name", "mobilePhone", "fixedPhone"], 50)
+    return {"fournisseurs": [{"code": r.get("partnerSeq"), "nom": r.get("name") or r.get("fullName"),
+                              "telephone": r.get("mobilePhone") or r.get("fixedPhone")} for r in rows],
+            "nombre": len(rows)}
+
+
+# ---------------------------------------------------------------- 13
+def factures_fournisseur(s: UserSession, fournisseur: str, limite: int = 20):
+    """Factures d'achat déjà saisies pour un fournisseur (nom ou code) : numéro du fournisseur, date, statut.
+    Sert à repérer un doublon avant d'en saisir une. Les montants ne sont montrés qu'au gérant et à la compta."""
+    from .ecriture import _supplier
+    sup = _supplier(s, fournisseur)
+    if "precision_demandee" in sup:
+        return sup
+    rows = s.search(M["invoice"], [("operationTypeSelect", "=", INVOICE_PURCHASE), ("partner.id", "=", sup["id"]),
+                                   ("statusSelect", "!=", INVOICE_CANCELED)],
+                    ["supplierInvoiceNb", "invoiceId", "originDate", "statusSelect", "inTaxTotal",
+                     "purchaseOrder.purchaseOrderSeq"], limite, sort=["-id"])
+    montre = s.role in ROLES_ACHAT
+    return {"fournisseur": sup.get("name") or sup.get("fullName"), "nombre": len(rows), "factures": [{
+        "numero_fournisseur": r.get("supplierInvoiceNb"), "facture": r.get("invoiceId") or "brouillon",
+        "date": r.get("originDate"), "statut": INVOICE_STATUS.get(r.get("statusSelect"), r.get("statusSelect")),
+        "commande": r.get("purchaseOrder.purchaseOrderSeq"),
+        **({"total_ttc": _money(r.get("inTaxTotal"))} if montre else {}),
+    } for r in rows]}
+
+
 OUTILS = [rechercher_article, stock_article, articles_en_rupture, mouvements_stock, ventes_du_jour,
           meilleures_ventes, detail_commande, factures_impayees, rechercher_client, marge_periode,
-          prix_de_revient]
+          prix_de_revient, rechercher_fournisseur, factures_fournisseur]
