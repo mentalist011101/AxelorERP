@@ -1,0 +1,269 @@
+@import 'tailwindcss';
+
+/*
+ * Configuration Tailwind (v4) : tous les jetons de design de la variante « Latérite »
+ * (docs/inspiration.md, section 2.1) sont déclarés ici et deviennent des classes
+ * (bg-accent, text-ink-muted, rounded-card, shadow-raised, font-display…).
+ * La palette par défaut de Tailwind est retirée : seules ces couleurs existent.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f3f8;
+  --color-disc: #e3e7f1;
+  --color-ink: #141a33;
+  --color-ink-muted: #4a5268;
+  --color-on-dark-muted: #b9c0d6;
+  --color-line: #dce0ea;
+  --color-line-strong: #7a8299;
+  --color-accent: #1e3bd1;
+  --color-accent-strong: #162da8;
+  --color-accent-tint: #e1e6fb;
+  --color-accent-on-dark: #ffd23f;
+  --color-success: #0b7a4f;
+  --color-success-tint: #ddf3ea;
+  --color-warning: #a15c00;
+  --color-warning-tint: #fdf0d8;
+
+  /*
+   * Étiquette de prix jaune (direction A « Étiquette », décembre 2026) : texte --ink dessus
+   * (11,9:1) ; posée sur le bleu --accent, elle garde 5,6:1. Le rouge ne sert qu'aux pastilles
+   * « Nouveau » (blanc dessus : 5,1:1).
+   */
+  --color-tag: #ffd23f;
+  --color-tag-strong: #f2bc00;
+  --color-promo: #d42a24;
+
+  /* Une seule famille : Archivo variable (graisse 400 à 900, chasse 88 à 125 %). */
+  --font-display: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  /* Échelle typographique, rapport 1,25 sur une base de 16 px. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.5625rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 1.9375rem;
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 2.4375rem;
+  --text-4xl--line-height: 1.05;
+
+  /* Formes : cartes 16 px, champs 12 px, tiroir 20 px ; boutons et puces en pilule. */
+  --radius-field: 12px;
+  --radius-card: 16px;
+  --radius-drawer: 20px;
+
+  --shadow-raised: 0 1px 2px rgb(20 26 51 / 0.06), 0 8px 20px rgb(20 26 51 / 0.08);
+  --shadow-overlay: 0 16px 48px rgb(20 26 51 / 0.2);
+
+  /*
+   * Couleur de chaque rayon (direction A). Trois jetons par famille :
+   * - --color-fam-<code> : couleur franche, pour le texte et les aplats (5:1 au moins sur le
+   *   blanc, 4,5:1 sur la teinte claire ; blanc dessus : 5:1 au moins) ;
+   * - --color-fam-<code>-tint : fond clair (carré du rayon, fond des visuels ; --ink dessus) ;
+   * - --color-fam-<code>-deep : teinte soutenue, décorative (motifs, disque des dessins).
+   * Le bleu des rayons gros électroménager reprend celui des actions.
+   */
+  --color-fam-vel: #0b7a57;
+  --color-fam-vel-tint: #ddf3ea;
+  --color-fam-vel-deep: #a6dfc8;
+  --color-fam-gem: #1e3bd1;
+  --color-fam-gem-tint: #e1e6fb;
+  --color-fam-gem-deep: #b7c3f5;
+  --color-fam-ele: #6a2bd9;
+  --color-fam-ele-tint: #ece3fb;
+  --color-fam-ele-deep: #cfb9f5;
+  --color-fam-vai: #b5420a;
+  --color-fam-vai-tint: #fde8db;
+  --color-fam-vai-deep: #f8c3a2;
+  --color-fam-meu: #8a5a12;
+  --color-fam-meu-tint: #f3e9d6;
+  --color-fam-meu-deep: #e2cb9e;
+  --color-fam-beb: #c2265f;
+  --color-fam-beb-tint: #fbe1eb;
+  --color-fam-beb-deep: #f3b4cc;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Bandeau défilant des familles : un tour complet en 40 s, assez lent pour être lu. */
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  --container-content: 80rem;
+}
+
+/* Titres fluides (H1 et H2) : Archivo très gras et élargi, comme une affiche de magasin. */
+@utility text-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 6vw + 0.5rem, 4.5rem);
+  font-weight: 900;
+  font-stretch: 112%;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+@utility text-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 3vw + 0.5rem, 2.5rem);
+  font-weight: 850;
+  font-stretch: 110%;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+/*
+ * Étiquette de prix découpée (signature de la direction A) : encoche à gauche percée d'un
+ * trou, légère inclinaison. Le trou reprend la couleur du texte.
+ */
+@utility price-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--color-tag);
+  color: var(--color-ink);
+  clip-path: polygon(0.875rem 0, 100% 0, 100% 100%, 0.875rem 100%, 0 50%);
+  padding: 0.3rem 0.75rem 0.3rem 1.5rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0.6rem;
+    top: 50%;
+    width: 0.375rem;
+    height: 0.375rem;
+    margin-top: -0.1875rem;
+    border-radius: 9999px;
+    background-color: var(--color-ink);
+  }
+}
+
+/*
+ * Dessins au trait (critique 3, m42) : le trait garde la même épaisseur à l'écran quelle que
+ * soit la taille du dessin (héros, tuiles, cartes, fiche). Un parent peut l'affiner avec
+ * --line-art-width (vignettes du panier). vector-effect ne s'hérite pas : il est posé sur
+ * chaque élément du dessin.
+ */
+@utility line-art {
+  & * {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+/* Marges latérales : 16 px sur mobile, 24 px sur tablette, 32 px sur ordinateur. */
+@utility page-x {
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Rangée qui défile au doigt, sans barre de défilement visible (boutons à côté pour le clavier). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Écart entre sections : 64 px sur mobile, 96 px sur ordinateur. */
+@utility section-y {
+  padding-block: 4rem;
+  @media (width >= 64rem) {
+    padding-block: 6rem;
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Focus visible partout, dans l'accent ; version claire sur fond sombre. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-accent-on-dark);
+  }
+
+  /* Le champ de recherche a son propre bouton d'effacement. */
+  input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  /* Place réservée en bas du pied de page pour la barre d'achat collante (mobile). */
+  @media (width < 64rem) {
+    body.has-sticky-bar #pied-de-page {
+      padding-bottom: 5rem;
+    }
+  }
+
+  /* Pas de mot orphelin : titres équilibrés, paragraphes sans dernier mot isolé (critique 1, m1). */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Le bandeau des familles s'arrête, et le zoom des photos au survol est coupé. */
+  .animate-marquee {
+    animation: none;
+  }
+}

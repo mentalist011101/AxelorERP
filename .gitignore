@@ -8,3 +8,12 @@ backups/
 
 # Fichiers locaux
 Caddyfile
+
+# Site vitrine : photos brutes déposées par l'équipe (jamais publiées).
+site_web/photos_source/
+# Site vitrine : photos et vidéo produites par « npm run photos ».
+# Retirer ces lignes quand DLEC a confirmé l'accord pour les photos.
+site_web/app/public/produits/
+site_web/app/public/familles/
+site_web/app/public/accueil/
+site_web/app/public/tiktok/
